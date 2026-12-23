@@ -285,6 +285,15 @@ body.musica-aberta{overflow:hidden}
 .copias-vazio{margin:8px 0 0;font-size:13px;color:var(--tinta2)}
 /* janela "Restaurar": o que há hoje no banco e o que há na cópia */
 .restaurar-resumo{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
+/* importar PDF, em "Colar várias": uma linha por PDF, com o arquivo, a música, a leitura, "Guardar em" e "Deixar de fora" */
+.pdf-lista{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pdf-linha{padding:12px;border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
+.pdf-linha .aviso{margin-top:8px}
+.pdf-arquivo{margin:0;font-size:12px;color:var(--tinta2);overflow-wrap:anywhere}
+.pdf-musica{margin:4px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.pdf-leitura{margin:4px 0 0;font-size:13px;color:var(--tinta2)}
+.pdf-linha .campo{margin:8px 0 0}
+.pdf-linha .texto-btn{width:100%;margin-top:8px}
 
 /* ---------- SELETOR DE SETLIST ---------- */
 /* um painel só (#seletor), posicionado pela largura: no celular é uma folha que sobe de baixo, com fundo escuro;
@@ -3005,9 +3014,14 @@ function textoDoLote(n){
   return n.cifras+(n.cifras===1?' cifra':' cifras')+' e '+n.letras+(n.letras===1?' letra':' letras');
 }
 // função modalLetras: abre a janela "Colar várias": várias cifras ou letras de uma vez, cada uma embaixo do nome da
-// música. musicas é a lista onde os nomes são procurados (musicasDaArea: as do setlist aberto ou as do banco).
+// música, e os PDFs de cifra escolhidos em "Importar PDF" (plano 09 da Fase 2). musicas é a lista onde os nomes são
+// procurados (musicasDaArea: as do setlist aberto ou as do banco). A lista dos PDFs fica fora do HTML (pdfs), porque
+// a janela a redesenha a cada escolha.
 function modalLetras(musicas){
   var titulos=musicas.map(function(i){return i.titulo;});
+  // pdfs: um por PDF lido, {lido, destino, original, opcoes}; destino é para onde a cifra vai agora ({item},
+  // {nova: true} ou {repetido}), original é o que o app reconheceu e opcoes são as músicas da lista "Guardar em"
+  var pdfs=[],errosDosPdfs=[],previaAberta=false;
   abrirModal('Colar várias',
     '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Cole tudo de uma vez. Antes de cada cifra ou letra, '+
     'ponha <strong>o nome da música sozinho numa linha</strong>, exatamente como está na lista. '+
@@ -3016,27 +3030,41 @@ function modalLetras(musicas){
     esc(titulos.slice(0,3).join('\n(cifra ou letra)\n\n')+'\n(cifra ou letra)')+'</div>'+
     '<div class="campo" style="margin-top:11px"><label for="L-txt">Texto</label>'+
     '<textarea id="L-txt" placeholder="Cole aqui…" style="min-height:160px"></textarea></div>'+
-    '<div class="form-acoes" style="margin-top:0"><button class="b-cancelar" id="L-cancelar">Cancelar</button>'+
+    '<div class="colar-acoes" style="margin-top:0"><button class="texto-btn" type="button" id="L-importar">Importar PDF</button></div>'+
+    '<input type="file" id="L-arquivos" accept="application/pdf,.pdf" multiple hidden>'+
+    '<div id="L-pdf-estado" aria-live="polite"></div><ul class="pdf-lista" id="L-pdfs" hidden></ul>'+
+    '<div class="form-acoes"><button class="b-cancelar" id="L-cancelar">Cancelar</button>'+
     '<button class="b-salvar" id="L-analisar">Analisar</button></div><div id="L-previa"></div>',
   function(m){
     el('L-cancelar').onclick=function(){m.remove();};
-    el('L-analisar').onclick=function(){
-      var blocos=analisarLote(el('L-txt').value,musicas), pv=el('L-previa');
-      var usaveis=blocos.filter(function(b){return !b.repetido;});
+    // função blocosDosPdfs: devolve os blocos da importação dos PDFs que estão na lista, na ordem.
+    function blocosDosPdfs(){
+      return pdfs.map(function(p){return blocoDoPdf(p.lido,p.destino);});
+    }
+    // função analisarTudo: junta os blocos do texto colado e os dos PDFs (para a mesma música vale o último) e mostra
+    // a prévia com "Usar".
+    function analisarTudo(){
+      previaAberta=true;
+      var todos=analisarLote(el('L-txt').value,musicas).concat(blocosDosPdfs()), pv=el('L-previa');
+      var junto=ultimosBlocos(todos),usaveis=junto.blocos;
+      var existentes=usaveis.filter(function(b){return !b.nova;}),novas=usaveis.filter(function(b){return b.nova;});
       // nome que casa com duas músicas fica de fora, e o app diz qual
-      var h=blocos.filter(function(b){return b.repetido;}).map(function(b){
+      var h=todos.filter(function(b){return b.repetido&&!b.pdf;}).map(function(b){
         return '<div class="aviso cuidado">Nome repetido no banco: '+esc(b.repetido)+'. Cole esta pela tela da música.</div>';}).join('');
       if(!usaveis.length){
-        pv.innerHTML=h||'<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
-          'Confira se cada letra vem depois do título sozinho numa linha.</div>';return;}
+        pv.innerHTML=h||(pdfs.length||errosDosPdfs.length?'':'<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
+          'Confira se cada letra vem depois do título sozinho numa linha.</div>');return;}
       // o que vai ser trocado: a letra nos blocos de letra, a cifra nos blocos de cifra (a letra desses não é trocada)
       var doBanco=(arvore&&arvore.musicas)||{};
       function jaTem(tipo,campo){
-        return usaveis.filter(function(b){return (b.tipo==='cifra')===(tipo==='cifra')&&(doBanco[b.item.musicaId]||{})[campo];}).length;
+        return existentes.filter(function(b){return (b.tipo==='cifra')===(tipo==='cifra')&&(doBanco[b.item.musicaId]||{})[campo];}).length;
       }
       var comLetra=jaTem('letra','letra'),comCifra=jaTem('cifra','cifra');
-      h='<div class="aviso"><strong>'+textoDoLote(contarLote(arvore,usaveis))+'</strong><br>'+
-        usaveis.map(function(b){return esc(b.titulo)+': '+(b.tipo==='cifra'?'cifra':'letra');}).join(' · ')+'</div>'+h;
+      h='<div class="aviso"><strong>'+textoDoLote(contarImportacao(arvore,usaveis))+'</strong><br>'+
+        usaveis.map(function(b){return (b.nova?'Música nova: ':'')+esc(b.titulo)+': '+(b.tipo==='cifra'?'cifra':'letra');}).join(' · ')+'</div>'+h;
+      junto.dobrados.forEach(function(t){h+='<div class="aviso cuidado">Dois PDFs para '+esc(t)+': vale o último.</div>';});
+      if(novas.length)h+='<div class="aviso">'+(novas.length===1?'1 música nova vai ser criada':novas.length+' músicas novas vão ser criadas')+
+        ', fora dos setlists.</div>';
       if(comLetra)h+='<div class="aviso cuidado">'+comLetra+' já tinha letra. Usar vai <strong>substituir</strong>.</div>';
       if(comCifra)h+='<div class="aviso cuidado">'+comCifra+' já tinha cifra. Usar vai <strong>substituir</strong>.</div>';
       h+='<div class="form-acoes"><button class="b-cancelar" id="L-nao">Cancelar</button>'+
@@ -3044,15 +3072,102 @@ function modalLetras(musicas){
       pv.innerHTML=h;
       el('L-nao').onclick=function(){m.remove();};
       el('L-sim').onclick=function(){
-        var c=caminhosDeLote(arvore,usaveis),n=contarLote(arvore,usaveis);
+        // cada música nova ganha o seu id agora, na hora de gravar
+        var ids={};
+        novas.forEach(function(b){ids[b.chave]=novoId();});
+        var c=caminhosDaImportacao(arvore,usaveis,ids),n=contarImportacao(arvore,usaveis);
         // todas as músicas foram apagadas por outro aparelho com esta janela aberta: nada é gravado
         if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
         gravar(c).then(function(ok){
-          if(!ok)return; // em falha a janela continua aberta, com o texto colado
+          if(!ok)return; // em falha a janela continua aberta, com o texto colado e os PDFs
           m.remove();
           aviso(n.cifras?textoDoLote(n)+'.':n.letras===1?'1 letra colada.':n.letras+' letras coladas.');
         });
       };
+    }
+    el('L-analisar').onclick=analisarTudo;
+    // função pintarPdfs: desenha a lista dos PDFs lidos: o arquivo, a música (ou "Música nova"), a leitura, a lista
+    // "Guardar em" e "Deixar de fora"; os que ficaram de fora por erro aparecem só com o aviso.
+    function pintarPdfs(){
+      var ul=el('L-pdfs');
+      ul.hidden=!pdfs.length&&!errosDosPdfs.length;
+      ul.innerHTML=errosDosPdfs.map(function(l){
+        return '<li class="pdf-linha"><p class="pdf-arquivo">'+esc(l.arquivo)+'</p>'+
+          '<div class="aviso cuidado">'+esc(textoDoErroDoPdf(l))+'</div></li>';
+      }).join('')+pdfs.map(function(p,i){
+        var d=p.destino,r=analisar(p.lido.texto),musica;
+        if(d.item)musica='<strong>'+esc(d.item.titulo)+'</strong>'+(d.item.artista?' · '+esc(d.item.artista):'');
+        else if(d.nova)musica='Música nova: <strong>'+esc(p.lido.titulo)+'</strong>';
+        else musica='Nome repetido no banco: '+esc(d.repetido)+'. Escolha a música:';
+        var vazia=p.original.nova?'Música nova':p.original.repetido?'Escolha a música':'';
+        return '<li class="pdf-linha"><p class="pdf-arquivo">'+esc(p.lido.arquivo)+'</p>'+
+          '<p class="pdf-musica">'+musica+'</p>'+
+          '<p class="pdf-leitura">'+(r.tom?'Tom lido: <strong>'+esc(r.tom)+'</strong>':'Não achei o tom no texto.')+' · '+
+          (r.linhasAcorde>0?'cifra':'letra')+'</p>'+
+          '<div class="campo"><label for="L-pdf-'+i+'">Guardar em</label><select id="L-pdf-'+i+'" data-pdf="'+i+'">'+
+          (vazia?'<option value="">'+esc(vazia)+'</option>':'')+
+          p.opcoes.map(function(o){
+            return '<option value="'+esc(o.musicaId)+'"'+(d.item&&d.item.musicaId===o.musicaId?' selected':'')+'>'+
+              esc(o.titulo||'Sem título')+(o.artista?' · '+esc(o.artista):'')+'</option>';
+          }).join('')+'</select></div>'+
+          '<button class="texto-btn" type="button" data-fora="'+i+'">Deixar de fora</button></li>';
+      }).join('');
+      Array.prototype.forEach.call(ul.querySelectorAll('[data-pdf]'),function(s){
+        s.onchange=function(){
+          var p=pdfs[s.getAttribute('data-pdf')],achada=null;
+          p.opcoes.forEach(function(o){if(o.musicaId===s.value)achada=o;});
+          p.destino=achada?{item:achada}:p.original.item?{item:p.original.item}:p.original;
+          depoisDeMudar('L-pdf-'+s.getAttribute('data-pdf'));
+        };
+      });
+      Array.prototype.forEach.call(ul.querySelectorAll('[data-fora]'),function(b){
+        b.onclick=function(){pdfs.splice(Number(b.getAttribute('data-fora')),1);depoisDeMudar('L-importar');};
+      });
+    }
+    // função depoisDeMudar: redesenha a lista e, se a prévia já estava na tela, a prévia; o foco vai para idFoco.
+    function depoisDeMudar(idFoco){
+      pintarPdfs();
+      if(previaAberta)analisarTudo();
+      if(el(idFoco))el(idFoco).focus();
+    }
+    // função opcoesDoPdf: devolve as músicas da lista "Guardar em" de um PDF: as da área e, quando o app achou a
+    // música (ou o nome repetido) fora dela, no banco, também essas.
+    function opcoesDoPdf(lido,destino){
+      var lista=musicas.slice(),n=normalizar(lido.titulo);
+      musicasDaArea(arvore,null).forEach(function(o){
+        var dela=(destino.item&&destino.item.musicaId===o.musicaId)||(destino.repetido&&normalizar(o.titulo)===n);
+        if(dela&&!lista.some(function(x){return x.musicaId===o.musicaId;}))lista.unshift(o);
+      });
+      return lista;
+    }
+    var estado=el('L-pdf-estado'),arquivos=el('L-arquivos');
+    el('L-importar').onclick=function(){arquivos.click();};
+    arquivos.onchange=function(){
+      var escolhidos=Array.prototype.slice.call(arquivos.files||[]);
+      arquivos.value=''; // o mesmo arquivo pode ser escolhido de novo
+      if(!escolhidos.length)return;
+      el('L-importar').disabled=true;
+      estado.innerHTML='<div class="aviso">Abrindo o leitor de PDF…</div>';
+      lerPdfs(escolhidos,function(n,total){
+        if(m.isConnected)estado.innerHTML='<div class="aviso">Lendo '+n+' de '+total+'…</div>';
+      }).then(function(res){
+        if(!m.isConnected)return; // a janela foi fechada durante a leitura
+        var doBanco=musicasDaArea(arvore,null);
+        res.lidos.forEach(function(l){
+          if(l.erro){errosDosPdfs.push(l);return;}
+          var d=destinoDoPdf(l,musicas,doBanco);
+          pdfs.push({lido:l,destino:d,original:d,opcoes:opcoesDoPdf(l,d)});
+        });
+        estado.innerHTML=res.cortados?'<div class="aviso cuidado">Só os 30 primeiros PDFs foram lidos.</div>':'';
+        el('L-importar').disabled=false;
+        pintarPdfs();
+        if(pdfs.length)analisarTudo();
+      },function(motivo){
+        if(!m.isConnected)return;
+        // nada do que já está na janela é apagado: o texto colado e os PDFs lidos antes continuam
+        estado.innerHTML='<div class="aviso cuidado">'+esc(motivo==='sem-rede'?TXT_PDF_SEM_REDE:TXT_PDF_SEM_LEITOR)+'</div>';
+        el('L-importar').disabled=false;
+      });
     };
   });
 }
@@ -3411,6 +3526,26 @@ function caminhosDaImportacao(arv,blocos,ids){
     Object.keys(cn).forEach(function(k){c[k]=cn[k];});
   });
   return c;
+}
+// função contarImportacao: recebe a árvore e os blocos da importação (ultimosBlocos) e devolve {cifras, letras},
+// como contarLote, contando também as músicas novas.
+function contarImportacao(arv,blocos){
+  var n=contarLote(arv,blocos.filter(function(b){return !b.nova;}));
+  blocos.forEach(function(b){if(b.nova){if(b.tipo==='cifra')n.cifras++;else n.letras++;}});
+  return n;
+}
+// avisos do leitor de PDF: sem internet, e biblioteca que não abriu ou não passou na conferência. Nenhum dos dois apaga
+// o que já está na janela.
+var TXT_PDF_SEM_REDE='Sem internet: o leitor de PDF não abriu. Cole o texto da cifra.';
+var TXT_PDF_SEM_LEITOR='Não deu para abrir o leitor de PDF neste aparelho. Cole o texto da cifra.';
+// função textoDoErroDoPdf: recebe o PDF que ficou de fora ({arquivo, erro}, de lerPdf) e devolve o aviso, em texto puro
+// (quem mostra passa por esc).
+function textoDoErroDoPdf(l){
+  if(l.erro==='tipo')return 'Não é um PDF: '+l.arquivo+'.';
+  if(l.erro==='grande')return 'Arquivo grande demais: '+l.arquivo+'.';
+  if(l.erro==='senha')return 'PDF com senha: não dá para ler.';
+  if(l.erro==='imagem')return 'Este PDF não tem texto para ler.';
+  return 'Não deu para ler este PDF: '+l.arquivo+'.';
 }
 // função lerPdf: recebe um arquivo escolhido e a biblioteca pronta e devolve uma promessa de {arquivo, titulo,
 // artista, texto, link} ou, quando o PDF fica de fora, {arquivo, erro}: 'tipo' (não é PDF), 'grande' (mais de 5 MB, ou
@@ -5700,8 +5835,10 @@ function modalColar(idMusica,fila){
     '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Copie o <strong>texto</strong> da cifra no site e cole aqui. '+
     'Colar o link não funciona — a página não consegue ler endereços de fora.</p>'+
     '<div class="colar-acoes"><button class="texto-btn" id="c-colar">Colar</button>'+
+    '<button class="texto-btn" type="button" id="c-importar">Importar PDF</button>'+
     '<a class="texto-btn" id="c-site" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir a cifra no site ↗</a></div>'+
     '<p class="campo-erro" id="c-dica" role="status" hidden>Toque e segure no campo para colar.</p>'+
+    '<input type="file" id="c-arquivo" accept="application/pdf,.pdf" hidden><div id="c-pdf" aria-live="polite"></div>'+
     '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto copiado</label>'+
     '<textarea id="c-txt" placeholder="Cole aqui…" style="min-height:140px"></textarea></div>'+
     '<div id="c-previa" aria-live="polite"></div>'+
@@ -5711,6 +5848,8 @@ function modalColar(idMusica,fila){
     var campo=el('c-txt'),previa=el('c-previa'),espera=null;
     // r: a última leitura do texto. escolha: o que a pessoa corrigiu nos campos (null segue o que foi lido).
     var r=analisar(''),escolha={tomCifra:null,capo:null,trocar:null};
+    // pdfLido: o PDF cujo texto está no campo ({titulo, artista, link}, de lerPdf); null quando o texto veio de "Colar"
+    var pdfLido=null;
     // função daMusica: devolve a música como está agora no banco (outro aparelho pode ter mudado com a janela aberta).
     function daMusica(){return ((arvore&&arvore.musicas)||{})[idMusica]||{};}
     // função opcoesDaJanela: devolve o que a janela mostra na hora de usar: tom e capotraste da cifra e se troca a letra.
@@ -5741,6 +5880,10 @@ function modalColar(idMusica,fila){
       }
       var marcador='<button class="marcador regra" type="button" id="c-trocar" aria-pressed="'+(o.trocarLetra?'true':'false')+'">'+
         '<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>Trocar também a letra</button>';
+      // o título do PDF não é o desta música: o app avisa, sem impedir
+      var mus=daMusica();
+      if(pdfLido&&!musicaDoPdf(pdfLido,[{musicaId:idMusica,titulo:mus.titulo||'',artista:mus.artista||''}]).item)
+        h+='<div class="aviso cuidado">O PDF parece ser de outra música: '+esc(pdfLido.titulo)+'.</div>';
       if(!r.reconheceu){
         h+='<div class="aviso cuidado">Não achei acordes neste texto. Guardar só como letra?</div>';
         // a letra guardada pode ter as partes de cada cantor: só é trocada se a pessoa marcar
@@ -5797,11 +5940,33 @@ function modalColar(idMusica,fila){
       try{
         navigator.clipboard.readText().then(function(t){
           if(!t){semColar();return;}
-          el('c-dica').hidden=true;campo.value=t;ler();
+          el('c-dica').hidden=true;campo.value=t;pdfLido=null;ler();
         },semColar);
       }catch(e){semColar();} // navegador sem a função de ler o que foi copiado, ou página sem https
     };
     el('c-site').onclick=function(e){if(abrirSiteDaCifra(url))e.preventDefault();};
+    // "Importar PDF": o texto montado do PDF entra no campo e é lido como se tivesse sido colado
+    el('c-importar').onclick=function(){el('c-arquivo').click();};
+    el('c-arquivo').onchange=function(){
+      var arq=el('c-arquivo').files&&el('c-arquivo').files[0],estado=el('c-pdf');
+      el('c-arquivo').value=''; // o mesmo arquivo pode ser escolhido de novo
+      if(!arq)return;
+      el('c-importar').disabled=true;
+      estado.innerHTML='<div class="aviso">Abrindo o leitor de PDF…</div>';
+      lerPdfs([arq],function(){if(m.isConnected)estado.innerHTML='<div class="aviso">Lendo 1 de 1…</div>';}).then(function(res){
+        if(!m.isConnected)return; // a janela foi fechada durante a leitura
+        el('c-importar').disabled=false;
+        var l=res.lidos[0];
+        if(l.erro){estado.innerHTML='<div class="aviso cuidado">'+esc(textoDoErroDoPdf(l))+'</div>';return;}
+        estado.innerHTML='';
+        el('c-dica').hidden=true;campo.value=l.texto;pdfLido=l;ler();
+      },function(motivo){
+        if(!m.isConnected)return;
+        // o texto que já está no campo continua
+        el('c-importar').disabled=false;
+        estado.innerHTML='<div class="aviso cuidado">'+esc(motivo==='sem-rede'?TXT_PDF_SEM_REDE:TXT_PDF_SEM_LEITOR)+'</div>';
+      });
+    };
     // função proxima: fecha esta janela e abre a da próxima música da fila; sem próxima, a fila acaba.
     function proxima(){
       m.remove();
@@ -5819,6 +5984,11 @@ function modalColar(idMusica,fila){
       if(!campo.value.trim()){previa.innerHTML='<div class="aviso">Cole algum texto primeiro.</div>';return;}
       if(r.grande||el('c-usar').disabled)return;
       var o=opcoesDaJanela(),c=caminhosDeColarCifra(arvore,idMusica,r,o);
+      // texto vindo de um PDF: o link da cifra dele vai junto, se a música ainda não tem link
+      if(pdfLido){
+        var cl=caminhosDoLinkDoPdf(arvore,[{item:{musicaId:idMusica},link:pdfLido.link}]);
+        Object.keys(cl).forEach(function(k){c[k]=cl[k];});
+      }
       // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
       if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
       el('c-usar').disabled=true;
@@ -7590,6 +7760,9 @@ function verificar(){
       'musicas/n9'],'Am  F\nla la la','nova x','G','G  C\nlê',[]]);
   caso('importação: o bloco de letra do PDF leva a letra sem o "Tom:"',
     blocoDoPdf({arquivo:'e.pdf',titulo:'Infiel',texto:'Tom: Am\n\n  la la\nlê',link:''},{item:{musicaId:'i05',titulo:'Infiel'}}).letra,'la la\nlê');
+  caso('importação: a contagem inclui as músicas novas',contarImportacao(exemplo(),ultImp.blocos),{cifras:2,letras:1});
+  caso('avisos dos PDFs que ficam de fora',['tipo','grande','senha','imagem','ilegivel'].map(function(x){return textoDoErroDoPdf({arquivo:'a.pdf',erro:x});}),
+    ['Não é um PDF: a.pdf.','Arquivo grande demais: a.pdf.','PDF com senha: não dá para ler.','Este PDF não tem texto para ler.','Não deu para ler este PDF: a.pdf.']);
   caso('importação: a música apagada com a janela aberta fica de fora, e nada dela é gravado',
     caminhosDaImportacao(exemplo(),[blocoDoPdf(lidoPdf,{item:{musicaId:'zz',titulo:'Infiel'}})],{}),{});
 
