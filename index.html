@@ -659,6 +659,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   @keyframes esmaece{from{opacity:0;transform:translateY(6px)}}
   .item{transition:transform .12s ease-out}
   .item:active{transform:scale(.985)}
+  /* troca de modo pelo menu (trocarModoComTransicao): esmaecer cruzado curto; o menu não participa, fica parado */
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.2s}
+  .rodape{view-transition-name:menu}
+  ::view-transition-group(menu){animation:none}
 }
 @media (prefers-reduced-motion:reduce){
   /* quem desliga as animações vê só um esmaecer curto na troca de aba */
@@ -4274,8 +4278,20 @@ function mostrarMenu(recolhido){
   b.setAttribute('aria-expanded',recolhido?'false':'true');
   depoisDeMudarLargura();
 }
+// função trocarModoComTransicao: troca de modo pelo toque no menu com um esmaecer cruzado entre as telas (View
+// Transitions do navegador, proposta visual de 23/12/2026). Onde o navegador não tem o recurso, ou o aparelho pede
+// menos movimento, troca direto. Só o toque passa por aqui: quem chama trocarModo por código continua síncrono.
+function trocarModoComTransicao(modo){
+  if(modo===modoAtual||!document.startViewTransition||movimentoReduzido()){trocarModo(modo);return;}
+  var feito=false;
+  function trocar(){if(feito)return;feito=true;trocarModo(modo);}
+  var t=document.startViewTransition(trocar);
+  // segurança: se o navegador não fizer a troca logo (aba em segundo plano, transição presa), troca sem animação;
+  // no palco, uma animação nunca pode impedir de mudar de tela
+  setTimeout(function(){if(feito)return;try{t.skipTransition();}catch(e){}trocar();},300);
+}
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
-  b.onclick=function(){trocarModo(b.dataset.modo);};
+  b.onclick=function(){trocarModoComTransicao(b.dataset.modo);};
 });
 el('btn-recolher').onclick=function(){
   var recolhido=!document.body.classList.contains('menu-recolhido');
