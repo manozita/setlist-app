@@ -1,5 +1,5 @@
 # Larguras arrastáveis do menu e da música
-Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026
+Fase 2 — Cifra no app · Etapa: Construído (branch `fase-2`) · Atualizado em 23/12/2026
 
 Pedido de Manoela em 23/12/2026: "o tamanho horizontal do menu da esquerda e do escolha uma música na lista devem ser arrastáveis e minimizáveis." Planejado com ela ausente: as escolhas abaixo são a opção recomendada, seguida em 23/12/2026; Manoela valida depois. Sem mockup. Depende do documento 07 (o lado da música só aparece ao tocar numa música).
 
@@ -75,4 +75,4 @@ Não se aplica (a quebra da cifra segue o documento 03).
 ## Dúvidas em aberto
 - Limites (menu de 200 a 360 px; lista de 320 px no mínimo; música de 420 px no mínimo): opção recomendada; Manoela valida no uso.
 - Decidido por Manoela em 23/12/2026: arrastar a música até o fim fecha a música (não vira faixa).
-- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso).
+- Decidido por Manoela em 23/12/2026: os textos novos ("Largura do menu", "Largura da lista e da música", "Menu recolhido", "… pixels" e a dica de arrastar) ficam como escritos e são ajustados no uso (`docs/memoria/decisoes.md`).
