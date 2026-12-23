@@ -23,7 +23,7 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 ### Divisa entre a lista e a música (a partir de 1100 px, modo Lista, com música aberta)
 - Entre a lista e a música há uma alça. Arrastar muda a largura da lista; a música fica com o resto.
 - A lista tem no mínimo 320 px; a música, no mínimo 420 px. Se a janela não comporta as duas, vale o mínimo da música e a lista encolhe até o mínimo dela.
-- **Fechar a música arrastando.** Arrastar a alça para a direita até a música ficar abaixo do mínimo fecha a música, como o botão "Fechar" do documento 07: a lista ocupa a largura toda e a largura da lista guardada não muda. Tocar numa música da lista abre o lado de novo, na última largura (decisão de Manoela em 23/12/2026: "pode fechar mesmo").
+- **Fechar a música arrastando.** Arrastar a alça para a direita até o fim (a música com menos da metade do mínimo, 210 px; antes disso ela fica esmaecida) fecha a música, como o botão "Fechar" do documento 07: a lista ocupa a largura toda e a largura da lista guardada não muda. Tocar numa música da lista abre o lado de novo, na última largura (decisão de Manoela em 23/12/2026: "pode fechar mesmo").
 - "Fechar" (documento 07) continua fechando a música de vez.
 - Dois cliques na alça voltam à largura padrão (a de hoje: 40% do espaço, entre 380 e 480 px de lista).
 
@@ -39,7 +39,7 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 - Quando alguém arrasta a borda do menu de 232 para 300 px, o app deve mostrar o menu com 300 px e as telas começando depois dele; ao recarregar a página, o menu continua com 300 px.
 - Quando alguém arrasta a borda do menu para menos de 160 px, o app deve recolher o menu; tocando no botão de abrir, ele volta com 300 px.
 - Quando alguém arrasta a divisa da lista para a direita com a cifra aberta, o app deve refazer a quebra na largura nova, sem nenhuma linha passando da borda e com cada acorde em cima da sílaba dele. 🎵
-- Quando alguém arrasta a divisa até a música ficar com menos de 420 px, o app deve fechar a música, e a lista ocupa a largura toda.
+- Quando alguém arrasta a divisa para além do máximo da lista até a música ficar com menos da metade do mínimo (210 px), o app deve fechar a música, e a lista ocupa a largura toda. Entre 420 e 210 px a música fica esmaecida, avisando que vai fechar.
 - Quando a alça tem o foco e alguém aperta a seta para a direita, o app deve alargar 16 px e o leitor de tela deve anunciar a largura nova, sem trocar de música.
 - Quando alguém dá dois cliques na alça, o app deve voltar à largura padrão.
 - Quando o Organizar está aberto e alguém alarga o menu, o app deve recalcular se a tabela cabe (rolando dentro da caixa dela se não couber), sem a página rolar para o lado.

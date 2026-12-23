@@ -3110,8 +3110,10 @@ function modalLetras(musicas){
         var c=caminhosDaImportacao(arvore,usaveis,ids),n=contarImportacao(arvore,usaveis);
         // todas as músicas foram apagadas por outro aparelho com esta janela aberta: nada é gravado
         if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
+        // os dois botões ficam desligados enquanto grava: um segundo toque criaria a música nova de novo, com outro id
+        el('L-sim').disabled=el('L-nao').disabled=true;
         gravar(c).then(function(ok){
-          if(!ok)return; // em falha a janela continua aberta, com o texto colado e os PDFs
+          if(!ok){el('L-sim').disabled=el('L-nao').disabled=false;return;} // em falha a janela continua aberta, com o texto colado e os PDFs
           m.remove();
           aviso(n.cifras?textoDoLote(n)+'.':n.letras===1?'1 letra colada.':n.letras+' letras coladas.');
         });
