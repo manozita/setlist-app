@@ -193,6 +193,35 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
 .cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
 
+/* ---------- TELA SHOWS ---------- */
+.topo-botoes{display:flex;gap:8px;flex:0 0 auto}
+.texto-btn{min-height:var(--toque);padding:0 14px;border-radius:10px;border:1px solid var(--linha);
+  background:var(--cartao);font-size:13px;font-weight:600}
+#tela-shows{position:fixed;inset:0;z-index:50;background:var(--papel);overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.s-topo{position:sticky;top:0;z-index:2;background:var(--papel);border-bottom:1px solid var(--linha);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-block:14px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.s-corpo{padding-block:14px}
+.b-largo{width:100%;min-height:var(--toque);border-radius:10px;background:var(--brasa);color:var(--cartao);
+  font-size:14px;font-weight:700}
+.shows{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.show-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:14px;
+  display:flex;flex-direction:column;gap:10px}
+.show-cartao.proximo{border-color:var(--brasa)}
+.show-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.show-nome{font-size:24px;line-height:1.1;text-transform:uppercase;min-width:0;overflow-wrap:anywhere}
+.selo{flex:0 0 auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:3px 8px;border-radius:5px;background:var(--brasa);color:var(--cartao);white-space:nowrap}
+.show-resumo{color:var(--tinta2);font-size:13px}
+.show-acoes{display:flex;gap:8px}
+.show-acoes button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700}
+.b-abrir{background:var(--tinta);color:var(--cartao)}
+/* o botão de apagar reaproveita .b-excluir, que sozinho ocupa a linha inteira; ao lado de outro botão, divide a linha */
+.show-acoes .b-excluir,.form-acoes .b-excluir{width:auto;margin-top:0}
+.confirma-txt{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.campo-erro{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--perigo)}
+
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
 .faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
@@ -226,7 +255,10 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
         <h1 class="titulo-show" id="nome-show">Setlist App</h1>
         <p class="sub-show" id="sub-show"></p>
       </div>
-      <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+      <div class="topo-botoes">
+        <button class="texto-btn" id="btn-shows">Shows</button>
+        <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+      </div>
     </div>
     <div class="busca-caixa">
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
@@ -277,6 +309,19 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   </div>
 </section>
 
+<section id="tela-shows" hidden>
+  <div class="envelope">
+    <header class="s-topo gutter">
+      <h2 class="titulo-show">Shows</h2>
+      <button class="icone-btn" id="s-fechar" aria-label="Fechar">✕</button>
+    </header>
+    <div class="s-corpo gutter">
+      <button class="b-largo" id="s-novo">Novo show</button>
+      <ul class="shows" id="s-lista"></ul>
+    </div>
+  </div>
+</section>
+
 <div id="modais"></div>
 <div id="toast" hidden></div>
 
@@ -292,19 +337,12 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 var CHAVE = 'ordem-do-show:v1';
 var CHAVE2 = 'setlist-app:v2';
 var arvore = null;   // última árvore recebida do banco (ou a cópia guardada no aparelho)
-var idShow = null;   // show aberto
+var idShowAberto = null;   // show aberto: escolhido pelo app ao abrir e pelo músico ao trocar; não é guardado no aparelho
 var estado = montarEstado(null, null);
 function clonar(o){return JSON.parse(JSON.stringify(o));}
 function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
 // função porOrdem: compara dois registros pela ordem; no empate decide pelo id, para a lista sair igual em todos os aparelhos.
 function porOrdem(a,b){return (a.ordem-b.ordem)||(a.id<b.id?-1:a.id>b.id?1:0);}
-// função primeiroShow: recebe a árvore e devolve o id do show criado primeiro, ou null se não houver show.
-function primeiroShow(arv){
-  var shows=(arv&&arv.shows)||{},melhor=null;
-  Object.keys(shows).forEach(function(k){
-    if(melhor===null||(shows[k].criadoEm||0)<(shows[melhor].criadoEm||0))melhor=k;});
-  return melhor;
-}
 // função montarEstado: recebe a árvore do banco e o id de um show e devolve o estado que as telas leem
 // (show, pessoas em ordem e itens em ordem, cada música com os campos do banco, o id do item e o musicaId).
 function montarEstado(arv,id){
@@ -334,12 +372,14 @@ function montarEstado(arv,id){
 // função atualizarTela: remonta o estado a partir da árvore e redesenha a lista e, se houver, a música aberta,
 // sem trocar de música, de aba nem mexer no formulário.
 function atualizarTela(){
-  if(!idShow||!arvore||!(arvore.shows||{})[idShow])idShow=primeiroShow(arvore);
-  estado=montarEstado(arvore,idShow);
+  // o show aberto só muda sozinho quando ainda não há um ou quando ele foi apagado
+  if(!idShowAberto||!arvore||!(arvore.shows||{})[idShowAberto])idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
+  estado=montarEstado(arvore,idShowAberto);
   temAtualizacao=false;
   filtro=filtro.filter(function(f){return !!pessoa(f);});
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
+  if(pintarShows)pintarShows();
 }
 
 /* ===== banco ===== */
@@ -370,7 +410,7 @@ function aplicarEvento(arv,tipo,caminho,dados){
 }
 // função mudouNaTela: diz se a árvore recebida já é diferente do que a tela mostra.
 function mudouNaTela(){
-  return JSON.stringify(montarEstado(arvore,idShow||primeiroShow(arvore)))!==JSON.stringify(estado);
+  return JSON.stringify(montarEstado(arvore,idShowAberto||escolherShow(arvore&&arvore.shows,hoje())))!==JSON.stringify(estado);
 }
 // função receberAviso: aplica um aviso do banco na árvore e atualiza a tela; no modo palco a tela fica como está
 // e só aparece o aviso com o botão de atualizar.
@@ -378,6 +418,10 @@ function receberAviso(tipo,caminho,dados){
   arvore=aplicarEvento(arvore,tipo,caminho,dados);
   conectado=true;semConexao=false;ultimoAviso=Date.now();
   guardarCopia();
+  // o app abre com a cópia do aparelho, que pode não ter o show mais novo: a primeira árvore que chega do banco
+  // escolhe o show de novo. Depois disso, e no palco, uma mudança vinda do banco não troca o show aberto.
+  if(!showFixo&&!noPalco)idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
+  showFixo=true;
   if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();return;}
   atualizarTela();
 }
@@ -443,6 +487,170 @@ window.addEventListener('online',ouvirBanco);
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&Date.now()-ultimoAviso>45000)ouvirBanco();
 });
+
+/* ===== shows ===== */
+// showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
+// pintarShows: redesenha a janela "Shows" enquanto ela está aberta; null com ela fechada.
+var showFixo=false, pintarShows=null;
+// função hoje: devolve a data do aparelho como texto aaaa-mm-dd, o mesmo formato da data do show.
+function hoje(){
+  var d=new Date();
+  function dois(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+'-'+dois(d.getMonth()+1)+'-'+dois(d.getDate());
+}
+// função antesDe: diz se o show de id a vem antes do de id b na ordem de data (sem data no fim);
+// na mesma data vem antes o criado primeiro e, no empate, o de menor id, para dar igual em todos os aparelhos.
+function antesDe(shows,a,b){
+  var da=shows[a].data||'',db=shows[b].data||'';
+  if(da!==db){if(!da)return false;if(!db)return true;return da<db;}
+  var ca=shows[a].criadoEm||0,cb=shows[b].criadoEm||0;
+  return ca!==cb?ca<cb:a<b;
+}
+// função escolherShow: recebe os shows do banco e a data de hoje e devolve o id do show que o app abre:
+// o próximo (menor data igual ou depois de hoje); sem próximo, o mais recente (maior data passada);
+// show sem data só é escolhido quando nenhum tem data. Sem shows, devolve null.
+function escolherShow(shows,dia){
+  shows=shows||{};
+  var ids=Object.keys(shows).sort(function(a,b){return antesDe(shows,a,b)?-1:1;});
+  if(!ids.length)return null;
+  var comData=ids.filter(function(k){return !!shows[k].data;});
+  if(!comData.length)return ids[0];
+  var proximos=comData.filter(function(k){return shows[k].data>=dia;});
+  if(proximos.length)return proximos[0];
+  // só há shows passados: vale o de maior data e, entre os dessa data, o criado primeiro
+  var ultima=shows[comData[comData.length-1]].data;
+  return comData.filter(function(k){return shows[k].data===ultima;})[0];
+}
+// função ordenarShows: recebe os shows do banco e a data de hoje e devolve a lista em ordem de data, sem data no fim,
+// cada um com id, nome, data, local e proximo (verdadeiro só no próximo show, que nunca é um show passado).
+function ordenarShows(shows,dia){
+  shows=shows||{};
+  var escolhido=escolherShow(shows,dia);
+  return Object.keys(shows).sort(function(a,b){return antesDe(shows,a,b)?-1:1;}).map(function(k){
+    var sh=shows[k],data=sh.data||'';
+    return {id:k,nome:sh.nome||'',data:data,local:sh.local||'',proximo:k===escolhido&&!!data&&data>=dia};
+  });
+}
+// função contarMusicas: recebe a árvore e o id de um show e devolve quantas músicas a lista dele tem.
+function contarMusicas(arv,id){
+  var doShow=((arv&&arv.itens)||{})[id]||{},musicasDoBanco=(arv&&arv.musicas)||{};
+  return Object.keys(doShow).filter(function(k){
+    return doShow[k].tipo==='musica'&&!!musicasDoBanco[doShow[k].musica];}).length;
+}
+// função idDoShowNovo: recebe os shows do banco e a data do show novo (ou a de hoje, se ele não tem data)
+// e devolve o id dele: a data; se já existe show com esse id, a data com -2, -3 e assim por diante.
+function idDoShowNovo(shows,data){
+  shows=shows||{};
+  var id=data,n=1;
+  while(shows[id]){n++;id=data+'-'+n;}
+  return id;
+}
+// função trocarShow: abre outro show na lista; funciona sem internet, com a árvore que o aparelho já tem.
+function trocarShow(id){
+  idShowAberto=id;showFixo=true;
+  el('busca').value='';
+  atualizarTela();
+  window.scrollTo(0,0);
+}
+// função criarShow: grava um show novo, com a lista vazia (o banco não guarda lista vazia), e abre nele.
+// Devolve uma promessa com verdadeiro se guardou.
+function criarShow(nome,data,local){
+  var id=idDoShowNovo(arvore&&arvore.shows,data||hoje()),c={};
+  // o id não muda depois, mesmo que a data do show mude
+  c['shows/'+id]={nome:nome,data:data,local:local,criadoEm:Date.now()};
+  return gravar(c).then(function(ok){if(ok)trocarShow(id);return ok;});
+}
+// função caminhosDeApagar: recebe os shows do banco e o id de um show e devolve os caminhos que apagam o show e a lista dele.
+// As músicas não entram. Quando só existe um show, ou o show não existe, devolve vazio.
+function caminhosDeApagar(shows,id){
+  var c={};
+  if(!shows||!shows[id]||Object.keys(shows).length<2)return c;
+  c['shows/'+id]=null;
+  c['itens/'+id]=null;
+  return c;
+}
+// função apagarShow: apaga um show e a lista dele numa gravação só. Devolve uma promessa com verdadeiro se apagou.
+// Se o show apagado era o aberto, atualizarTela escolhe outro com escolherShow.
+function apagarShow(id){
+  var c=caminhosDeApagar(arvore&&arvore.shows,id);
+  if(!Object.keys(c).length)return Promise.resolve(false);
+  return gravar(c);
+}
+// função abrirShows: abre a tela "Shows", com os shows em ordem de data e o próximo em destaque.
+function abrirShows(){
+  pintarShows=function(){
+    var ul=el('s-lista');ul.innerHTML='';
+    var lista=ordenarShows(arvore&&arvore.shows,hoje());
+    lista.forEach(function(sh){
+      var li=document.createElement('li');li.className='show-cartao'+(sh.proximo?' proximo':'');
+      // com um show só, "Apagar show" não aparece: o último show não pode ser apagado
+      li.innerHTML='<div class="show-topo"><h3 class="show-nome">'+esc(sh.nome||'Setlist App')+'</h3>'+
+        (sh.proximo?'<span class="selo">Próximo show</span>':'')+'</div>'+
+        '<span class="show-resumo">'+esc(resumoShow(sh.data,sh.local,contarMusicas(arvore,sh.id)))+'</span>'+
+        '<div class="show-acoes"><button class="b-abrir">Abrir</button>'+
+        (lista.length>1?'<button class="b-excluir">Apagar show</button>':'')+'</div>';
+      li.querySelector('.b-abrir').onclick=function(){fecharShows();trocarShow(sh.id);};
+      var ap=li.querySelector('.b-excluir');
+      if(ap)ap.onclick=function(){modalApagarShow(sh);};
+      ul.appendChild(li);
+    });
+    if(!lista.length&&!arvore&&semConexao){
+      var li=document.createElement('li');li.className='vazio';
+      li.textContent='Sem conexão. Conecte à internet para abrir a lista.';
+      ul.appendChild(li);
+    }
+  };
+  pintarShows();
+  el('tela-shows').hidden=false;el('tela-shows').scrollTop=0;
+  document.body.style.overflow='hidden';
+}
+function fecharShows(){
+  pintarShows=null;
+  el('tela-shows').hidden=true;
+  document.body.style.overflow='';
+}
+// função modalNovoShow: abre a janela "Novo show" (nome, data e local); ao salvar, cria o show e abre a lista dele, vazia.
+function modalNovoShow(){
+  abrirModal('Novo show',
+    '<div class="campo"><label for="n-nome">Nome do show</label><input id="n-nome" autocomplete="off">'+
+    '<p class="campo-erro" id="n-erro" role="alert" hidden>Escreva o nome do show.</p></div>'+
+    '<div class="dois"><div class="campo"><label for="n-data">Data</label><input id="n-data" type="date"></div>'+
+    '<div class="campo"><label for="n-local">Local</label><input id="n-local" autocomplete="off"></div></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="n-salvar">Salvar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    el('n-salvar').onclick=function(){
+      var nome=el('n-nome').value.trim();
+      el('n-erro').hidden=!!nome;
+      if(!nome){el('n-nome').focus();return;}
+      // o botão fica parado enquanto grava, para dois toques não criarem dois shows
+      var b=el('n-salvar');b.disabled=true;
+      criarShow(nome,el('n-data').value,el('n-local').value.trim()).then(function(ok){
+        if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
+        m.remove();fecharShows();aviso('Show criado.');
+      });
+    };
+  });
+}
+// função modalApagarShow: pede a confirmação antes de apagar um show; as músicas dele continuam no banco.
+function modalApagarShow(sh){
+  abrirModal('Apagar show',
+    '<p class="confirma-txt">Apagar o show '+esc(sh.nome||'Setlist App')+'? As músicas continuam no banco.</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-excluir confirma">Apagar show</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    m.querySelector('.b-excluir').onclick=function(){
+      // outro aparelho pode ter apagado um show com esta janela aberta: se este virou o último, não há o que apagar
+      if(!Object.keys(caminhosDeApagar(arvore&&arvore.shows,sh.id)).length){m.remove();return;}
+      apagarShow(sh.id).then(function(ok){
+        if(!ok)return;
+        m.remove();aviso('Show apagado.');
+      });
+    };
+  });
+}
 
 /* ===== transposição (RE-01) ===== */
 var SEMI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,'B#':0,Cb:11};
@@ -606,13 +814,18 @@ var filtro=[], reordenando=false;
 function pessoa(id){for(var i=0;i<estado.pessoas.length;i++)if(estado.pessoas[i].id===id)return estado.pessoas[i];return null;}
 function musicas(){return estado.itens.filter(function(i){return i.tipo==='musica';});}
 
+// função resumoShow: recebe a data, o local e o número de músicas de um show e devolve a linha que fica
+// embaixo do nome dele ("07/11/2026 · Bar · 29 músicas"); data e local vazios ficam de fora.
+function resumoShow(data,local,n){
+  var p=[];
+  if(data)p.push(data.split('-').reverse().join('/'));
+  if(local)p.push(local);
+  p.push(n+' música'+(n===1?'':'s'));
+  return p.join(' · ');
+}
 function renderCabecalho(){
   el('nome-show').textContent=estado.show.nome||'Setlist App';
-  var p=[];
-  if(estado.show.data)p.push(estado.show.data.split('-').reverse().join('/'));
-  if(estado.show.local)p.push(estado.show.local);
-  p.push(musicas().length+' música'+(musicas().length===1?'':'s'));
-  el('sub-show').textContent=p.join(' · ');
+  el('sub-show').textContent=resumoShow(estado.show.data,estado.show.local,musicas().length);
 }
 function renderChips(){
   var c=el('chips');c.innerHTML='';
@@ -675,7 +888,7 @@ function mover(i,d){
   // subindo, o item entra entre o de cima do vizinho e o vizinho; descendo, entre o vizinho e o de baixo dele
   var antes=d<0?its[j-1]:its[j], depois=d<0?its[j]:its[j+1];
   var c={};
-  c['itens/'+idShow+'/'+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
+  c['itens/'+idShowAberto+'/'+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
   gravar(c);
 }
 function linhaMusica(it,idx,num){
@@ -969,7 +1182,7 @@ function abrirForm(){
       return;}
     clearTimeout(tmr);
     // tira só o item da lista do show; a música continua guardada no banco
-    var c={};c['itens/'+idShow+'/'+it.id]=null;
+    var c={};c['itens/'+idShowAberto+'/'+it.id]=null;
     gravar(c).then(function(ok){if(!ok)return;fecharMusica();aviso('Excluído.');});
   };
   // guarda os valores de quando o formulário abriu, para gravar só o que a pessoa mudou
@@ -1010,7 +1223,7 @@ function salvarForm(){
   var it=itemAtual();
   // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
-  var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShow+'/'+it.id+'/';
+  var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShowAberto+'/'+it.id+'/';
   var c=camposAlterados(base,formAntes,lerForm(it.tipo));
   function fim(){el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');}
   if(!Object.keys(c).length){fim();return;}
@@ -1124,7 +1337,7 @@ function modalAjustes(){
         pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
     }
     // guarda os valores de quando a janela abriu, para gravar só o que esta janela mudou
-    var antes=lerAjustes(), showAberto=idShow;
+    var antes=lerAjustes(), showAberto=idShowAberto;
     el('a-salvar').onclick=function(){
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
       var c=ajustesAlterados(antes,lerAjustes(),showAberto,(arvore&&arvore.musicas)||{},maior);
@@ -1196,16 +1409,16 @@ function aviso(txt){
 /* ===== ações ===== */
 function adicionar(tipo){
   // sem show aberto não há onde pôr o item; isso só acontece antes de o banco responder
-  if(!idShow){if(!conectado)aviso(TXT_SEM_CONEXAO);return;}
+  if(!idShowAberto){if(!conectado)aviso(TXT_SEM_CONEXAO);return;}
   var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
   var ordem=ordemEntre(ult?ult.ordem:null,null);
   if(tipo==='pausa'){
-    c['itens/'+idShow+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
+    c['itens/'+idShowAberto+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
   }else{
     // a música nova nasce sem tom: campo vazio quer dizer sem tom
     c['musicas/'+id]={titulo:'',artista:'',genero:'',tomOriginal:'',tomShow:'',situacao:'treino',
       linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
-    c['itens/'+idShow+'/'+id]={tipo:'musica',ordem:ordem,musica:id};
+    c['itens/'+idShowAberto+'/'+id]={tipo:'musica',ordem:ordem,musica:id};
   }
   gravar(c).then(function(ok){
     if(!ok)return;
@@ -1216,6 +1429,9 @@ function adicionar(tipo){
 el('btn-musica').onclick=function(){adicionar('musica');};
 el('btn-pausa').onclick=function(){adicionar('pausa');};
 el('btn-ajustes').onclick=modalAjustes;
+el('btn-shows').onclick=abrirShows;
+el('s-fechar').onclick=fecharShows;
+el('s-novo').onclick=modalNovoShow;
 el('btn-atualizar').onclick=atualizarTela;
 el('btn-reordenar').onclick=function(){
   reordenando=!reordenando;
@@ -1256,6 +1472,8 @@ zona.addEventListener('touchend',function(e){
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)irPara(dx<0?1:-1);
 },{passive:true});
 document.addEventListener('keydown',function(e){
+  // Esc fecha a tela "Shows" quando não há janela aberta por cima dela
+  if(e.key==='Escape'&&!el('tela-shows').hidden&&!el('modais').children.length){fecharShows();return;}
   if(el('tela-musica').hidden||!el('m-form').hidden)return;
   if(e.key==='ArrowRight')irPara(1);
   else if(e.key==='ArrowLeft')irPara(-1);
@@ -1314,7 +1532,58 @@ function verificar(){
   caso('show do estado',a.show,{nome:'Niver Jonas',data:'2026-11-07',local:''});
   caso('pessoas em ordem',a.pessoas.map(function(p){return p.id;}),['leo','mano']);
   caso('árvore vazia dá estado vazio',montarEstado(null,null),{show:{nome:'',data:'',local:''},pessoas:[],itens:[]});
-  caso('abre o show criado primeiro',primeiroShow(exemplo()),'2026-11-07');
+
+  // shows: qual abre, a ordem da lista de shows, o id do show novo e o que apagar grava
+  var doisShows=exemplo().shows;
+  caso('entre hoje e 27/12 abre o de 27/12',escolherShow(doisShows,'2026-12-22'),'2026-12-27');
+  caso('no dia do show abre o do dia',escolherShow(doisShows,'2026-12-27'),'2026-12-27');
+  caso('depois do último show abre o mais recente',escolherShow(doisShows,'2026-12-28'),'2026-12-27');
+  caso('antes do primeiro show abre o primeiro',escolherShow(doisShows,'2026-11-01'),'2026-11-07');
+  caso('dois shows no mesmo dia: abre o criado primeiro',
+    escolherShow({'2026-12-27':{nome:'B',data:'2026-12-27',criadoEm:9},'2026-12-27-2':{nome:'A',data:'2026-12-27',criadoEm:3}},
+      '2026-12-22'),'2026-12-27-2');
+  caso('dois shows passados no mesmo dia: abre o criado primeiro',
+    escolherShow({'2026-11-07':{data:'2026-11-07',criadoEm:9},'2026-11-07-2':{data:'2026-11-07',criadoEm:3},
+      '2026-10-01':{data:'2026-10-01',criadoEm:1}},'2026-12-22'),'2026-11-07-2');
+  var comSemData=exemplo().shows;comSemData['2026-12-01']={nome:'Sem data',data:'',local:'',criadoEm:1};
+  caso('show sem data não abre quando outro tem data',escolherShow(comSemData,'2026-12-28'),'2026-12-27');
+  caso('todos sem data: abre o criado primeiro',
+    escolherShow({b:{nome:'B',data:'',criadoEm:7},a:{nome:'A',data:'',criadoEm:8},c:{nome:'C',data:'',criadoEm:2}},'2026-12-22'),'c');
+  caso('sem shows não abre nenhum',escolherShow(null,'2026-12-22'),null);
+  a=ordenarShows(comSemData,'2026-12-22');
+  caso('shows em ordem de data, sem data no fim',a.map(function(x){return x.id;}),['2026-11-07','2026-12-27','2026-12-01']);
+  caso('só o próximo show fica em destaque',a.map(function(x){return x.proximo;}),[false,true,false]);
+  caso('show passado não é o próximo',
+    ordenarShows(comSemData,'2026-12-28').map(function(x){return x.proximo;}),[false,false,false]);
+  caso('show da lista com nome, data e local',a[0],{id:'2026-11-07',nome:'Niver Jonas',data:'2026-11-07',local:'',proximo:false});
+  caso('id do show novo é a data',idDoShowNovo(doisShows,'2027-01-10'),'2027-01-10');
+  caso('segundo show na mesma data ganha -2',idDoShowNovo(doisShows,'2026-12-27'),'2026-12-27-2');
+  caso('terceiro show na mesma data ganha -3',idDoShowNovo({'2026-12-27':{},'2026-12-27-2':{}},'2026-12-27'),'2026-12-27-3');
+  caso('apagar um show grava só o show e a lista dele',caminhosDeApagar(doisShows,'2026-12-27'),
+    {'shows/2026-12-27':null,'itens/2026-12-27':null});
+  caso('o último show não é apagado',caminhosDeApagar({'2026-11-07':{nome:'Niver Jonas'}},'2026-11-07'),{});
+  caso('show que não existe não é apagado',caminhosDeApagar(doisShows,'2020-01-01'),{});
+  caso('músicas de um show',contarMusicas(exemplo(),'2026-11-07'),2);
+  caso('show novo tem a lista vazia',montarEstado(exemplo(),'2026-12-27').itens,[]);
+  caso('resumo do show',resumoShow('2026-11-07','Bar',29),'07/11/2026 · Bar · 29 músicas');
+  caso('resumo do show sem data e sem local',resumoShow('','',1),'1 música');
+
+  // a mesma música em dois shows: o tom e a cifra são da música, e a ordem é de cada show
+  e=exemplo();e.musicas.i05.cifra='Am   Dm';
+  e.itens['2026-12-27']={z1:{tipo:'musica',ordem:1,musica:'i05'},z2:{tipo:'musica',ordem:2,musica:'i01'}};
+  function tomECifra(arv,show,idItem){
+    var it=montarEstado(arv,show).itens.filter(function(i){return i.id===idItem;})[0];
+    return [it.tomOriginal,it.tomShow,it.cifra];
+  }
+  caso('música em dois shows: tom e cifra no primeiro',tomECifra(e,'2026-11-07','i05'),['Am','Fm','Am   Dm']);
+  caso('música em dois shows: tom e cifra no segundo',tomECifra(e,'2026-12-27','z1'),['Am','Fm','Am   Dm']);
+  e=aplicarEvento(e,'patch','/',{'musicas/i05/tomShow':'Gm','itens/2026-12-27/z1/ordem':3});
+  caso('tom novo aparece no primeiro show',tomECifra(e,'2026-11-07','i05'),['Am','Gm','Am   Dm']);
+  caso('tom novo aparece no segundo show',tomECifra(e,'2026-12-27','z1'),['Am','Gm','Am   Dm']);
+  caso('reordenar um show muda a ordem dele',
+    montarEstado(e,'2026-12-27').itens.map(function(i){return i.id;}),['z2','z1']);
+  caso('reordenar um show não muda a ordem do outro',
+    montarEstado(e,'2026-11-07').itens.map(function(i){return i.id;}),['s00','i01','i05']);
 
   // transposição: de Am para Fm são -4 semitons
   caso('semitons de Am para Fm',semitons({tomOriginal:'Am',tomShow:'Fm'}),-4);
@@ -1353,29 +1622,48 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
-  // os dois casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
-  var g={arvore:arvore,estado:estado,idShow:idShow,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
+  // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
+  var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden};
   try{
     // modo palco: o aviso atualiza a árvore recebida, mas não o estado da tela
-    arvore=exemplo();idShow='2026-11-07';estado=montarEstado(arvore,idShow);noPalco=true;temAtualizacao=false;
+    arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);noPalco=true;temAtualizacao=false;
     receberAviso('patch','/musicas/i05',{tomShow:'Gm'});
     caso('no palco a tela continua com o tom antigo',estado.itens[2].tomShow,'Fm');
     caso('no palco a árvore recebe o tom novo',arvore.musicas.i05.tomShow,'Gm');
     caso('no palco aparece o aviso de atualização',temAtualizacao,true);
 
-    // sem conexão, gravar não chama fetch
+    // show aberto: a primeira árvore do banco escolhe de novo; depois, uma mudança do banco não troca o show.
+    // Os dois shows do exemplo já passaram, então o escolhido é o mais recente em qualquer dia
+    pintarShows=null;noPalco=false;
+    arvore=exemplo();idShowAberto='2026-11-07';showFixo=false;
+    receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
+    caso('a primeira árvore do banco escolhe o show',idShowAberto,'2026-12-27');
+    idShowAberto='2026-11-07';
+    receberAviso('patch','/shows/2026-12-27',{local:'Clube'});
+    caso('mudança do banco não troca o show aberto',idShowAberto,'2026-11-07');
+    receberAviso('patch','/',{'shows/2026-11-07':null,'itens/2026-11-07':null});
+    caso('show aberto apagado em outro aparelho: abre o que sobrou',idShowAberto,'2026-12-27');
+
+    // sem conexão, gravar não chama fetch; com um show só, apagar não grava nada mesmo com conexão
     var chamadas=0,resposta=null;
     window.fetch=function(){chamadas++;return Promise.reject(new Error('verificação'));};
+    conectado=true;
+    apagarShow('2026-12-27');
+    caso('apagar o último show não grava nada',chamadas,0);
     conectado=false;
     gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resposta=ok;});
     caso('gravar sem conexão não chama fetch',chamadas,0);
   }finally{
     window.fetch=g.fetch;
-    arvore=g.arvore;estado=g.estado;idShow=g.idShow;noPalco=g.noPalco;temAtualizacao=g.tem;
+    arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;filtro=g.filtro;
+    noPalco=g.noPalco;temAtualizacao=g.tem;
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
     clearTimeout(tToast);el('toast').hidden=g.toast;
-    mostrarConexao();mostrarAvisoPalco();
+    // os casos do show aberto redesenharam a lista com o exemplo: volta a tela para o estado de verdade
+    renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
+    if(!el('tela-musica').hidden)renderMusica(true);
+    pintarShows=g.pintarShows;if(pintarShows)pintarShows();
   }
   return falhas;
 }

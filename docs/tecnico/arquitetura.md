@@ -21,10 +21,11 @@ Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `
 ## Partes do index.html
 Os comentários de seção do arquivo servem de índice.
 - CSS: variáveis no `:root`, depois blocos "TELA LISTA", "TELA MÚSICA", "FORMULÁRIO", "MODAIS" e "BARRA DE PUBLICAÇÃO".
-- HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#barra`, `#modais`, `#toast`.
+- HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#tela-shows` (lista de shows, desde a entrega 2), `#barra`, `#modais`, `#toast`.
 - `<script id="estado-inicial">` — os dados do show, em JSON. Saiu na entrega 1; só existe no `index-v26.html`.
-- `estado` — monta o estado das telas a partir da árvore do banco (`montarEstado`, `primeiroShow`, `atualizarTela`, `novoId`).
+- `estado` — monta o estado das telas a partir da árvore do banco (`montarEstado`, `atualizarTela`, `novoId`).
 - `banco` — recebe e grava (`aplicarEvento`, `receberAviso`, `ouvirBanco`, `gravar`, `guardarCopia`).
+- `shows` — qual show abre e as ações de show (`escolherShow`, `ordenarShows`, `idDoShowNovo`, `trocarShow`, `criarShow`, `apagarShow`, `abrirShows`, `modalNovoShow`, `modalApagarShow`). O show aberto fica em `idShowAberto` e não é guardado no aparelho.
 - `capacidade de publicar` — saiu na entrega 1.
 - `transposição` — `semitons`, `transporAcorde`, `transporLinha`, `transporTexto`, `linhaDeCifra`, `pintarCifra`.
 - `leitor de colagem` — `analisar` separa cifra e letra de um texto colado.
