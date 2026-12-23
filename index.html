@@ -1127,7 +1127,8 @@ function rotuloDeAntes(ms){
 function guardarCopiaDatada(rotulo,motivo,arv,quando){
   var mem=memoriaDasCopias();
   if(!mem)return false;
-  var texto=JSON.stringify({quando:quando||Date.now(),motivo:motivo,arvore:arv||null});
+  // quando 0 quer dizer "hora desconhecida" (ver cuidarDasCopias); sem quando, vale agora
+  var texto=JSON.stringify({quando:typeof quando==='number'?quando:Date.now(),motivo:motivo,arvore:arv||null});
   // o teto de voltas é só uma garantia: cada volta apaga uma cópia
   for(var volta=0;volta<20;volta++){
     try{mem.setItem(PREFIXO_COPIA+rotulo,texto);limparCopias();return true;}
@@ -1200,9 +1201,10 @@ function cuidarDasCopias(velha,resumoAntes,inteira,desde){
   var agora=resumoDaArvore(arvore),a;
   if(encolheu(resumoAntes,agora)){
     // a cópia leva a hora em que a árvore de antes veio do banco: ao abrir o app, ela é o espelho, que pode ter dias.
-    // Sem essa hora (espelho da versão anterior), a cópia não é guardada: as cópias do dia já guardam o repertório
-    var guardou=!!desde&&guardarCopiaDatada(rotuloDeAntes(Date.now()),'mudanca',velha,desde);
-    if(desde&&!guardou)semEspacoParaCopia();
+    // Sem essa hora (espelho gravado pela versão anterior do app, sem cópias do dia ainda), a cópia é guardada com a
+    // hora 0, que aparece como "data desconhecida": perder o repertório seria pior que não saber a data dele
+    var guardou=guardarCopiaDatada(rotuloDeAntes(Date.now()),'mudanca',velha,desde||0);
+    if(!guardou)semEspacoParaCopia();
     a=dadosDoAviso(resumoAntes,agora,guardou);
     avisoDeEncolher=a;encolheuAvisado=chaveDoAviso(a);
     return;
@@ -1276,6 +1278,15 @@ function caminhosDeRestaurar(arv){
 function podeRestaurarPorCima(resumoCopia,resumoBanco){
   return (resumoCopia.musicas>0||resumoBanco.musicas===0)&&(resumoCopia.shows>0||resumoBanco.shows===0);
 }
+// função arquivoCobreOBanco: recebe a árvore de um arquivo e a do banco de agora e diz se o arquivo traz os ramos que
+// o banco tem preenchidos. Sem isso, um arquivo sem a ordem dos setlists (itens) ou sem os gêneros apagaria esses ramos
+// de todos, e a janela de confirmação mostraria os mesmos números de músicas e setlists dos dois lados.
+function arquivoCobreOBanco(arv,banco){
+  return ['itens','generos'].every(function(r){
+    var noBanco=ehMapa(banco)&&ehMapa(banco[r])&&Object.keys(banco[r]).length>0;
+    return !noBanco||ehMapa(arv)&&ehMapa(arv[r]);
+  });
+}
 // função restaurar: recebe o rótulo de uma cópia do aparelho, ou uma cópia/árvore vinda de um arquivo, e troca no banco
 // os cinco ramos pelos da cópia, para todos. Só é chamada pelo botão "Restaurar para todos", depois da confirmação.
 // Antes de gravar, guarda o estado de agora como cópia 'restaurar'; se não conseguir, não restaura. Banco vazio (sem
@@ -1286,7 +1297,8 @@ function restaurar(rotuloOuCopia){
   var doAparelho=typeof rotuloOuCopia==='string';
   var arv=doAparelho?(lerCopiaGuardada(rotuloOuCopia)||{}).arvore:arvoreDaCopia(rotuloOuCopia);
   var agora=resumoDaArvore(arvore);
-  if(!(doAparelho?copiaValida(arv):arquivoDeCopiaValido(rotuloOuCopia))||!podeRestaurarPorCima(resumoDaArvore(arv),agora)){
+  if(!(doAparelho?copiaValida(arv):arquivoDeCopiaValido(rotuloOuCopia)&&arquivoCobreOBanco(arv,arvore))||
+     !podeRestaurarPorCima(resumoDaArvore(arv),agora)){
     aviso(TXT_NAO_E_COPIA);return Promise.resolve(false);
   }
   // sem conexão a gravação não sai: a cópia de agora nem é guardada, para não ocupar o lugar de outra
@@ -6331,6 +6343,8 @@ function modalAjustes(irParaCopias){
 // função dataDaCopia: recebe a hora em milissegundos e devolve a data como dd/mm/aaaa; com comHora, também hh:mm
 // (as cópias "antes da mudança" e "antes de restaurar" podem ser várias no mesmo dia).
 function dataDaCopia(quando,comHora){
+  // hora 0: cópia do espelho da versão anterior do app, que não guardava a hora
+  if(!quando)return 'data desconhecida';
   var d=new Date(quando);
   function dois(n){return (n<10?'0':'')+n;}
   return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear()+(comHora?' '+dois(d.getHours())+':'+dois(d.getMinutes()):'');
@@ -6341,7 +6355,7 @@ function textoDoResumo(r){
 }
 // função nomeDoArquivo: recebe a hora em milissegundos e devolve o nome do arquivo baixado, setlist-app-<aaaa-mm-dd>.json.
 function nomeDoArquivo(quando){
-  return 'setlist-app-'+diaEmTexto(new Date(quando))+'.json';
+  return 'setlist-app-'+diaEmTexto(new Date(quando||Date.now()))+'.json';
 }
 // função baixarArquivo: recebe o nome e a cópia ({quando, motivo, arvore}) e faz o aparelho baixar o arquivo, montado
 // na própria página. Navegador que não sabe baixar assim abre o texto numa aba, para a pessoa guardar.
@@ -9179,16 +9193,26 @@ function verificar(){
       caso('espelho com hora: a cópia de antes fica com a hora do espelho',
         [cs.length,cs[0].motivo,cs[0].quando,cs[0].resumo.musicas],[1,'mudanca',horaDoEspelho,6]);
       caso('espelho com hora: o aviso diz que guardou',avisoNaTela(),['O banco chegou com muito menos músicas (6 → 2).'+TXT_GUARDOU,'Ver cópias']);
-      // espelho da versão anterior, sem hora: não guarda a cópia de antes, e o aviso não diz que guardou
+      // espelho da versão anterior, sem hora: guarda a cópia de antes com a hora 0 ("data desconhecida") e o aviso diz
+      // que guardou. É a primeira abertura depois da publicação, quando o aparelho ainda não tem cópia nenhuma
       recomecar(D1);
       arvore=grande();ultimoAviso=0;
       receberAviso('put','/',clonar(menor));
-      caso('espelho sem hora: não guarda a cópia de antes',listarCopias().length,0);
-      caso('espelho sem hora: o aviso não diz que guardou',avisoNaTela(),['O banco chegou com muito menos músicas (6 → 2).','Ver cópias']);
+      cs=listarCopias();
+      caso('espelho sem hora: guarda a cópia de antes com hora 0',
+        [cs.length,cs[0].motivo,cs[0].quando,cs[0].resumo.musicas],[1,'mudanca',0,6]);
+      caso('espelho sem hora: o aviso diz que guardou',avisoNaTela(),['O banco chegou com muito menos músicas (6 → 2).'+TXT_GUARDOU,'Ver cópias']);
+      caso('cópia de hora 0 aparece como data desconhecida',dataDaCopia(0,true),'data desconhecida');
       // arquivo parcial não restaura nada
       recomecar(D1);arvore=grande();conectado=true;corpos=[];
       restaurar({musicas:{a:{titulo:'la la la'}}});
       caso('arquivo parcial não restaura e avisa',[corpos,avisoNaTela()&&avisoNaTela()[0]],[[],TXT_NAO_E_COPIA]);
+      // arquivo sem a ordem dos setlists, com o banco tendo a ordem: não restaura (apagaria a ordem de todos)
+      caso('arquivo sem itens com banco com itens: não cobre',
+        arquivoCobreOBanco({musicas:{a:{}},shows:{s:{}},pessoas:{}},{itens:{s:{i:{ordem:1}}}}),false);
+      caso('arquivo com itens e gêneros: cobre',
+        arquivoCobreOBanco({itens:{s:{}},generos:{g:'x'}},{itens:{s:{i:{ordem:1}}},generos:{g:'x'}}),true);
+      caso('banco sem itens nem gêneros: qualquer arquivo cobre',arquivoCobreOBanco({},{musicas:{a:{}}}),true);
       // banco vazio: restaura sem guardar a cópia "antes de restaurar", que não poderia ser restaurada
       recomecar(D1);guardarCopiaDatada(D1,'dia',grande(),1);arvore=null;corpos=[];
       restaurar(D1);
