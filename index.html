@@ -123,6 +123,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .set-rot{font-size:11px;font-weight:700;letter-spacing:.06em;line-height:12px;text-transform:uppercase;color:var(--tinta2)}
 .set-nome{font-family:var(--t-display);font-size:20px;font-weight:700;line-height:20px;text-transform:uppercase;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* no celular, nome que não cabe numa linha passa a até duas, em letra menor, para o botão não ficar mais alto que os
+   vizinhos (12 + 2 × 15 px cabem nos 46 de --toque); o que não couber nem assim termina em reticências (plano 06).
+   A classe é posta por medirNomeDoSetlist, que mede o nome numa linha só; no computador ela nunca é posta */
+.set-nome.nome-longo{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
+  overflow-wrap:anywhere;font-size:15px;line-height:15px}
 /* no celular a folha sobe: a seta aponta para cima */
 .set-seta{flex:0 0 auto;width:16px;height:16px;transform:rotate(180deg)}
 /* no celular "Todas as músicas" e os Ajustes ficam na folha do seletor; em "Todas as músicas" é o botão do setlist
@@ -1633,9 +1638,19 @@ function resumoNoSeletor(data,n){
 }
 // função pintarMenuSetlist: escreve no botão do menu o setlist aberto: o nome e, no computador, a data e o número de
 // músicas. O nome para o leitor de tela diz também o que o botão abre.
+// função medirNomeDoSetlist: no celular, põe no nome do setlist do menu a classe que o deixa em até duas linhas, em
+// letra menor, quando ele não cabe numa linha só. Mede sempre a partir de uma linha, para o nome que encurtou voltar
+// ao tamanho normal. Com o menu escondido (música aberta no celular) não há o que medir, e a classe fica como estava.
+function medirNomeDoSetlist(){
+  var n=el('setlist-nome');
+  if(!n.offsetParent)return;
+  n.classList.remove('nome-longo');
+  if(!LARGURA_MENU.matches&&n.scrollWidth>n.clientWidth)n.classList.add('nome-longo');
+}
 function pintarMenuSetlist(){
   var nome=idShowAberto?(estado.show.nome||'Setlist App'):'Nenhum';
   el('setlist-nome').textContent=nome;
+  medirNomeDoSetlist();
   el('setlist-resumo').textContent=idShowAberto?resumoNoSeletor(estado.show.data,contarMusicas(arvore,idShowAberto)):'';
   // no celular a folha traz também "Todas as músicas" e os Ajustes
   el('btn-setlist').setAttribute('aria-label','Setlist: '+nome+'. Trocar de setlist'+(LARGURA_MENU.matches?'':', todas as músicas e ajustes'));
@@ -4923,7 +4938,7 @@ function abrirForm(){
     el('f-colar').onclick=function(){modalColar(it.musicaId);};
     el('f-apagar').onclick=function(){modalApagarMusica(it);};
   }
-  el('f-cancelar').onclick=function(){el('m-form').hidden=true;el('m-leitura').hidden=false;};
+  el('f-cancelar').onclick=function(){cancelarForm(it.tipo);};
   el('f-salvar').onclick=salvarForm;
   var ex=el('f-excluir'),armado=false,tmr=null;
   // música sai do show e continua no banco; bloco e pausa são só do show e somem de vez
@@ -5004,6 +5019,32 @@ function camposAlterados(base,antes,agora){
 // função formMudou: recebe os valores do formulário de quando ele abriu e os de agora e diz se o músico alterou algo.
 function formMudou(antes,agora){
   return !!antes&&!!agora&&Object.keys(camposAlterados('',antes,agora)).length>0;
+}
+// função fecharForm: fecha o formulário sem gravar e volta para a leitura da música (ou do bloco ou da pausa).
+function fecharForm(){
+  el('m-form').hidden=true;el('m-leitura').hidden=false;
+}
+// função cancelarForm: recebe o tipo do item do formulário. Sem nada alterado, fecha direto; com algum campo alterado,
+// pergunta antes de descartar o que foi digitado (plano 06 da Fase 2).
+function cancelarForm(tipo){
+  if(formMudou(formAntes,lerForm(tipo)))modalDescartar();
+  else fecharForm();
+}
+// função modalDescartar: janela "Descartar o que você mudou?". "Continuar editando" (e o ✕ ou o toque fora) fecha só a
+// janela e devolve o foco ao formulário, com o que foi digitado; "Descartar" fecha o formulário sem gravar.
+function modalDescartar(){
+  abrirModal('Descartar o que você mudou?',
+    '<div class="form-acoes"><button class="b-cancelar" data-continuar>Continuar editando</button>'+
+    '<button class="b-excluir confirma" data-descartar>Descartar</button></div>',
+  function(m){
+    // função continuar: fecha a janela e devolve o foco ao botão "Cancelar" do formulário, de onde ela abriu
+    function continuar(){m.remove();if(el('f-cancelar'))el('f-cancelar').focus();}
+    m.querySelector('[data-continuar]').onclick=continuar;
+    m.querySelector('[data-fechar]').onclick=continuar;
+    m.onclick=function(e){if(e.target===m)continuar();};
+    m.querySelector('[data-descartar]').onclick=function(){m.remove();fecharForm();};
+    m.querySelector('[data-continuar]').focus();
+  });
 }
 // função podeSairDoForm: diz se dá para trocar de música, de modo ou de setlist. Com o formulário "Editar" aberto e
 // algum campo alterado, não dá: avisa e devolve falso, para o que foi digitado não se perder sem aviso. Em tela larga
@@ -5625,6 +5666,9 @@ Array.prototype.forEach.call(el('m-abas').children,function(b){
   b.onclick=function(){abaAtual=b.dataset.aba;guardarAba(abaAtual);renderAbas();renderConteudo();};});
 // girar o aparelho ou mudar a largura da janela refaz a quebra da cifra. A espera de 150 ms junta os avisos seguidos
 // de quem arrasta a borda da janela, para uma cifra longa não ser redesenhada dezenas de vezes por segundo.
+// a largura do botão do setlist muda com a da janela, e a fonte do nome chega depois da página: o nome é medido de novo
+window.addEventListener('resize',medirNomeDoSetlist);
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',medirNomeDoSetlist);
 window.addEventListener('resize',function(){
   if(!cifraNaTela())return;
   clearTimeout(tRedesenho);
