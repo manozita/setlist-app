@@ -275,27 +275,41 @@ button.treino-linha.eu{border-color:var(--tinta)}
    à esquerda no computador (bloco @media no fim) */
 #tela-organizar,#tela-palco{position:fixed;inset:0;z-index:45;background:var(--papel);overflow:auto;overscroll-behavior:contain;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(var(--toque) + 31px + env(safe-area-inset-bottom,0px))}
-.org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:12px 10px}
+/* os espaços desta tela saem de uma escala só: 4, 8, 12, 16 e 24 px */
+.org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-block:16px 12px}
 /* no celular os filtros ficam em duas colunas e rolam junto com a página, para não tomarem a tela */
-.org-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.org-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .org-filtros select{min-height:var(--toque);min-width:0;width:100%;border-radius:10px;border:1px solid var(--linha);
-  background:var(--cartao);padding:0 10px;font-size:13px;font-weight:600}
-.org-contagem{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:var(--cartao);
-  border:1px solid var(--linha);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:10px}
-.org-contagem span{display:inline-flex;align-items:center;gap:6px}
+  background:var(--cartao);padding:0 12px;font-size:13px;font-weight:600}
+.org-contagem{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--cartao);
+  border:1px solid var(--linha);border-radius:10px;padding:12px 16px;font-size:13.5px;margin-bottom:12px}
+.org-contagem span{display:inline-flex;align-items:center;gap:4px}
 .org-contagem strong{font-variant-numeric:tabular-nums}
-.org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px}
-.tab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+/* a tabela tem a largura da soma das colunas (em COLUNAS_ORG), e a caixa acompanha: assim as colunas têm a mesma
+   largura com o menu aberto e recolhido */
+.org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px;width:fit-content;max-width:100%}
+.tab{border-collapse:separate;border-spacing:0;table-layout:fixed}
 .tab th,.tab td{padding:0;border-bottom:1px solid var(--linha);text-align:left;vertical-align:middle;font-size:14px;font-weight:400}
+/* todas as linhas têm a mesma altura: a da área de toque. O texto que não cabe é cortado com reticências */
+.tab tbody th,.tab tbody td{height:var(--toque);overflow:hidden}
 .tab thead th{position:sticky;top:0;z-index:2;background:var(--papel)}
 .tab thead th:first-child{border-top-left-radius:10px}
 .tab thead th:last-child{border-top-right-radius:10px}
-.tab thead button{width:100%;min-height:var(--toque);padding:4px 8px;text-align:left;font-size:12px;font-weight:700;
-  letter-spacing:.04em;text-transform:uppercase;color:var(--tinta2);line-height:1.2}
-.tab tbody tr:last-child>*{border-bottom:none}
+.tab thead button{width:100%;min-height:var(--toque);padding:4px 8px;text-align:left;font-size:11.5px;font-weight:700;
+  letter-spacing:.02em;text-transform:uppercase;color:var(--tinta2);line-height:1.2}
+.tab tbody tr:last-child>*{border-bottom:none;height:calc(var(--toque) + 1px)}
 /* botão que ocupa a célula inteira: tocar nele abre a edição */
-.cel{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;width:100%;min-width:0;min-height:var(--toque);
+.cel{display:flex;align-items:center;flex-wrap:wrap;gap:4px;width:100%;min-width:0;min-height:var(--toque);
   padding:4px 8px;text-align:left;overflow-wrap:anywhere;font-size:14px}
+/* na tabela o valor fica numa linha só, cortado com reticências; o valor inteiro está no title e ao abrir a célula */
+.tab .cel{flex-wrap:nowrap;height:var(--toque)}
+.cel-txt{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* etiquetas (setlists, quem canta): ficam inteiras lado a lado; as que não cabem somem e viram "+n" (ajustarEtiquetas) */
+.cel-varios{display:flex;align-items:center;gap:4px}
+.cel-varios>*{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* com "+n" na célula, a etiqueta que ficou deixa o lugar dele */
+.com-mais>*:not(.mais){max-width:calc(100% - 30px)}
+.mais{font-size:12.5px;font-weight:600;color:var(--tinta2)}
 .cel-titulo{font-family:var(--t-display);font-size:19px;font-weight:600;text-transform:uppercase;line-height:1.1}
 .cel-tom{font-family:var(--t-mono);font-weight:600}
 .cel-num{flex:0 0 auto;width:auto;min-width:var(--toque);justify-content:center;font-family:var(--t-display);font-size:20px;
@@ -303,40 +317,44 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .cel-ordem,.cel-musica{display:flex;align-items:center}
 .cel-ordem .cel{font-weight:600;font-variant-numeric:tabular-nums}
 .cel-musica .cel{flex:1}
-.abrir{flex:0 0 auto;width:34px;min-height:var(--toque);font-size:20px;color:var(--tinta2)}
-.pega{flex:0 0 auto;width:26px;min-height:var(--toque);display:grid;place-items:center;cursor:grab;color:var(--tinta2);font-size:16px}
+.abrir{flex:0 0 auto;width:32px;min-height:var(--toque);font-size:20px;color:var(--tinta2)}
+.pega{flex:0 0 auto;width:24px;min-height:var(--toque);display:grid;place-items:center;cursor:grab;color:var(--tinta2);font-size:16px}
 .vago{color:var(--tinta2);font-family:var(--t-texto);font-weight:400}
-.etq{display:inline-block;padding:3px 9px;border-radius:6px;background:var(--cartao);border:1px solid var(--linha);
+.etq{display:inline-block;padding:4px 8px;border-radius:6px;background:var(--cartao);border:1px solid var(--linha);
   font-family:var(--t-texto);font-size:12.5px;font-weight:600}
 /* relevância: da mais forte (1) à mais clara (3), só com as cores que já existem */
 .rel-1{background:var(--brasa);color:var(--cartao);border-color:transparent}
 .rel-2{background:var(--brasa-fraca);border-color:transparent}
 .rel-3{background:var(--papel);color:var(--tinta2);border-color:transparent}
-.cantor{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.cantor{display:inline-flex;align-items:center;gap:4px;font-weight:600}
 .editor{width:100%;min-height:var(--toque);border:2px solid var(--brasa);border-radius:8px;background:var(--cartao);
   color:var(--tinta);padding:0 8px;font-size:14px}
 .linha-bloco>*,.linha-pausa>*{background:var(--papel)}
 .linha-bloco .cel{font-family:var(--t-display);font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brasa)}
 .linha-pausa .cel{font-family:var(--t-display);font-size:14px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta2)}
-.cel-acao{text-align:right!important;padding-right:8px!important}
+.cel-acao{text-align:right!important;padding-right:8px!important;overflow:visible!important}
 /* o botão de excluir reaproveita .b-excluir, que sozinho ocupa a linha inteira */
 .tab .b-excluir,.org-cartao .b-excluir{width:auto;margin-top:0;padding:0 12px;flex:0 0 auto}
+/* na tabela o botão de excluir cabe na altura da linha, para a linha do bloco ter a altura das outras */
+.tab .b-excluir{min-height:0;height:calc(var(--toque) - 8px);white-space:nowrap}
 /* marca de onde a linha arrastada vai cair */
 tr.alvo-cima>*{box-shadow:inset 0 2px 0 var(--brasa)}
 tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
-.org-cartoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.org-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:6px 8px 8px}
+.org-cartoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.org-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:8px}
 .org-cartao.linha-bloco,.org-cartao.linha-pausa{background:var(--papel)}
-.org-cartao-topo{display:flex;align-items:center;gap:6px}
+.org-cartao-topo{display:flex;align-items:center;gap:8px}
 .org-cartao-topo .cel{flex:1}
 .org-cartao-topo .cel-num{flex:0 0 auto}
-.org-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
-.org-campo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:var(--toque);
-  min-width:0;padding:4px 6px;text-align:left;border-radius:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.org-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.org-campo{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:var(--toque);
+  min-width:0;padding:4px 8px;text-align:left;border-radius:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .org-campo .rot{font-family:var(--t-texto);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
 .org-nova{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+/* no cartão do celular as etiquetas podem quebrar de linha, inteiras */
+.org-campo .cel-varios{flex-wrap:wrap}
 .org-nova input{flex:1 1 220px;max-width:420px;min-height:var(--toque);border-radius:10px;border:1px dashed var(--tinta2);
-  background:var(--cartao);padding:0 14px}
+  background:var(--cartao);padding:0 12px}
 
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
@@ -388,7 +406,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .musica-aberta:not(.palco-aberto) #tela-musica{left:var(--menu-l)}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
   /* no computador a tabela ocupa a largura toda e os filtros ficam numa fileira só */
-  #tela-organizar>.gutter{padding-inline:28px}
+  #tela-organizar>.gutter,#tela-palco>.gutter{padding-inline:24px}
   .org-filtros{display:flex;flex-wrap:wrap}
   .org-filtros select{width:auto}
 }
@@ -577,6 +595,7 @@ function atualizarTela(){
   // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
   if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
+  acertarPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
   if(pintarShows)pintarShows();
   if(pintarSituacao)pintarSituacao();
@@ -901,7 +920,7 @@ function caminhosDeApagar(shows,id){
 function apagarShow(id){
   var c=caminhosDeApagar(arvore&&arvore.shows,id);
   if(!Object.keys(c).length)return Promise.resolve(false);
-  return gravar(c);
+  return gravar(c,TXT_NAO_GUARDOU_CURTO);
 }
 // função abrirShows: abre a tela "Setlists", com os shows em ordem de data e o próximo em destaque.
 function abrirShows(){
@@ -1113,7 +1132,7 @@ function caminhosDeApagarMusica(arv,id){
 function apagarMusica(id){
   var c=caminhosDeApagarMusica(arvore,id);
   if(!Object.keys(c).length)return Promise.resolve(false);
-  return gravar(c);
+  return gravar(c,TXT_NAO_GUARDOU_CURTO);
 }
 // função caminhosDePor: recebe a árvore, o id de um show, o de uma música do banco e o do item novo e devolve o caminho
 // que põe a música no fim da lista do show. Devolve vazio se a música já está nele (uma vez só em cada show)
@@ -1125,13 +1144,6 @@ function caminhosDePor(arv,idShow,idMusica,idItem){
   var jaEsta=Object.keys(doShow).some(function(k){return doShow[k].tipo==='musica'&&doShow[k].musica===idMusica;});
   if(jaEsta)return c;
   return caminhosDeItemNoFim(arv,idShow,idItem,{tipo:'musica',musica:idMusica});
-}
-// função porMusica: põe uma música do banco no fim de um show. Devolve uma promessa com verdadeiro se pôs;
-// falso se ela já estava no show ou se não deu para gravar.
-function porMusica(idShow,idMusica){
-  var c=caminhosDePor(arvore,idShow,idMusica,novoId());
-  if(!Object.keys(c).length)return Promise.resolve(false);
-  return gravar(c);
 }
 // função idDeGenero: recebe o nome de um gênero e devolve o id dele no banco: sem acento, em minúsculas e com hífen
 // ("Rock BR" vira "rock-br").
@@ -1247,7 +1259,7 @@ function marcarTreino(idMusica,marcado){
   var quem=quemSou();
   if(!quem){modalQuem(function(){marcarTreino(idMusica,marcado);});return Promise.resolve(false);}
   if(!musicaExiste(arvore,idMusica))return Promise.resolve(false);
-  return gravar(caminhosDeTreino(idMusica,quem,marcado));
+  return gravar(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
 }
 // função pedidoDeSituacao: recebe a música, as pessoas, o id dela e a situação nova e devolve os caminhos a gravar
 // e, quando é para ensaio com alguém sem treino marcado, a pergunta de confirmação com os nomes. Nunca mexe no mapa treino.
@@ -1264,7 +1276,7 @@ function mudarSituacao(idMusica,nova,confirmado){
   if(!NOME_SITUACAO[nova]||!musicaExiste(arvore,idMusica))return {gravou:Promise.resolve(false)};
   var p=pedidoDeSituacao(arvore.musicas[idMusica],estado.pessoas,idMusica,nova);
   if(p.pergunta&&!confirmado)return {pergunta:p.pergunta};
-  return {gravou:gravar(p.caminhos)};
+  return {gravou:gravar(p.caminhos,TXT_NAO_GUARDOU_CURTO)};
 }
 // função filtrarPorSituacao: recebe uma lista de músicas e uma situação e devolve só as que estão nela.
 function filtrarPorSituacao(lista,situacao){
@@ -1488,8 +1500,8 @@ function analisar(txt){
   var linhas=txt.replace(/\r/g,'').split('\n');
   for(var i=0;i<Math.min(linhas.length,30);i++){
     // o tom é lido inteiro: a nota, o sustenido ou bemol e o "m" do menor ("Tom: Am" é lá menor, não lá maior).
-    // A nota tem de vir em maiúscula e acabar ali: "Tom: Am7" é acorde, não tom, e não é lido.
-    var m=linhas[i].match(/\b[Tt][Oo][Mm]\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-z0-9#])/);
+    // A nota tem de vir em maiúscula e acabar ali: "Tom: Am7" é acorde, não tom, e "Tom: Dó" não é a nota D.
+    var m=linhas[i].match(/\b[Tt][Oo][Mm]\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-zÀ-ÿ0-9#])/);
     if(m&&SEMI[raiz(m[1])]!==undefined){r.tom=m[1];break;}
   }
   var limpas=linhas.filter(function(l){return !LIXO.test(l.trim());});
@@ -1789,30 +1801,64 @@ function marcarModo(){
     if(b.dataset.modo===modoAtual)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
 }
-// função pintarPalco: escreve o aviso da tela do Palco sem música aberta (nenhuma pronta, ou nenhum setlist).
-function pintarPalco(){
-  if(modoAtual!=='palco'||noPalco)return;
+// palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
+var palcoSemArvore=false;
+// função mostrarPalcoVazio: mostra a tela do Palco sem música aberta e escreve o aviso dela (nenhuma pronta, ou nenhum
+// setlist). No Palco nada muda sozinho: o aviso é escrito aqui, ao entrar no Palco ou ao tocar em "Atualizar", e não
+// a cada mudança que chega de outro aparelho.
+function mostrarPalcoVazio(){
+  modoAtual='palco';
+  el('tela-palco').hidden=false;
+  palcoSemArvore=!arvore;
   el('p-aviso').textContent=arvore?textoDoPalco(contarProntas(estado.itens),!!idShowAberto)
     :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':'');
+  marcarModo();
+}
+// função pintarPalco: escreve o aviso do Palco quando a lista chega pela primeira vez, se ele foi aberto sem ela.
+// Fora isso, a tela do Palco não se redesenha sozinha.
+function pintarPalco(){
+  if(modoAtual==='palco'&&!noPalco&&palcoSemArvore&&arvore)mostrarPalcoVazio();
 }
 // função entrarNoPalco: abre a primeira música pronta e diz quantas estão prontas. Sem nenhuma pronta, mostra o aviso
 // no lugar da música, sem abrir a tela dela vazia.
 function entrarNoPalco(){
   var primeira=itensDoPalco(estado.itens).filter(function(it){return it.tipo==='musica';})[0];
-  if(!primeira){el('tela-palco').hidden=false;pintarPalco();return;}
+  if(!primeira){mostrarPalcoVazio();return;}
   noPalco=true;
   abrirMusica(primeira.id);
   aviso(textoDoPalco(contarProntas(estado.itens),true));
+}
+// função vizinhaNoPalco: recebe os itens do setlist e a ordem do item que estava aberto no Palco e deixou de aparecer
+// nele (outra pessoa tirou o "pronta" ou o item) e devolve o id da música pronta mais próxima dessa posição:
+// a seguinte; se não houver, a anterior; sem nenhuma pronta, null.
+function vizinhaNoPalco(itens,ordemAntiga){
+  var prontas=(itens||[]).filter(function(it){return it.tipo==='musica'&&it.situacao==='pronta';});
+  var depois=prontas.filter(function(it){return it.ordem>ordemAntiga;});
+  if(depois.length)return depois[0].id;
+  return prontas.length?prontas[prontas.length-1].id:null;
+}
+// função acertarPalco: depois de "Atualizar", se o item aberto no Palco deixou de aparecer nele, passa para a música
+// pronta mais próxima; sem nenhuma pronta, troca a música pela tela de "nenhuma pronta".
+function acertarPalco(){
+  if(!noPalco||el('tela-musica').hidden||indiceAtual()>=0)return;
+  var id=vizinhaNoPalco(estado.itens,copiaAtual?copiaAtual.ordem:0);
+  if(id){atualId=id;copiaAtual=null;el('m-rolagem').scrollTop=0;return;}
+  esconderMusica();noPalco=false;
+  mostrarPalcoVazio();
 }
 // função trocarModo: mostra a tela de um modo ('palco', 'lista' ou 'organizar') e marca o botão dele no menu.
 // A música aberta fecha, e o modo novo abre no começo.
 function trocarModo(modo){
   if(['palco','lista','organizar'].indexOf(modo)<0)modo='lista';
-  if(!el('tela-musica').hidden)fecharMusica();
-  // o modo muda antes de o Organizar fechar: ao fechar ele refaz a escolha do setlist que ficou esperando,
-  // e essa escolha só pode acontecer se o destino for a Lista
+  // a música fecha sem refazer a escolha do setlist (por isso não é fecharMusica): a caminho do Palco ou do Organizar
+  // o setlist não pode trocar sozinho. Só o destino Lista retoma a escolha que ficou esperando, mais abaixo.
+  // O modo também muda antes de o Organizar fechar, porque ao fechar ele tenta essa mesma escolha.
+  var tinhaMusica=!el('tela-musica').hidden;
+  if(tinhaMusica){esconderMusica();noPalco=false;}
   modoAtual=modo;
   el('tela-palco').hidden=true;
+  // com a música fechada, a tela passa a mostrar o que chegou enquanto ela estava aberta no Palco
+  if(tinhaMusica)atualizarTela();
   if(noOrganizar&&modo!=='organizar')fecharOrganizar();
   if(modo==='organizar'){
     if(noOrganizar)el('tela-organizar').scrollTop=0;else abrirOrganizar();
@@ -1865,10 +1911,14 @@ var noOrganizar=false, filtrosOrg={show:'',genero:'',cantor:'',situacao:'todas'}
 var novasOrg=[], editandoOrg=null, repintandoOrg=false, armadoOrg=null, tArmadoOrg=null, arrastadoOrg=null;
 var pintadoFiltrosOrg='', pintadoPessoasOrg=null;
 var telaLarga=window.matchMedia('(min-width:720px)');
-// as colunas da tabela: campo, nome que o músico vê e largura em %; "ordem" só aparece com um setlist no filtro
-var COLUNAS_ORG=[['ordem','Ordem',7],['titulo','Música',18],['artista','Artista',13],['genero','Gênero',10],
-  ['cantores','Quem canta',11],['tomOriginal','Tom original',8],['tomShow','Tom do show',8],['situacao','Situação',11],
-  ['relevancia','Relevância',8],['shows','Setlists',6]];
+// as colunas da tabela: campo, nome que o músico vê e largura em px; "ordem" só aparece com um setlist no filtro.
+// As larguras são fixas e somam 990 px, o que cabe em 1280 px com o menu aberto: assim cada coluna tem a mesma
+// largura com o menu aberto e recolhido, e a tabela nunca rola para o lado nessa largura de tela.
+var COLUNAS_ORG=[['ordem','Ordem',58],['titulo','Música',172],['artista','Artista',104],['genero','Gênero',92],
+  ['cantores','Quem canta',112],['tomOriginal','Tom original',74],['tomShow','Tom do show',64],['situacao','Situação',116],
+  ['relevancia','Relevância',86],['shows','Setlists',112]];
+// largura reservada para o "+n" das etiquetas que não cabem e o vão entre etiquetas, em px (iguais aos do CSS)
+var LARGURA_MAIS=26, VAO_ETIQUETAS=4;
 
 // função relevanciaDe: recebe uma música e devolve a relevância dela (1, 2 ou 3) ou vazio.
 function relevanciaDe(m){
@@ -2071,13 +2121,15 @@ function rotuloCurtoDaSituacao(l){
 // texto corrido (para o leitor de tela) e o valor como está no banco (o que o campo de edição recebe).
 function valorDaCelula(l,campo){
   var vago='<span class="vago">'+(telaLarga.matches?'—':'vazio')+'</span>';
+  // quem canta e setlists podem ter várias etiquetas: "varios" avisa quem desenha a célula
   if(campo==='cantores'){
-    return {cru:'',texto:l.cantoresTexto,html:l.cantores.map(function(c){var p=pessoa(c);
+    return {cru:'',texto:l.cantoresTexto,varios:true,html:l.cantores.map(function(c){var p=pessoa(c);
       return p?'<span class="cantor"><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</span>':'';
     }).join('')||vago};
   }
   if(campo==='shows'){
-    return {cru:'',texto:l.showsTexto,html:l.showsNomes.map(function(n){return '<span class="etq">'+esc(n)+'</span>';}).join('')||vago};
+    return {cru:'',texto:l.showsTexto,varios:true,
+      html:l.showsNomes.map(function(n){return '<span class="etq">'+esc(n)+'</span>';}).join('')||vago};
   }
   if(campo==='situacao'){
     var rot=rotuloCurtoDaSituacao(l);
@@ -2097,16 +2149,20 @@ function nomeDaColuna(campo){
 // função botaoDaCelula: devolve o botão de uma célula da música: tocar nele abre a edição daquele campo.
 // classe é a aparência (cel na tabela, org-campo no cartão); no cartão o nome do campo aparece em cima do valor.
 function botaoDaCelula(l,campo,classe){
-  var v=valorDaCelula(l,campo),nome=nomeDaColuna(campo);
+  var v=valorDaCelula(l,campo),nome=nomeDaColuna(campo),noCartao=classe.indexOf('org-campo')>=0;
+  // na tabela o valor fica numa linha só e pode ser cortado: o valor inteiro vai no title
+  var valor='<span class="'+(noCartao?'':'cel-txt')+(v.varios?' cel-varios':'')+'">'+v.html+'</span>';
   return '<button class="'+classe+'" data-campo="'+campo+'" data-chave="'+esc(l.id+'|'+campo)+'" data-valor="'+esc(v.cru)+'" '+
+    (v.texto&&!noCartao?'title="'+esc(v.texto)+'" ':'')+
     'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+(v.texto||'vazio'))+'">'+
-    (classe.indexOf('org-campo')>=0?'<span class="rot">'+esc(nome)+'</span><span>'+v.html+'</span>':v.html)+'</button>';
+    (noCartao?'<span class="rot">'+esc(nome)+'</span>':'')+valor+'</button>';
 }
 // função botaoDoItem: devolve o botão com o texto de um bloco ou de uma pausa; tocar nele edita o texto.
 function botaoDoItem(l){
   var texto=l.titulo||(l.tipo==='bloco'?'Bloco':'Pausa');
   return '<button class="cel" data-campo="titulo-item" data-chave="'+esc(l.idItem+'|titulo-item')+'" data-valor="'+esc(l.titulo)+'" '+
-    'aria-label="'+esc((l.tipo==='bloco'?'Bloco':'Pausa')+': '+texto)+'">'+(l.tipo==='pausa'?'⏸ ':'')+esc(texto)+'</button>';
+    'title="'+esc(texto)+'" aria-label="'+esc((l.tipo==='bloco'?'Bloco':'Pausa')+': '+texto)+'">'+
+    '<span class="cel-txt">'+(l.tipo==='pausa'?'⏸ ':'')+esc(texto)+'</span></button>';
 }
 // função botaoDeExcluirItem: devolve o botão que exclui um bloco ou uma pausa, com o segundo toque de confirmação
 // que o formulário já usa.
@@ -2118,9 +2174,10 @@ function botaoDeExcluirItem(l){
 function htmlDaTabela(linhas){
   var comShow=!!filtrosOrg.show,livre=ordemLivre(),arrasta=livre&&!ordemOrg.coluna;
   var cols=COLUNAS_ORG.filter(function(c){return c[0]!=='ordem'||comShow;});
-  var h='<div class="org-caixa"><table class="tab"><thead><tr>'+cols.map(function(c){
+  var largura=cols.reduce(function(soma,c){return soma+c[2];},0);
+  var h='<div class="org-caixa"><table class="tab" style="width:'+largura+'px"><thead><tr>'+cols.map(function(c){
     var minha=ordemOrg.coluna===c[0];
-    return '<th scope="col" style="width:'+c[2]+'%" aria-sort="'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
+    return '<th scope="col" style="width:'+c[2]+'px" aria-sort=""'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
       '<button data-ordenar="'+c[0]+'">'+esc(c[1])+(minha?(ordemOrg.sentido>0?' ▲':' ▼'):'')+'</button></th>';
   }).join('')+'</tr></thead><tbody>';
   var pega='<span class="pega" aria-hidden="true">⠿</span>';
@@ -2139,7 +2196,7 @@ function htmlDaTabela(linhas){
         // a música criada agora e ainda fora do setlist do filtro não tem posição
         // com outro filtro a posição aparece, mas não se altera
         h+='<td>'+(l.idItem?'<div class="cel-ordem">'+(arrasta?pega:'')+
-          (livre?botaoDaCelula(l,'ordem','cel'):'<span class="cel">'+esc(l.posicao)+'</span>')+'</div>':'')+'</td>';
+          (livre?botaoDaCelula(l,'ordem','cel'):'<span class="cel"><span class="cel-txt">'+esc(l.posicao)+'</span></span>')+'</div>':'')+'</td>';
       }else if(campo==='titulo'){
         h+='<th scope="row"><div class="cel-musica">'+botaoDaCelula(l,'titulo','cel cel-titulo')+
           '<button class="abrir" data-abrir aria-label="'+esc('Abrir '+(l.titulo||'Sem título'))+'">›</button></div></th>';
@@ -2150,6 +2207,34 @@ function htmlDaTabela(linhas){
     h+='</tr>';
   });
   return h+'</tbody></table></div>';
+}
+// função quantasCabem: recebe as larguras das etiquetas de uma célula, a largura da célula, a largura reservada para
+// o "+n" e o vão entre etiquetas, e devolve quantas etiquetas aparecem. Todas, se couberem; senão, as primeiras que
+// cabem junto com o "+n". A primeira aparece sempre (cortada com reticências, se for maior que a célula).
+function quantasCabem(larguras,espaco,larguraDoMais,vao){
+  var total=0,k;
+  if(!larguras.length)return 0;
+  for(k=0;k<larguras.length;k++)total+=larguras[k]+(k?vao:0);
+  if(total<=espaco)return larguras.length;
+  total=0;
+  for(k=0;k<larguras.length;k++){
+    total+=larguras[k]+(k?vao:0);
+    if(total+vao+larguraDoMais>espaco)break;
+  }
+  return Math.max(1,k);
+}
+// função ajustarEtiquetas: na tabela, esconde as etiquetas que não cabem na célula e põe "+n" no lugar delas.
+// A lista inteira continua no title da célula, no nome para o leitor de tela e na janela que a célula abre.
+function ajustarEtiquetas(){
+  Array.prototype.forEach.call(el('o-corpo').querySelectorAll('.tab .cel-varios'),function(c){
+    var filhos=Array.prototype.slice.call(c.children);
+    if(filhos.length<2)return;
+    var k=quantasCabem(filhos.map(function(f){return f.offsetWidth;}),c.clientWidth,LARGURA_MAIS,VAO_ETIQUETAS);
+    if(k>=filhos.length)return;
+    filhos.slice(k).forEach(function(f){f.hidden=true;});
+    var mais=document.createElement('span');mais.className='mais';mais.textContent='+'+(filhos.length-k);
+    c.appendChild(mais);c.classList.add('com-mais');
+  });
 }
 // função htmlDosCartoes: recebe as linhas e devolve os cartões do celular, com os mesmos campos da tabela.
 function htmlDosCartoes(linhas){
@@ -2238,6 +2323,7 @@ function pintarOrganizar(){
   el('o-corpo').innerHTML=(linhas.length?(telaLarga.matches?htmlDaTabela(linhas):htmlDosCartoes(linhas)):
     (vazio?'<p class="vazio">'+esc(vazio)+'</p>':''))+listaDeGeneros('lista-generos-org')+listaDeTons('lista-tons-org');
   repintandoOrg=false;
+  ajustarEtiquetas();
   tela.scrollTop=rolagem;
   pintarNovaOrg();
   if(editandoOrg){
@@ -2607,18 +2693,23 @@ function mostrarMusica(idItem,idAvulsa){
 function abrirMusicaAvulsa(idMusica){
   mostrarMusica(null,idMusica);
 }
-function fecharMusica(){
+// função esconderMusica: tira a tela da música da frente, sem decidir para onde o app vai nem refazer a escolha do setlist.
+function esconderMusica(){
   el('tela-musica').hidden=true;
   document.body.classList.remove('musica-aberta');document.body.classList.remove('palco-aberto');
   avulsaId=null;
   // com o Organizar aberto por baixo, a página continua sem rolar
   document.body.style.overflow=noOrganizar?'hidden':'';
+  telaAcesa(false);
+}
+function fecharMusica(){
+  esconderMusica();
   // sair da música encerra o Palco e volta para a Lista, que passa a mostrar o que chegou enquanto isso
   noPalco=false;
   if(modoAtual==='palco'){modoAtual='lista';marcarModo();}
   // a escolha do show que ficou esperando a música fechar (ou o palco acabar) acontece agora
   fixarShow();
-  telaAcesa(false);atualizarTela();
+  atualizarTela();
 }
 // função mostrarAvisoPalco: mostra o aviso de atualização só no modo palco e só quando há mudança que a tela não mostrou.
 function mostrarAvisoPalco(){
@@ -2714,10 +2805,11 @@ function vazioComLink(it,texto){
        'border-color:var(--brasa);color:var(--brasa)">Abrir letra e cifra no site ↗</a>';
   }
   var busca='https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
+  // no Palco não há "Editar": ali fica só o caminho para achar a letra, sem a instrução de colar
   h+='<p class="sem" style="padding-top:14px;font-size:13px">Não abriu? '+
      '<a href="'+busca+'" target="_blank" rel="noopener noreferrer" style="color:var(--brasa)">buscar a cifra</a>.'+
-     '<br><br>Pra aparecer aqui em letra grande, copie o texto no site e use '+
-     '<strong>Editar → Colar cifra</strong>.</p>';
+     (noPalco?'':'<br><br>Pra aparecer aqui em letra grande, copie o texto no site e use '+
+     '<strong>Editar → Colar cifra</strong>.')+'</p>';
   return h;
 }
 function renderConteudo(){
@@ -2856,7 +2948,7 @@ function abrirForm(){
         ex.textContent=ehMusica?'Tirar do setlist':'Excluir';},4000);
       return;}
     clearTimeout(tmr);
-    tirarDoShow(idShowAberto,it.id).then(function(ok){
+    tirarDoShow(idShowAberto,it.id,TXT_NAO_GUARDOU_CURTO).then(function(ok){
       if(!ok)return;
       fecharMusica();aviso(ehMusica?'Tirada do setlist. Continua no banco.':'Excluído.');
     });
@@ -3519,7 +3611,10 @@ function verificar(){
   caso('colagem lê tom maior seguido de texto',analisar('Tom: A (forma dos acordes no tom de G)\nA   D\nletra').tom,'A');
   caso('colagem sem tom no texto não lê tom',analisar('Am   Dm   G   C\nletra da música').tom,null);
   caso('acorde com sétima não é tom',analisar('Tom: Am7\nAm   Dm\nletra').tom,null);
-  caso('a palavra tom na letra não vira tom',analisar('Am   Dm\nno tom e no compasso da canção').tom,null);
+  // a letra depois da palavra "tom" só vale se for uma nota sozinha: "Dó", "Fá" e "Demais" começam com D e F e não são tom
+  caso('nome da nota por extenso não é lido como outra nota',analisar('Tom: Dó\nC   F\nletra').tom,null);
+  caso('nota por extenso com sustenido não é lida',analisar('Tom: Fá#\nF#   B\nletra').tom,null);
+  caso('a palavra tom na letra não vira tom',analisar('Am   Dm\nsubiu o tom Demais na canção').tom,null);
   caso('colagem com tom menor grava o tom inteiro',
     caminhosDeColarCifra(exemplo(),'i05',analisar('Tom: F#m\nF#m   Bm\nletra'))['musicas/i05/tomOriginal'],'F#m');
   caso('colagem sem tom não muda o tom da música',
@@ -3795,6 +3890,22 @@ function verificar(){
       itemP('m2','musica','pronta')]),['bA','m1','bB','p1','m2']);
   caso('o palco não muda a lista que recebeu',(function(){var l=[itemP('a','musica','treino'),itemP('b','musica','pronta')];
     itensDoPalco(l);return l.length;})(),2);
+  // "Atualizar" no Palco: a música aberta deixou de estar pronta; o Palco vai para a pronta mais próxima
+  function itemO(id,ordem,situacao){return {id:id,tipo:'musica',ordem:ordem,situacao:situacao};}
+  caso('palco: vai para a pronta seguinte',vizinhaNoPalco([itemO('a',1,'pronta'),itemO('b',2,'treino'),itemO('c',3,'pronta')],2),'c');
+  caso('palco: sem seguinte, vai para a anterior',vizinhaNoPalco([itemO('a',1,'pronta'),itemO('b',2,'pronta'),itemO('c',3,'treino')],3),'b');
+  caso('palco: a seguinte é a mais próxima, não a última',
+    vizinhaNoPalco([itemO('a',1,'treino'),itemO('b',2,'pronta'),itemO('c',3,'pronta')],1),'b');
+  caso('palco: sem nenhuma pronta não há para onde ir',vizinhaNoPalco([itemO('a',1,'treino'),itemO('b',2,'ensaio')],1),null);
+  caso('palco: bloco e pausa não contam como música pronta',
+    vizinhaNoPalco([itemO('a',1,'treino'),{id:'p',tipo:'pausa',ordem:2},{id:'b',tipo:'bloco',ordem:3}],1),null);
+  // etiquetas da tabela: aparecem as que cabem; o resto vira "+n"
+  caso('etiquetas: todas cabem',quantasCabem([40,40,40],130,26,4),3);
+  caso('etiquetas: cabe uma e o +n',quantasCabem([40,40,40],100,26,4),1);
+  caso('etiquetas: cabem duas e o +n',quantasCabem([40,40,40],120,26,4),2);
+  caso('etiquetas: a primeira aparece sempre',quantasCabem([80,40],30,26,4),1);
+  caso('etiquetas: célula sem etiqueta',quantasCabem([],100,26,4),0);
+  caso('colunas da tabela somam 990 px',COLUNAS_ORG.reduce(function(soma,c){return soma+c[2];},0),990);
   // menu: aparelho sem a preferência guardada (versão anterior) começa com o menu aberto
   caso('menu sem preferência guardada começa aberto',menuComecaRecolhido(null),false);
   caso('menu guardado como recolhido começa recolhido',menuComecaRecolhido('recolhido'),true);
@@ -3949,6 +4060,54 @@ function verificar(){
       [idShowAberto,showFixo,estado.show.nome],['2026-12-27',true,'27/12']);
     idShowAberto='2026-11-07';retomarEscolhaDoShow();
     caso('com o show já escolhido, fechar uma janela não troca o show',idShowAberto,'2026-11-07');
+    // trocar de modo com uma música aberta: a caminho do Organizar ou do Palco o setlist não troca sozinho;
+    // só a volta para a Lista retoma a escolha que ficou esperando
+    var gModo={modo:modoAtual,org:noOrganizar,musica:el('tela-musica').hidden,palco:el('tela-palco').hidden,
+      telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,
+      atual:atualId,copia:copiaAtual,novas:novasOrg,editando:editandoOrg,busca:el('busca').value,falsa:listaNaFrente};
+    // estes casos usam a listaNaFrente de verdade, que olha o modo. Se as verificações rodarem com uma janela ou a
+    // tela "Setlists" aberta, a Lista não está na frente e a escolha continua esperando
+    var telaLimpa=!el('modais').children.length&&el('tela-shows').hidden;
+    try{
+      listaNaFrente=g.listaNaFrente;el('busca').value='';
+      idShowAberto='2026-11-07';showFixo=false;noPalco=false;modoAtual='lista';noOrganizar=false;
+      estado=montarEstado(arvore,idShowAberto);atualId='i05';el('tela-musica').hidden=false;
+      trocarModo('organizar');
+      caso('a caminho do Organizar o setlist não troca sozinho',[idShowAberto,showFixo,modoAtual,el('tela-musica').hidden],
+        ['2026-11-07',false,'organizar',true]);
+      atualId='i05';el('tela-musica').hidden=false;
+      trocarModo('palco');
+      caso('a caminho do Palco o setlist não troca sozinho',[idShowAberto,showFixo,modoAtual],['2026-11-07',false,'palco']);
+      trocarModo('lista');
+      caso('de volta à Lista a escolha do setlist acontece',[idShowAberto,showFixo,modoAtual],
+        telaLimpa?['2026-12-27',true,'lista']:['2026-11-07',false,'lista']);
+      // tela do Palco sem prontas: escrita ao entrar, não muda sozinha quando outro aparelho marca uma música
+      idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+      trocarModo('palco');
+      var avisoAoEntrar=el('p-aviso').textContent;
+      receberAviso('patch','/musicas/i05',{situacao:'pronta'});
+      caso('a tela do Palco sem prontas não muda sozinha',[avisoAoEntrar,el('p-aviso').textContent],
+        ['Nenhuma música pronta neste setlist. Marque as prontas no Organizar.',
+         'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.']);
+      // "Atualizar" no Palco com a música aberta que deixou de estar pronta: passa para a pronta mais próxima
+      arvore.musicas.i01.situacao='pronta';estado=montarEstado(arvore,idShowAberto);
+      trocarModo('palco');
+      caso('o Palco abre na primeira música pronta',[noPalco,atualId,el('m-contador').textContent],[true,'i01','1 / 2']);
+      arvore.musicas.i01.situacao='ensaio';atualizarTela();
+      caso('depois de Atualizar o Palco vai para a pronta mais próxima',
+        [atualId,el('m-contador').textContent,el('m-contador').hidden],['i05','1 / 1',false]);
+      arvore.musicas.i05.situacao='treino';atualizarTela();
+      caso('sem nenhuma pronta depois de Atualizar: a tela de nenhuma pronta',
+        [el('tela-musica').hidden,el('tela-palco').hidden,noPalco,modoAtual,el('p-aviso').textContent],
+        [true,false,false,'palco','Nenhuma música pronta neste setlist. Marque as prontas no Organizar.']);
+    }finally{
+      noPalco=false;modoAtual=gModo.modo;noOrganizar=gModo.org;novasOrg=gModo.novas;editandoOrg=gModo.editando;
+      el('tela-musica').hidden=gModo.musica;el('tela-palco').hidden=gModo.palco;el('tela-organizar').hidden=gModo.telaOrg;
+      document.body.style.overflow=gModo.rolar;document.body.className=gModo.classes;
+      atualId=gModo.atual;copiaAtual=gModo.copia;marcarModo();
+      listaNaFrente=gModo.falsa;el('busca').value=gModo.busca;
+      arvore=exemplo();
+    }
     idShowAberto='2026-11-07';showFixo=false;
     receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
     caso('a primeira árvore do banco escolhe o show',idShowAberto,'2026-12-27');
