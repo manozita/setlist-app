@@ -1,6 +1,8 @@
 # Plano técnico: Modo organização
 Planejamento: [04-modo-organizacao.md](04-modo-organizacao.md) · Entrega: 5, modo organização (feita em 23/12/2026) · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o plano [08-setlist-no-menu-e-todas-as-musicas-plano.md](08-setlist-no-menu-e-todas-as-musicas-plano.md) muda o que as tarefas T1, T5, T7, T9, T14 e T16 construíram: `#tela-organizar` passa a ser desenhada em duas áreas, o setlist do Organizar deixa de ser um filtro (`filtrosOrg.show` fica só em "Todas as músicas"), as colunas e larguras mudam e o segundo toque de excluir sai da tabela. As tarefas abaixo continuam como registro do que foi feito.
+
 ## Resumo da solução
 Uma tela nova, `#tela-organizar`, mostra as músicas do banco numa tabela HTML comum, desenhada a partir da árvore do banco. Cada célula grava só o seu campo, com `gravar`, e a tabela se redesenha quando chega uma mudança, menos a célula em edição. Filtros, ordenação, contagem e mudança de ordem são funções sem tela, com caso de regra. No celular, a mesma lista vira cartões.
 
@@ -64,7 +66,7 @@ Decisões de Manoela: cada música tem pelo menos um cantor (T3, T8, T9 e verifi
 - A ordem usa o mesmo número com casas decimais da lista do show, para que mover uma música grave um campo só.
 - A cor da Relevância usa só tokens que já existem, do mais forte (1) ao mais claro (3), como Manoela aprovou no mockup.
 - A contagem "Sem cantor" continua em `contar`, mas a tela só a mostra quando há música sem cantor: com a regra do cantor (Manoela, 23/12/2026) o normal é zero, e em 23/12/2026 o banco não tem nenhuma. Opção recomendada, seguida em 23/12/2026; Manoela valida depois.
-- O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale o planejamento.
+- O mockup "Mockup Setlist App, Fase 1" ainda diz "show": nos textos, vale o planejamento.
 - Na entrega (23/12/2026):
   - `moverParaPosicao(itens, idItem, posicao, idShow)` devolve os caminhos a gravar (vazio quando nada muda), como `caminhosDeMover`, em vez de só a `ordem`. As setas, o número da coluna "Ordem" e o arrastar usam a mesma função, `caminhosDeMoverPara`, na seção `lista`; `caminhosDeMover` passou a chamá-la.
   - A célula grava por `caminhosDeCelula`, que usa `camposAlterados`, do formulário: é a mesma comparação, então célula e formulário gravam o mesmo campo.

@@ -1,6 +1,8 @@
 # Modos e menu
 Fase 1 — Vários shows e banco de músicas · Etapa: Com o architect · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o documento [08-setlist-no-menu-e-todas-as-musicas.md](08-setlist-no-menu-e-todas-as-musicas.md) substitui deste o desenho do menu (entra o seletor de setlist, as dicas "pra tocar", "pra ensaiar" e "pra montar" e "Todas as músicas"; no celular, "Ajustes" vai para dentro da folha do seletor), a frase "Setlists e Ajustes continuam ao alcance", o Organizar como único lugar de criar música (a música passa a ser criada em "Todas as músicas") e os avisos de vazio, que ganham botão. Os três modos, o Palco só com as prontas e o menu recolhido continuam valendo.
+
 ## Para quem é e que problema resolve
 Para a banda toda. Hoje o app tem uma tela só para tudo: ensaiar, tocar no show e montar o repertório, com todos os botões juntos no rodapé. No palco, sobram botões que ninguém deveria tocar; em casa, falta espaço para organizar.
 
@@ -64,5 +66,5 @@ Não se aplica.
 - Mostra: só as músicas prontas, com blocos e pausas, e quantas estão prontas.
 - Permite: passar de uma música para a outra, mudar o tamanho da letra e voltar.
 - Textos: "<x> de <y> prontas. As outras não aparecem." e "Nenhuma música pronta neste setlist. Marque as prontas no Organizar."
-- O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale este documento.
+- O mockup "Mockup Setlist App, Fase 1" ainda diz "show": nos textos, vale este documento.
 

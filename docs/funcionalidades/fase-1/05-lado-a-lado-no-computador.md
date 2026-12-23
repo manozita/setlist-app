@@ -1,6 +1,8 @@
 # Lista e música lado a lado no computador
 Fase 1 — Vários shows e banco de músicas · Etapa: Com o architect · Atualizado em 22/12/2026
 
+> Nota de 23/12/2026: o documento [08-setlist-no-menu-e-todas-as-musicas.md](08-setlist-no-menu-e-todas-as-musicas.md) muda o menu que fica à esquerda da lista (ganha o seletor de setlist e "Todas as músicas"). As regras deste documento continuam valendo todas; o lado a lado tem de continuar funcionando com o menu novo.
+
 ## Para quem é e que problema resolve
 Para quem usa o app no computador, em casa ou no ensaio. Hoje o computador mostra a tela do celular numa coluna estreita no meio: sobra espaço dos lados, e para ver outra música é preciso voltar à lista.
 

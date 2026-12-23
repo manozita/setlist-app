@@ -1,6 +1,8 @@
 # Plano técnico: Lista e música lado a lado no computador
 Planejamento: [05-lado-a-lado-no-computador.md](05-lado-a-lado-no-computador.md) · Entrega: 7, lado a lado · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o plano [08-setlist-no-menu-e-todas-as-musicas-plano.md](08-setlist-no-menu-e-todas-as-musicas-plano.md) não muda nenhuma tarefa deste; ele repete os roteiros do lado a lado com o menu novo e com a troca de setlist pelo seletor.
+
 ## Resumo da solução
 Só muda a aparência em tela larga, no modo Lista: a tela da música, que hoje cobre a tela inteira, passa a ocupar a coluna da direita, com a lista à esquerda e o menu lateral antes das duas. O que decide é a largura da janela, por CSS, e a mesma música continua aberta quando a janela muda de tamanho. No Palco e no celular nada muda.
 

@@ -1,6 +1,8 @@
 # Plano técnico: Modos e menu
 Planejamento: [06-modos-e-menu.md](06-modos-e-menu.md) · Entrega: 6, modos e menu · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o plano [08-setlist-no-menu-e-todas-as-musicas-plano.md](08-setlist-no-menu-e-todas-as-musicas-plano.md) muda o que as tarefas T1, T6 e T9 construíram: `modoAtual` ganha o valor `musicas`, o menu ganha `#btn-setlist` e as dicas, e os avisos de vazio do Palco e da Lista ganham botão. As tarefas abaixo continuam como registro do que foi feito.
+
 ## Resumo da solução
 Uma variável `modoAtual` (`palco`, `lista` ou `organizar`) decide qual tela aparece; o app abre em `lista`. O `nav` que hoje é o rodapé da lista vira o menu dos três modos: embaixo no celular e na lateral esquerda a partir de 720 px, só por CSS. O Palco passa a percorrer uma lista própria, só com as músicas prontas, calculada por uma função sem tela.
 
@@ -45,6 +47,6 @@ Esta é a entrega 6, a penúltima: depois dela só vem o lado a lado (plano 05, 
 - Um menu só no HTML, reposicionado por CSS, para não manter dois conjuntos de botões.
 - A regra das pausas no Palco não está no planejamento; o plano evita pausa solta no começo, no fim ou repetida.
 - "Setlists" (antes "Shows") continua no topo da Lista (plano 02); "Ajustes" vai para o menu.
-- As telas seguem o mockup "Mockup Nota 6 - Show, Fase 1". O mockup ainda diz "show": nos textos, vale o planejamento ("Nenhuma música pronta neste setlist. Marque as prontas no Organizar.").
+- As telas seguem o mockup "Mockup Setlist App, Fase 1". O mockup ainda diz "show": nos textos, vale o planejamento ("Nenhuma música pronta neste setlist. Marque as prontas no Organizar.").
 - O aviso de atualização do Palco fica dentro do topo da música, como já está no código (`#aviso-palco`): aprovado por Manoela em 23/12/2026.
 - A troca de setlist no dia novo (plano 02, T13) usa `listaNaFrente` e `noPalco`; a T1 mantém essas duas condições valendo com os modos, para o setlist nunca trocar no Palco nem com música aberta.

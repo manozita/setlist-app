@@ -1,6 +1,8 @@
 # Shows por data
 Fase 1 — Vários shows e banco de músicas · Etapa: Com o architect · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o documento [08-setlist-no-menu-e-todas-as-musicas.md](08-setlist-no-menu-e-todas-as-musicas.md) substitui deste a tela "Setlists" e o botão "Setlists" do topo da Lista (o seletor passa para o menu), nome, data e local nos Ajustes e o apagar (passam para "Editar setlist"), o texto "Nenhum setlist ainda. Crie um em Setlists." e a abertura do setlist novo (passa a abrir no Organizar). Ele acrescenta "quem participa" e "gêneros" a cada setlist. As regras de qual setlist abre, de nome e data e de apagar continuam valendo.
+
 Decisões de Manoela em 23/12/2026 entraram neste documento. O que está marcado como "opção recomendada" foi seguido sem a resposta dela: opção recomendada, seguida em 23/12/2026; Manoela valida depois.
 
 ## Para quem é e que problema resolve
@@ -66,7 +68,7 @@ Para quem monta a lista e para a banda toda. Hoje o app guarda um show só: para
 Não se aplica. A regra do tom do show, que é da música, fica no documento do banco de músicas.
 
 ## O que cada tela precisa ter
-O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale este documento.
+O mockup "Mockup Setlist App, Fase 1" ainda diz "show": nos textos, vale este documento.
 
 ### Lista
 - Mostra: nome, data e local do setlist aberto.

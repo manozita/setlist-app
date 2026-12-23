@@ -1,6 +1,8 @@
 # Modo organização
 Fase 1 — Vários shows e banco de músicas · Etapa: Com o architect · Atualizado em 23/12/2026
 
+> Nota de 23/12/2026: o documento [08-setlist-no-menu-e-todas-as-musicas.md](08-setlist-no-menu-e-todas-as-musicas.md) substitui deste o Organizar único com filtro de setlist. Passam a existir duas áreas: "Organizar", sempre do setlist aberto (sem o filtro de setlist, sem a coluna "Setlists" e sem a linha "Nova música"; com "+ Músicas" e "Tirar"), e "Todas as músicas", o banco inteiro (com a linha "Nova música" em cima da tabela). Também muda o cartão do celular, que fica curto, e o apagar de bloco e pausa. A edição na célula, a ordenação, a contagem, a ordem pelo número e o arrastar continuam valendo.
+
 ## Para quem é e que problema resolve
 Para quem monta o repertório, em casa, antes do ensaio. Hoje, para mudar o cantor de dez músicas, é preciso abrir e salvar uma por uma, e não dá para ver quantas músicas cada um canta. Por isso Manoela organiza numa tabela do Notion.
 
@@ -79,4 +81,4 @@ Conferido em 22/12/2026 pelo music-expert.
 - Mostra: a tabela (ou os cartões, no celular), os filtros em uso e a contagem.
 - Permite: filtrar, ordenar, alterar célula, criar música, mudar a ordem no show, abrir uma música e voltar à lista do show.
 - Textos: os nomes das colunas ("Ordem", "Música", "Artista", "Gênero", "Quem canta", "Tom original", "Tom do show", "Situação", "Setlists"); "Todos os setlists", "Todos os gêneros", "Todos"; "Nova música"; "+ Pausa"; "+ Bloco"; "Relevância"; "Sem cantor"; "Escolha quem canta."; "Nenhuma música com esse filtro."
-- O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale este documento. "Tom do show" continua.
+- O mockup "Mockup Setlist App, Fase 1" ainda diz "show": nos textos, vale este documento. "Tom do show" continua.
