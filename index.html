@@ -756,6 +756,7 @@ function modalApagarShow(sh){
 // O que não veio fica vazio: a música nasce sem tom original e sem tom do show, nunca com um tom de exemplo.
 function registroDeMusica(campos){
   campos=campos||{};
+  // função txt: devolve o campo como texto; campo que não veio vira texto vazio.
   function txt(k){return String(campos[k]==null?'':campos[k]);}
   var r={titulo:txt('titulo').trim(),artista:txt('artista').trim(),genero:txt('genero').trim(),
     tomOriginal:txt('tomOriginal').trim(),tomShow:txt('tomShow').trim(),situacao:'treino',
@@ -776,12 +777,23 @@ function ordemNoFim(arv,idShow){
   });
   return ordemEntre(maior,null);
 }
+// função caminhosDeItemNoFim: recebe a árvore, o id de um show, o id do item novo e o item sem a ordem
+// ({tipo, musica} ou {tipo, titulo, notas}) e devolve o caminho que o põe no fim da lista do show.
+function caminhosDeItemNoFim(arv,idShow,idItem,item){
+  var c={},novo={tipo:item.tipo,ordem:ordemNoFim(arv,idShow)};
+  Object.keys(item).forEach(function(k){if(k!=='tipo')novo[k]=item[k];});
+  c['itens/'+idShow+'/'+idItem]=novo;
+  return c;
+}
 // função caminhosDeCriarMusica: recebe a árvore, os campos, o id da música nova e, quando ela é criada dentro de um show,
 // o id do show e o do item. Devolve os caminhos a gravar: a música e, com show, o item no fim da lista dele.
 function caminhosDeCriarMusica(arv,campos,id,idShow,idItem){
   var c={};
   c['musicas/'+id]=registroDeMusica(campos);
-  if(idShow)c['itens/'+idShow+'/'+idItem]={tipo:'musica',ordem:ordemNoFim(arv,idShow),musica:id};
+  if(idShow){
+    var ci=caminhosDeItemNoFim(arv,idShow,idItem,{tipo:'musica',musica:id});
+    Object.keys(ci).forEach(function(k){c[k]=ci[k];});
+  }
   return c;
 }
 // função criarMusica: grava uma música nova no banco; com o id de um show, a mesma gravação a põe no fim da lista dele.
@@ -795,6 +807,11 @@ function criarMusica(campos,idShow){
   var cg=caminhosDeGenero(arvore&&arvore.generos,nomeGenero);
   Object.keys(cg).forEach(function(k){c[k]=cg[k];});
   return gravar(c).then(function(ok){return ok?{musica:id,item:idItem}:null;});
+}
+// função musicaExiste: diz se a música ainda está no banco. Quem grava um campo dela confere antes: gravar em
+// musicas/<id>/... depois de outro aparelho apagar a música a recriaria pela metade, só com aquele campo.
+function musicaExiste(arv,id){
+  return !!((arv&&arv.musicas)||{})[id];
 }
 // função temCantor: recebe o mapa de quem canta e diz se há pelo menos uma pessoa marcada.
 function temCantor(cantores){
@@ -856,8 +873,7 @@ function caminhosDePor(arv,idShow,idMusica,idItem){
   var doShow=(arv.itens||{})[idShow]||{};
   var jaEsta=Object.keys(doShow).some(function(k){return doShow[k].tipo==='musica'&&doShow[k].musica===idMusica;});
   if(jaEsta)return c;
-  c['itens/'+idShow+'/'+idItem]={tipo:'musica',ordem:ordemNoFim(arv,idShow),musica:idMusica};
-  return c;
+  return caminhosDeItemNoFim(arv,idShow,idItem,{tipo:'musica',musica:idMusica});
 }
 // função porMusica: põe uma música do banco no fim de um show. Devolve uma promessa com verdadeiro se pôs;
 // falso se ela já estava no show ou se não deu para gravar.
@@ -928,7 +944,19 @@ var TONS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
 var NOMEPT={'C':'Dó','C#':'Dó#','D':'Ré','Eb':'Mi♭','E':'Mi','F':'Fá','F#':'Fá#','G':'Sol','Ab':'Lá♭','A':'Lá','Bb':'Si♭','B':'Si'};
 var RE_AC=/^([A-G](?:#|b)?)([^\/]*)(?:\/([A-G](?:#|b)?)(.*))?$/;
 var RE_SUF=/^(?:m|M|maj|min|dim|aug|sus|add|alt|º|°|\+|-|\d|#|b|\(|\)|,)*$/;
-function bemol(t){return ['F','Bb','Eb','Ab','Db','Gb'].indexOf(t)>=0;}
+// função bemol: recebe um tom ("Gm", "F", "Bb", "F#m") e diz se os acordes dele se escrevem com bemol.
+// Tom escrito com bemol pede bemol e tom escrito com sustenido pede sustenido. Nos tons de nota natural vale a armadura
+// do tom: entre os maiores só Fá tem bemol; entre os menores, Ré, Sol, Dó e Fá (Dm, Gm, Cm e Fm são os relativos
+// de F, Bb, Eb e Ab). Antes a conta olhava só a nota, sem o "m", e Gm saía com A# no lugar de Bb.
+// Fonte: en.wikipedia.org/wiki/Key_signature (tabela das armaduras e relativos menores), lida em 23/12/2026.
+function bemol(t){
+  var m=String(t||'').trim().match(/^([A-G])(#|b)?(.*)$/);
+  if(!m)return false;
+  if(m[2])return m[2]==='b';
+  // menor é o "m" logo depois da nota, sem ser o começo de "maj"
+  var menor=/^m(?!aj)/.test(m[3]);
+  return (menor?['D','G','C','F']:['F']).indexOf(m[1])>=0;
+}
 function deslocar(n,s,b){var i=SEMI[n];if(i===undefined)return n;return (b?BEM:SUS)[((i+s)%12+12)%12];}
 function ehAcorde(t){
   if(!t||t.length>12)return false;
@@ -1029,11 +1057,11 @@ function analisarLote(txt){
     return b;
   }).filter(function(b){return b.letra.trim();});
 }
-// função caminhosDeLetras: recebe os blocos de analisarLote e devolve os caminhos que gravam a letra de cada música.
-// Não confere o cantor: isso é só do formulário.
-function caminhosDeLetras(blocos){
+// função caminhosDeLetras: recebe a árvore e os blocos de analisarLote e devolve os caminhos que gravam a letra de cada
+// música. Não confere o cantor: isso é só do formulário. Música que não existe mais fica de fora.
+function caminhosDeLetras(arv,blocos){
   var c={};
-  blocos.forEach(function(b){c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
+  blocos.forEach(function(b){if(musicaExiste(arv,b.item.musicaId))c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
   return c;
 }
 function modalLetras(){
@@ -1065,9 +1093,12 @@ function modalLetras(){
       pv.innerHTML=h;
       el('L-nao').onclick=function(){m.remove();};
       el('L-sim').onclick=function(){
-        gravar(caminhosDeLetras(blocos)).then(function(ok){
+        var c=caminhosDeLetras(arvore,blocos),n=Object.keys(c).length;
+        // todas as músicas foram apagadas por outro aparelho com esta janela aberta: nada é gravado
+        if(!n){aviso(TXT_NAO_GUARDOU);return;}
+        gravar(c).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
-          m.remove();aviso(blocos.length===1?'1 letra colada.':blocos.length+' letras coladas.');
+          m.remove();aviso(n===1?'1 letra colada.':n+' letras coladas.');
         });
       };
     };
@@ -1344,11 +1375,11 @@ function linkSeguro(u){
 }
 // função completarLink: recebe o que foi digitado num campo de link e devolve o endereço a gravar. Endereço sem
 // "http://" na frente (www.cifraclub.com.br/...) ganha "https://", senão deixaria de virar link sem aviso.
-// Só mexe no que parece endereço: tem ponto e não tem espaço. Outro esquema (javascript: e parecidos) fica como está
+// Só mexe no que parece endereço: tem ponto, não tem espaço e não tem arroba (seria um e-mail). Outro esquema (javascript: e parecidos) fica como está
 // e continua sem virar link, por causa de linkSeguro.
 function completarLink(u){
   u=String(u||'').trim();
-  if(!u||/^https?:\/\//i.test(u)||/\s/.test(u)||u.indexOf('.')<0)return u;
+  if(!u||/^https?:\/\//i.test(u)||/\s/.test(u)||u.indexOf('.')<0||u.indexOf('@')>=0)return u;
   // esquema é um nome sem ponto antes dos dois pontos; "www.site.com:8080" não é esquema
   if(/^[a-z][a-z0-9+-]*:/i.test(u))return u;
   return 'https://'+u.replace(/^\/+/,'');
@@ -1400,7 +1431,7 @@ function renderConteudo(){
         ? ' No site, transponha para <strong>'+esc(it.tomShow||it.tomOriginal)+'</strong>.' : '';
       c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+avisoTom);return;}
     var s=semitons(it);
-    var txt=transporTexto(it.cifra,s,bemol(raiz(it.tomShow)));
+    var txt=transporTexto(it.cifra,s,bemol(it.tomShow));
     c.innerHTML='<pre class="cifra-txt" style="--tam:'+tamanho+'px">'+pintarCifra(txt)+'</pre>'+
       (s!==0?'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show ('+esc(it.tomShow)+').</p>':'');
   }else{
@@ -1541,8 +1572,9 @@ function lerForm(tipo){
   v.genero=generoDoBanco(arvore&&arvore.generos,el('f-genero').value);
   v.tomOriginal=el('f-tom1').value.trim();
   v.tomShow=el('f-tom2').value.trim();
-  v.linkCifra=el('f-linkc').value.trim();
-  v.linkVideo=el('f-linkv').value.trim();
+  // é aqui, e só aqui, que o link digitado sem "https://" é completado
+  v.linkCifra=completarLink(el('f-linkc').value);
+  v.linkVideo=completarLink(el('f-linkv').value);
   v.cifra=el('f-cifra').value;
   v.letra=el('f-letra').value;
   v.cantores={};
@@ -1569,10 +1601,11 @@ function salvarForm(){
   if(it.nova){salvarMusicaNova();return;}
   // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
+  // o mesmo vale para a música que outra pessoa apagou do banco com este formulário aberto
+  if(it.tipo==='musica'&&!musicaExiste(arvore,it.musicaId)){aviso(TXT_NAO_GUARDOU);return;}
   var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShowAberto+'/'+it.id+'/';
   var agora=lerForm(it.tipo);
   if(it.tipo==='musica'){
-    agora.linkCifra=completarLink(agora.linkCifra);agora.linkVideo=completarLink(agora.linkVideo);
     // sem cantor não salva, mesmo sem outra mudança: é aqui que a música antiga sem cantor ganha o dela
     if(!conferirCantor(agora.cantores)){el('f-erro-cantor').scrollIntoView({block:'center'});return;}
   }
@@ -1591,11 +1624,11 @@ function salvarForm(){
 // Sem nome ou sem cantor não grava; com o nome de uma música que já existe, pergunta antes.
 function salvarMusicaNova(){
   var v=lerForm('musica'),b=el('f-salvar');
-  v.linkCifra=completarLink(v.linkCifra);v.linkVideo=completarLink(v.linkVideo);
   el('f-erro').hidden=!!v.titulo;
   var comCantor=conferirCantor(v.cantores);
   if(!v.titulo){el('f-titulo').focus();return;}
   if(!comCantor){el('f-erro-cantor').scrollIntoView({block:'center'});return;}
+  // função criar: grava a música nova e, quando guardou, troca o formulário pela tela da música.
   function criar(){
     // o botão fica parado enquanto grava, para dois toques não criarem duas músicas
     b.disabled=true;
@@ -1677,7 +1710,10 @@ function modalColar(){
           if(r.tom)el('f-tom1').value=r.tom;
           m.remove();aviso('Importado.');return;
         }
-        gravar(caminhosDeColarCifra(it.musicaId,r)).then(function(ok){
+        var c=caminhosDeColarCifra(arvore,it.musicaId,r);
+        // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
+        if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
+        gravar(c).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
           m.remove();abrirForm();aviso('Importado.');
         });
@@ -1685,10 +1721,12 @@ function modalColar(){
     };
   });
 }
-// função caminhosDeColarCifra: recebe o id da música e o resultado de analisar() e devolve os caminhos a gravar:
+// função caminhosDeColarCifra: recebe a árvore, o id da música e o resultado de analisar() e devolve os caminhos a gravar:
 // a cifra e, quando o texto foi reconhecido, a letra e o tom lido. Não confere o cantor: isso é só do formulário.
-function caminhosDeColarCifra(idMusica,r){
+// Música que não existe mais devolve vazio.
+function caminhosDeColarCifra(arv,idMusica,r){
   var c={},base='musicas/'+idMusica+'/';
+  if(!musicaExiste(arv,idMusica))return c;
   c[base+'cifra']=r.cifra;
   if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
   if(r.tom)c[base+'tomOriginal']=r.tom;
@@ -1862,10 +1900,8 @@ function adicionar(tipo){
   if(!idShowAberto){aviso(conectado?'Crie um setlist primeiro, em Setlists.':TXT_SEM_CONEXAO);return;}
   // a música só é gravada ao salvar o formulário: assim dá para avisar de nome repetido antes de criar
   if(tipo==='musica'){abrirMusicaNova();return;}
-  var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
-  var ordem=ordemEntre(ult?ult.ordem:null,null);
-  c['itens/'+idShowAberto+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
-  gravar(c).then(function(ok){
+  var id=novoId();
+  gravar(caminhosDeItemNoFim(arvore,idShowAberto,id,{tipo:'pausa',titulo:'Pausa',notas:''})).then(function(ok){
     if(!ok)return;
     abrirMusica(id);abrirForm();
     setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
@@ -2107,7 +2143,8 @@ function verificar(){
   caso('música tirada sai do show',idsDoShow(a,'2026-11-07'),['s00','i01']);
   caso('música tirada de um show continua no outro',idsDoShow(a,'2026-12-27'),['z1','z2']);
   caso('shows em que a música está, em ordem de data',showsDaMusica(nosDois(),'i05'),['Niver Jonas','27/12']);
-  caso('música que não está em nenhum show',showsDaMusica(exemplo(),'n1'),[]);
+  e=nosDois();e.musicas.n1={titulo:'Nova',cantores:{leo:true}};
+  caso('música que existe e não está em nenhum show',showsDaMusica(e,'n1'),[]);
   caso('apagar do banco grava a música e os itens dela',caminhosDeApagarMusica(nosDois(),'i05'),
     {'musicas/i05':null,'itens/2026-11-07/i05':null,'itens/2026-12-27/z1':null});
   a=aplicarEvento(nosDois(),'patch','/',caminhosDeApagarMusica(nosDois(),'i05'));
@@ -2133,13 +2170,26 @@ function verificar(){
   e=nosDois();e.musicas.i05.cifra='Am   Dm   G   C';
   function cifraNoShow(arv,show,idItem){
     var it=montarEstado(arv,show).itens.filter(function(i){return i.id===idItem;})[0];
-    return transporTexto(it.cifra,semitons(it),bemol(raiz(it.tomShow)));
+    return transporTexto(it.cifra,semitons(it),bemol(it.tomShow));
   }
   caso('cifra de Am em Fm no primeiro show',cifraNoShow(e,'2026-11-07','i05'),'Fm   Bbm  Eb  Ab');
   caso('cifra de Am em Fm no segundo show',cifraNoShow(e,'2026-12-27','z1'),'Fm   Bbm  Eb  Ab');
-  caso('Am, Dm, G e C em Fm',['Am','Dm','G','C'].map(function(c){return transporAcorde(c,-4,bemol('F'));}),
+  caso('Am, Dm, G e C em Fm',['Am','Dm','G','C'].map(function(c){return transporAcorde(c,-4,bemol('Fm'));}),
     ['Fm','Bbm','Eb','Ab']);
-  caso('subir 12 semitons não muda a cifra',transporTexto('Am   Dm   G   C\nletra da música',12,false),
+  // sustenido ou bemol conforme o tom do show: tons menores com bemol são Dm, Gm, Cm, Fm, Bbm e Ebm
+  caso('tons que pedem bemol',['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm'].map(bemol),
+    [true,true,true,true,true,true,true,true,true,true,true,true]);
+  caso('tons que pedem sustenido ou nada',['C','G','D','A','E','B','F#','Am','Em','Bm','F#m','C#m','G#m','D#m','Fmaj7',''].map(bemol),
+    [false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false]);
+  // de Am para Gm são -2: Am, Dm, C e F viram Gm, Cm, Bb e Eb (antes saíam A# e D#)
+  caso('Am, Dm, C e F em Gm',['Am','Dm','C','F'].map(function(c){
+    return transporAcorde(c,semitons({tomOriginal:'Am',tomShow:'Gm'}),bemol('Gm'));}),['Gm','Cm','Bb','Eb']);
+  // de Am para Em são -5: Am, Dm, G e C viram Em, Am, D e G; de Am para Bm são +2: F vira G e C vira D, e E vira F#
+  caso('Am, Dm, G e C em Em',['Am','Dm','G','C'].map(function(c){
+    return transporAcorde(c,semitons({tomOriginal:'Am',tomShow:'Em'}),bemol('Em'));}),['Em','Am','D','G']);
+  caso('E e B7 de Am em Bm ficam com sustenido',['E','B7'].map(function(c){
+    return transporAcorde(c,semitons({tomOriginal:'Am',tomShow:'Bm'}),bemol('Bm'));}),['F#','C#7']);
+  caso('uma oitava (12 semitons) devolve os mesmos acordes e não mexe na linha da letra',transporTexto('Am   Dm   G   C\nletra da música',12,false),
     'Am   Dm   G   C\nletra da música');
 
   // acordes que crescem ao transpor não grudam no vizinho, e os outros continuam na coluna em que estavam
@@ -2162,6 +2212,7 @@ function verificar(){
   caso('texto sem ponto não ganha https',completarLink('cifraclub'),'cifraclub');
   caso('link vazio continua vazio',completarLink('  '),'');
   caso('endereço com porta ganha https',completarLink('www.site.com:8080/x'),'https://www.site.com:8080/x');
+  caso('e-mail não ganha https',completarLink('banda@exemplo.com'),'banda@exemplo.com');
   caso('link completado vira link',linkSeguro(completarLink('www.cifraclub.com.br')),'https://www.cifraclub.com.br');
 
   // ordem de um item movido
@@ -2198,12 +2249,25 @@ function verificar(){
   caso('sem cantor',[temCantor({}),temCantor({leo:false}),temCantor(null)],[false,false,false]);
   caso('com cantor',temCantor({leo:true}),true);
   // colar cifra e colar várias letras numa música sem cantor gravam o mesmo de sempre
+  e=exemplo();delete e.musicas.i05.cantores;
   caso('colar cifra não confere o cantor',
-    caminhosDeColarCifra('i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),
+    caminhosDeColarCifra(e,'i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),
     {'musicas/i05/cifra':'Am  Dm','musicas/i05/letra':'linha','musicas/i05/tomOriginal':'A'});
   caso('colar várias letras não confere o cantor',
-    caminhosDeLetras([{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),
+    caminhosDeLetras(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),
     {'musicas/i05/letra':'um','musicas/i01/letra':'dois'});
+  // música apagada por outro aparelho com o formulário ou a janela aberta: nada é gravado nela
+  e=exemplo();delete e.musicas.i05;
+  caso('música apagada não existe mais',[musicaExiste(e,'i05'),musicaExiste(e,'i01'),musicaExiste(null,'i01')],[false,true,false]);
+  caso('colar cifra em música apagada não grava nada',
+    caminhosDeColarCifra(e,'i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),{});
+  caso('colar várias letras pula a música apagada',
+    caminhosDeLetras(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),{'musicas/i01/letra':'dois'});
+  // item novo no fim do show: a mesma regra para música nova, música do banco e pausa
+  caso('pausa nova entra no fim do show',caminhosDeItemNoFim(exemplo(),'2026-11-07','p9',{tipo:'pausa',titulo:'Pausa',notas:''}),
+    {'itens/2026-11-07/p9':{tipo:'pausa',ordem:4,titulo:'Pausa',notas:''}});
+  caso('item novo num show vazio',caminhosDeItemNoFim(exemplo(),'2026-12-27','p9',{tipo:'musica',musica:'i05'}),
+    {'itens/2026-12-27/p9':{tipo:'musica',ordem:1,musica:'i05'}});
   // tirar pessoa nos Ajustes: três músicas (Leo; Manô e Leo; Manô)
   var tresMusicas={musicas:{m1:{cantores:{leo:true}},m2:{cantores:{mano:true,leo:true}},m3:{cantores:{mano:true}},m4:{}}};
   caso('músicas em que a pessoa canta sozinha',[musicasSoDe(tresMusicas,'leo'),musicasSoDe(tresMusicas,'mano'),
