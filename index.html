@@ -971,6 +971,7 @@ var PREFIXO_COPIA=CHAVE2+':copia:';
 // CHAVE_ESPELHO_EM: a hora (milissegundos) em que o espelho foi guardado com o que veio do banco. É a hora da cópia
 // "antes da mudança" feita a partir do espelho, quando o banco chega menor ao abrir o app.
 var CHAVE_ESPELHO_EM=CHAVE2+':espelho-em';
+// quantas cópias de cada motivo ficam: 3 do dia e 2 de cada um dos outros (2 'mudanca' e 2 'restaurar', separadas)
 var COPIAS_DO_DIA=3, COPIAS_DE_ANTES=2;
 // memoriaDeTeste: nos casos de regra, um localStorage de mentira; fora deles, null, e vale o do navegador.
 // avisoDeEncolher: {palavra, antes, agora, guardou} (dadosDoAviso) do aviso de banco menor que ainda não apareceu; null sem aviso.
@@ -1047,12 +1048,15 @@ function copiaMaior(copias){
   copias.forEach(function(c){if(c.resumo.musicas&&(!maior||c.resumo.musicas>maior.resumo.musicas))maior=c;});
   return maior?maior.rotulo:null;
 }
-// função limparCopias: apaga as cópias do dia além das 3 mais novas e as outras ('mudanca' e 'restaurar') além das 2
-// mais novas, sem tirar a cópia boa mais nova nem a maior.
+// função limparCopias: apaga as cópias do dia além das 3 mais novas, as "antes da mudança" além das 2 mais novas e as
+// "antes de restaurar" além das 2 mais novas, sem tirar a cópia boa mais nova nem a maior. As vagas de antes da
+// mudança e de antes de restaurar são separadas (decisão de Manoela, 23/12/2026): restaurar duas vezes não pode
+// apagar a cópia de antes de o banco encolher, que é a que guarda o repertório perdido.
 function limparCopias(){
-  var mem=memoriaDasCopias(),copias=listarCopias(),boa=copiaBoaMaisNova(copias),maior=copiaMaior(copias),dias=0,outras=0;
+  var mem=memoriaDasCopias(),copias=listarCopias(),boa=copiaBoaMaisNova(copias),maior=copiaMaior(copias),quantas={};
   copias.forEach(function(c){
-    var sobra=c.motivo==='dia'?++dias>COPIAS_DO_DIA:++outras>COPIAS_DE_ANTES;
+    quantas[c.motivo]=(quantas[c.motivo]||0)+1;
+    var sobra=quantas[c.motivo]>(c.motivo==='dia'?COPIAS_DO_DIA:COPIAS_DE_ANTES);
     if(sobra&&c.rotulo!==boa&&c.rotulo!==maior)try{mem.removeItem(PREFIXO_COPIA+c.rotulo);}catch(e){}
   });
 }
@@ -2433,12 +2437,26 @@ function linhaDeTab(l){
 // resto da linha: {texto, indice, antes, nucleo, depois, marca, acorde}. O parêntese colado no acorde ("(C", "G)")
 // fica em antes e depois, para o acorde ser reconhecido e transposto sem perder o parêntese; o parêntese que é do
 // próprio acorde ("C#m7(b5)") continua no núcleo. É a mesma leitura para reconhecer, transpor e destacar os acordes.
+// Também é frente o rótulo de uma palavra com dois-pontos ("Intro:", "Solo:", "Leo:"), mas só quando tudo o que vem
+// depois são acordes e marcas, com pelo menos um acorde ("Intro: C G"): aí a linha é de acordes e o rótulo sai como
+// foi escrito. Com uma palavra que não é acorde depois ("Leo: la la", "Em: la la"), não há frente e a linha é lida
+// inteira, como antes. A linha "Leo:" sozinha (quem canta dali em diante) não tem acorde e continua com marcaDeVoz.
 function pedacosDaLinha(l){
   l=String(l||'');
   var frente='',m=l.match(/^\s*\[([^\[\]]*)\]/);
   if(m&&!ehAcorde(m[1].trim()))frente=m[0];
+  var rotulo=frente?null:l.match(/^\s*[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9-]*:(?=\s)/);
+  if(rotulo){
+    var depois=pedacosDesde(l,rotulo[0].length);
+    if(depois.some(function(p){return p.acorde;})&&depois.every(function(p){return p.acorde||p.marca;}))
+      return {frente:rotulo[0],pedacos:depois};
+  }
+  return {frente:frente,pedacos:pedacosDesde(l,frente.length)};
+}
+// função pedacosDesde: recebe uma linha e a coluna onde começar e devolve os pedaços dali em diante (ver pedacosDaLinha).
+function pedacosDesde(l,inicio){
   var pedacos=[],re=/\S+/g,p;
-  re.lastIndex=frente.length;
+  re.lastIndex=inicio;
   while((p=re.exec(l))){
     var t=p[0],ped={texto:t,indice:p.index,antes:'',nucleo:t,depois:'',marca:RE_MARCA.test(t),acorde:false};
     if(!ped.marca){
@@ -2450,10 +2468,10 @@ function pedacosDaLinha(l){
     }
     pedacos.push(ped);
   }
-  return {frente:frente,pedacos:pedacos};
+  return pedacos;
 }
-// função linhaDeCifra: recebe uma linha e diz se ela é uma linha de acordes: tirando o título de seção da frente e as
-// marcas, todas as palavras são acordes (com qualquer quantidade: uma introdução inteira numa linha só) ou, numa linha
+// função linhaDeCifra: recebe uma linha e diz se ela é uma linha de acordes: tirando o título de seção ou o rótulo da
+// frente (pedacosDaLinha) e as marcas, todas as palavras são acordes (com qualquer quantidade: uma introdução inteira numa linha só) ou, numa linha
 // de até 12 palavras, pelo menos 70% delas são. Linha de tablatura nunca é linha de acordes.
 function linhaDeCifra(l){
   if(linhaDeTab(l))return false;
@@ -2721,9 +2739,10 @@ function tomComAtencao(t){
 
 /* ===== leitor de colagem (D-05) ===== */
 var LIXO=/^(cifra\s*club|cifraclub|tom\s*:|capotraste|afina[çc][ãa]o|ver v[íi]deo|veja tamb[ée]m|imprimir|tocar|ouvir|aumentar|diminuir|transpor|v[íi]deo aula|\s*\d+\s*)$/i;
-// O que abre uma linha de cabeçalho do site: capotraste e afinação seguidos de ":" ou de texto. A linha do tom só é
-// cabeçalho com ":" ou com um tom logo depois ("tom Bbm"): um verso que começa com a palavra "tom" continua letra.
-var RE_CABECALHO=/^(?:capos?traste|afina[çc][ãa]o)(?:\s*:|\s+\S)/i;
+// O que abre uma linha de cabeçalho do site: capotraste e afinação (também "tune down", em inglês) seguidos de ":" ou
+// de texto. A linha do tom só é cabeçalho com ":" ou com um tom logo depois ("tom Bbm"): um verso que começa com a
+// palavra "tom" continua letra.
+var RE_CABECALHO=/^(?:capos?traste|afina[çc][ãa]o|tune\s+down)(?:\s*:|\s+\S)/i;
 var RE_LINHA_TOM=/^[Tt][Oo][Mm]\s*(?::|\s[A-G](?:#|b)?m?(?![A-Za-zÀ-ÿ0-9#]))/;
 // função temAcordeEmColchete: recebe uma linha e diz se ela tem um acorde entre colchetes no meio da letra ("[C]la la").
 function temAcordeEmColchete(l){
@@ -2771,7 +2790,10 @@ function partesDaCifra(txt,pessoas){
       if(ultima&&ultima.tipo==='tab')ultima.linhas.push(l);else partes.push({tipo:'tab',linhas:[l]});
       continue;}
     if(tipo==='acordes'){
-      var frente=pedacosDaLinha(l).frente,resto=l.slice(frente.length);
+      // só o título entre colchetes vira seção; o rótulo com dois-pontos ("Intro: C G") fica na linha, como foi escrito
+      var frente=pedacosDaLinha(l).frente;
+      if(!/^\s*\[/.test(frente))frente='';
+      var resto=l.slice(frente.length);
       if(frente)partes.push({tipo:'secao',texto:frente.trim().slice(1,-1).trim()});
       // só é par com a linha de letra logo abaixo; a marca de cantor ("Leo:") não é letra do par
       if(tipos[i+1]==='letra'&&!marcaDeVoz(linhas[i+1],pessoas)){
@@ -2816,6 +2838,20 @@ function lerCabecalho(linhas){
   }
   return r;
 }
+// função afinacaoDiferente: recebe as linhas do texto colado e diz se as 30 primeiras dizem que a afinação não é a
+// padrão: "Afinação: Eb Ab Db Gb Bb Eb", "Afinação: meio tom abaixo" ou "tune down 1/2 step". É padrão "E A D G B E"
+// (com ou sem espaços) ou o que diz "padrão", "standard" ou "normal"; "Afinação:" sem nada depois não diz nada.
+function afinacaoDiferente(linhas){
+  for(var i=0;i<Math.min(linhas.length,30);i++){
+    var l=String(linhas[i]||'').trim(),m;
+    if(/^tune\s+down\b/i.test(l))return true;
+    m=l.match(/^afina[çc][ãa]o\s*:?\s*(.*)$/i);
+    if(!m||!m[1].trim())continue;
+    if(/padr[ãa]o|standard|normal/i.test(m[1])||/^EADGBE$/i.test(m[1].replace(/\s+/g,'')))continue;
+    return true;
+  }
+  return false;
+}
 // função semTabulacao: recebe uma linha do texto colado e devolve a linha com cada tabulação trocada por espaços até
 // a próxima coluna múltipla de 8, que é onde a tabulação para num texto de largura fixa. Assim as colunas ficam como
 // eram no site, e o acorde continua em cima da sílaba dele depois de transpor (a tabulação conta como uma letra só,
@@ -2832,10 +2868,11 @@ function semTabulacao(l){
 var LIMITE_DA_COLAGEM=20000;
 // função analisar: recebe o texto colado e devolve o que o app leu: {tom, tomCifra, capo, confira, cifra, letra,
 // linhasAcorde, temTab, reconheceu, grande}. tom é o tom que soa; tomCifra, o tom em que os acordes estão escritos
-// (a "forma dos acordes"; sem ela, o tom que soa menos as casas do capotraste, por tomDasFormas, que sem capotraste é
-// o próprio tom); confira diz o que pedir para conferir: 'forma' (há tom e capotraste e o texto não diz a forma dos
-// acordes: o tom da cifra foi calculado), 'capo' (há capotraste e nenhum tom) ou 'conta' (o tom da cifra mais o
-// capotraste não dá o tom que soa). cifra é o texto sem o cabeçalho e as sobras do site, no desenho original; letra são as linhas de letra
+// (a "forma dos acordes"; sem ela, o tom que soa; com capotraste ou afinação diferente e sem a forma, a marca
+// TOM_CIFRA_NAO_INFORMADO, porque não dá para saber se o escrito são as formas ou o que soa); confira diz o que pedir
+// para conferir: 'forma' (há tom e capotraste e o texto não diz a forma dos acordes), 'afinacao' (há tom e afinação
+// diferente, sem a forma), 'capo' (há capotraste e nenhum tom) ou 'conta' (o tom da cifra mais o capotraste não dá o
+// tom que soa). cifra é o texto sem o cabeçalho e as sobras do site, no desenho original; letra são as linhas de letra
 // e os títulos de seção, sem os espaços da frente. O app não corrige nada do que foi colado; só as tabulações viram
 // espaços (semTabulacao), para as colunas ficarem como eram.
 function analisar(txt){
@@ -2843,11 +2880,16 @@ function analisar(txt){
   if(!txt||!txt.trim())return r;
   if(txt.length>LIMITE_DA_COLAGEM){r.grande=true;return r;}
   var linhas=txt.replace(/\r/g,'').split('\n').map(semTabulacao);
-  var cab=lerCabecalho(linhas);
-  // sem a "forma dos acordes", o tom da cifra sai do tom que soa e do capotraste: com capotraste, o que está escrito
-  // são as formas, e guardar o tom que soa faria a conta do capotraste sair errada
-  r.tom=cab.tom;r.tomCifra=cab.forma||(cab.tom?tomDasFormas(cab.tom,cab.capo):null);r.capo=cab.capo;
+  var cab=lerCabecalho(linhas),outraAfinacao=afinacaoDiferente(linhas);
+  r.tom=cab.tom;r.capo=cab.capo;
+  // com capotraste ou afinação diferente e sem a "forma dos acordes", o app não adivinha (regra do music-expert,
+  // 23/12/2026): quem escreve a cifra pode ter posto as formas ou os acordes que soam, e o "Tom:" do site às vezes já
+  // desconta a afinação. Adivinhar errado mostraria "Acordes já no tom do show" com todos os acordes errados; o tom da
+  // cifra fica não informado até a pessoa escolher (escolhasDoTomDaCifra)
+  if(cab.forma)r.tomCifra=cab.forma;
+  else if(cab.tom)r.tomCifra=cab.capo||outraAfinacao?TOM_CIFRA_NAO_INFORMADO:cab.tom;
   if(cab.capo&&!cab.forma)r.confira=cab.tom?'forma':'capo';
+  else if(outraAfinacao&&!cab.forma&&cab.tom)r.confira='afinacao';
   else if(cab.forma&&cab.tom&&(SEMI[raiz(cab.forma)]+(cab.capo||0))%12!==SEMI[raiz(cab.tom)])r.confira='conta';
   var cifra=[],letra=[];
   linhas.forEach(function(l){
@@ -2867,6 +2909,18 @@ function analisar(txt){
   r.cifra=cifra.join('\n').replace(/\n{3,}/g,'\n\n').replace(/^(?:[ \t]*\n)+/,'').replace(/\s+$/,'');
   r.letra=letra.join('\n').replace(/\n{3,}/g,'\n\n').trim();
   return r;
+}
+// função escolhasDoTomDaCifra: recebe a leitura de analisar e devolve os botões de um toque da janela de colar, cada
+// um {texto, tomCifra, capo}, quando o app leu o tom mas não adivinhou o tom da cifra (capotraste ou afinação
+// diferente, sem a forma dos acordes). Com capotraste: "Formas de <tom das formas> (<tom> com capotraste na <n>ª)",
+// que guarda as formas e o capotraste. Sempre: "Escrita em <tom>", sem capotraste: os acordes escritos já são os que
+// soam, e com o capotraste guardado a conta do capotraste daria outro tom. Nos outros casos, lista vazia.
+function escolhasDoTomDaCifra(r){
+  if(!r||!r.tom||r.tomCifra!==TOM_CIFRA_NAO_INFORMADO)return [];
+  var lista=[],capo=capoSeguro(r.capo),formas=tomDasFormas(r.tom,capo);
+  if(capo)lista.push({texto:'Formas de '+formas+' ('+r.tom+' com capotraste na '+capo+'ª)',tomCifra:formas,capo:capo});
+  lista.push({texto:'Escrita em '+r.tom,tomCifra:r.tom,capo:0});
+  return lista;
 }
 
 /* ===== colagem de letras em lote ===== */
@@ -2935,11 +2989,11 @@ function textoDoLote(n){
 function modalLetras(musicas){
   var titulos=musicas.map(function(i){return i.titulo;});
   abrirModal('Colar várias',
-    '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Cole tudo de uma vez. Antes de cada letra, '+
+    '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Cole tudo de uma vez. Antes de cada cifra ou letra, '+
     'ponha <strong>o nome da música sozinho numa linha</strong>, exatamente como está na lista. '+
     'Acento e maiúscula não importam.</p>'+
     '<div class="aviso" style="font-family:var(--t-mono);font-size:11.5px;white-space:pre-wrap">'+
-    esc(titulos.slice(0,3).join('\n(letra)\n\n')+'\n(letra)')+'</div>'+
+    esc(titulos.slice(0,3).join('\n(cifra ou letra)\n\n')+'\n(cifra ou letra)')+'</div>'+
     '<div class="campo" style="margin-top:11px"><label for="L-txt">Texto</label>'+
     '<textarea id="L-txt" placeholder="Cole aqui…" style="min-height:160px"></textarea></div>'+
     '<div class="form-acoes" style="margin-top:0"><button class="b-cancelar" id="L-cancelar">Cancelar</button>'+
@@ -4676,6 +4730,15 @@ function vazioComLink(it,texto){
   if(!noPalco)h+='<button class="m-btn" data-colar style="width:100%;min-height:54px;font-size:15px">Colar cifra</button>';
   return h;
 }
+// função textoSemCifra: recebe a música e se a tela é o Palco e devolve o texto (em HTML) da aba Cifra quando a música
+// ainda não tem cifra guardada. Quem toca vai ler a cifra no site, e ali ela não está no tom do show: por isso o texto
+// diz para que tom transpor (o do show; sem ele, o original), na Lista e no Palco (decisão de Manoela, 23/12/2026).
+// Fora do Palco também diz que, colada no app, a cifra passa sozinha para o tom do show.
+function textoSemCifra(it,palco){
+  var tom=it.tomShow||it.tomOriginal;
+  return 'A cifra ainda não está guardada aqui.'+(tom?' No site, transponha para <strong>'+esc(tom)+'</strong>.':'')+
+    (palco?'':' Copie no site como está; o app passa para o tom do show.');
+}
 // função ligarColar: liga o botão "Colar cifra" da aba sem conteúdo à janela de colar da música aberta.
 function ligarColar(dentro,it){
   var b=dentro.querySelector('[data-colar]');
@@ -4815,8 +4878,7 @@ function renderConteudo(){
     });
   }else if(abaAtual==='cifra'){
     if(!it.cifra){
-      // não é mais preciso transpor no site: o app passa a cifra colada para o tom do show. No Palco não se cola
-      c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+(noPalco?'':' Copie no site como está; o app passa para o tom do show.'));
+      c.innerHTML=vazioComLink(it,textoSemCifra(it,noPalco));
       ligarColar(c,it);return;}
     c.innerHTML=avisoAntesDaCifra(it,tocar,noPalco)+
       '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
@@ -5169,10 +5231,12 @@ function modalColar(idMusica,fila){
         trocarLetra:escolha.trocar===null?!daMusica().letra:escolha.trocar,
         soLetra:!r.reconheceu};
     }
-    // função oQueConferir: devolve 'forma', 'capo', 'conta' ou vazio. Enquanto a pessoa não mexe nos campos vale o que a
-    // leitura pediu; depois que ela corrige, o pedido some quando o tom da cifra mais o capotraste dá o tom lido.
+    // função oQueConferir: devolve 'forma', 'afinacao', 'capo', 'conta' ou vazio. Enquanto a pessoa não mexe nos campos
+    // vale o que a leitura pediu; depois que ela corrige, o pedido some quando o tom da cifra mais o capotraste dá o tom
+    // lido. Enquanto o tom da cifra continua não informado, o pedido da leitura fica.
     function oQueConferir(o){
       if(escolha.tomCifra===null&&escolha.capo===null)return r.confira;
+      if(o.tomCifra===TOM_CIFRA_NAO_INFORMADO)return r.confira;
       if(!r.tom||!o.tomCifra||SEMI[raiz(o.tomCifra)]===undefined)return '';
       return (SEMI[raiz(o.tomCifra)]+capoSeguro(o.capo))%12===SEMI[raiz(r.tom)]?'':(r.confira||'conta');
     }
@@ -5195,14 +5259,20 @@ function modalColar(idMusica,fila){
           '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
         previa.innerHTML=h;
       }else{
-        var conferir=oQueConferir(o);
+        var conferir=oQueConferir(o),escolhas=escolhasDoTomDaCifra(r);
         h+='<div class="aviso">'+(r.tom?'Tom lido: <strong>'+esc(r.tom)+'</strong>':'Não achei o tom no texto.')+
           '<br>Achei <strong>'+r.linhasAcorde+'</strong> linha'+(r.linhasAcorde===1?'':'s')+' de acordes.'+
           (r.temTab?'<br>Tem tablatura: fica na cifra, no tom em que foi colada.':'')+'</div>'+
+          // a lista é a "da cifra": com o tom não informado ela mostra "Tom não informado", e não "Sem tom"
           '<div class="dois" style="margin-top:11px"><div class="campo"><label for="c-tomc">A cifra está escrita em</label>'+
-          htmlDoSelectDeTom('c-tomc',o.tomCifra)+'</div>'+
+          htmlDoSelectDeTom('c-tomc',o.tomCifra,true)+'</div>'+
           '<div class="campo"><label for="c-capo">Capotraste da cifra</label>'+htmlDoSelectDeCapo('c-capo',o.capo)+'</div></div>'+
-          (conferir?'<div class="aviso cuidado" style="margin-top:0">'+(conferir==='capo'?'Confira o tom da cifra.':'Confira o tom e o capotraste.')+'</div>':'')+
+          // capotraste ou afinação sem a forma dos acordes: o app não adivinha, e oferece as leituras de um toque
+          (escolhas.length?'<div class="colar-acoes">'+escolhas.map(function(b,i){
+            var marcada=o.tomCifra===b.tomCifra&&capoSeguro(o.capo)===b.capo;
+            return '<button class="texto-btn" type="button" data-escolha="'+i+'" aria-pressed="'+(marcada?'true':'false')+'">'+esc(b.texto)+'</button>';
+          }).join('')+'</div>':'')+
+          (conferir?'<div class="aviso cuidado" style="margin-top:0">'+(conferir==='capo'||conferir==='afinacao'?'Confira o tom da cifra.':'Confira o tom e o capotraste.')+'</div>':'')+
           '<div class="colar-acoes">'+marcador+'</div>'+
           '<div class="previa"><div class="previa-cab">Vai pra aba Cifra</div>'+
           '<pre class="previa-corpo">'+esc(r.cifra||'(vazio)')+'</pre></div>'+
@@ -5212,6 +5282,14 @@ function modalColar(idMusica,fila){
         previa.innerHTML=h;
         el('c-tomc').onchange=function(){escolha.tomCifra=el('c-tomc').value;pintar();el('c-tomc').focus();};
         el('c-capo').onchange=function(){escolha.capo=capoSeguro(el('c-capo').value);pintar();el('c-capo').focus();};
+        // o botão de um toque preenche as duas listas, como se a pessoa tivesse escolhido nelas
+        Array.prototype.forEach.call(previa.querySelectorAll('[data-escolha]'),function(b){
+          b.onclick=function(){
+            var i=b.getAttribute('data-escolha'),x=escolhas[i];
+            escolha.tomCifra=x.tomCifra;escolha.capo=x.capo;pintar();
+            var depois=previa.querySelector('[data-escolha="'+i+'"]');if(depois)depois.focus();
+          };
+        });
       }
       if(el('c-trocar'))el('c-trocar').onclick=function(){escolha.trocar=!o.trocarLetra;pintar();el('c-trocar').focus();};
     }
@@ -5301,7 +5379,7 @@ function modalAjustes(irParaCopias){
     '<div class="campo"><label for="a-quem">Quem é você?</label>'+
     '<button class="m-btn" id="a-quem" style="width:100%;border-color:var(--linha);color:var(--tinta)"></button></div>'+
     '<div class="campo"><label>Letras</label>'+
-    '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
+    '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
     // restaurar e baixar não existem no Palco
     (noPalco||modoAtual==='palco'?'':'<div class="campo" id="a-copias"><label>Cópia de segurança</label>'+
@@ -5835,8 +5913,30 @@ function verificar(){
     guardarCopiaDatada('antes-2','restaurar',null,2);guardarCopiaDatada('antes-3','restaurar',null,3);
     caso('cópias vazias não tiram a cópia boa',listarCopias().map(function(c){return c.rotulo;}),['antes-3','antes-2','antes-1']);
     guardarCopiaDatada('antes-4','restaurar',exemplo(),4);
-    caso('com uma boa mais nova, a limpeza volta a valer',listarCopias().map(function(c){return c.rotulo;}),['antes-4','antes-3']);
+    // desde 23/12/2026 (decisão de Manoela) as de restaurar têm as 2 vagas delas: a de antes da mudança fica
+    caso('com uma boa mais nova, a limpeza volta a valer',listarCopias().map(function(c){return c.rotulo;}),['antes-4','antes-3','antes-1']);
     caso('rótulo de antes não repete um que existe',[rotuloDeAntes(4),rotuloDeAntes(9)],['antes-5','antes-9']);
+    // 2 vagas para "antes da mudança" e 2 para "antes de restaurar", separadas: uma nunca apaga a outra
+    memoriaDeTeste=memoriaDeMentira(0);
+    guardarCopiaDatada('antes-1','mudanca',exemplo(),1);guardarCopiaDatada('antes-2','mudanca',exemplo(),2);
+    guardarCopiaDatada('antes-3','restaurar',exemplo(),3);guardarCopiaDatada('antes-4','restaurar',exemplo(),4);
+    caso('duas de cada tipo ficam todas',listarCopias().map(function(c){return c.rotulo;}),['antes-4','antes-3','antes-2','antes-1']);
+    guardarCopiaDatada('antes-5','restaurar',exemplo(),5);
+    caso('a terceira de restaurar tira a de restaurar mais velha, não a de antes da mudança',
+      listarCopias().map(function(c){return c.rotulo;}),['antes-5','antes-4','antes-2','antes-1']);
+    guardarCopiaDatada('antes-6','mudanca',exemplo(),6);
+    caso('a terceira de antes da mudança tira a de antes da mudança mais velha, não a de restaurar',
+      listarCopias().map(function(c){return c.rotulo;}),['antes-6','antes-5','antes-4','antes-2']);
+    ['2026-12-21','2026-12-22','2026-12-23','2026-12-24'].forEach(function(d,i){guardarCopiaDatada(d,'dia',exemplo(),7+i);});
+    caso('as cópias do dia não tiram as de antes',listarCopias().map(function(c){return c.motivo;}),
+      ['dia','dia','dia','mudanca','restaurar','restaurar','mudanca']);
+    // a maior nunca sai, nem quando é a terceira do tipo dela
+    memoriaDeTeste=memoriaDeMentira(0);
+    e=exemplo();e.musicas.i09={titulo:'x'};
+    guardarCopiaDatada('antes-1','restaurar',e,1);
+    guardarCopiaDatada('antes-2','restaurar',exemplo(),2);guardarCopiaDatada('antes-3','restaurar',exemplo(),3);
+    guardarCopiaDatada('antes-4','mudanca',exemplo(),4);
+    caso('a cópia maior fica mesmo sendo a terceira de restaurar',listarCopias().map(function(c){return c.rotulo;}),['antes-4','antes-3','antes-2','antes-1']);
     // aparelho que não deixa usar a memória
     memoriaDeTeste={getItem:function(){throw new Error('x');},setItem:function(){throw new Error('x');},
       removeItem:function(){throw new Error('x');},key:function(){throw new Error('x');},length:1};
@@ -6344,6 +6444,28 @@ function verificar(){
   caso('linha de acordes com barras de compasso',tipoDeLinha('| C | G |'),'acordes');
   caso('marca de repetição sozinha não é linha de acordes',['(2x)','| |'].map(linhaDeCifra),[false,false]);
   caso('linha de tablatura nunca é linha de acordes',linhaDeCifra('E|--3--|'),false);
+  // "rótulo: acordes" (decisão de Manoela, 23/12/2026): uma palavra com ":" no começo e só acordes (e marcas) depois é
+  // linha de acordes; com qualquer palavra que não é acorde depois, continua letra
+  caso('rótulo de uma palavra seguido de acordes é linha de acordes',
+    ['Intro: C G','Solo: Am F','Refrão: C G','Intro: C G (2x)','Pré-refrão: | C | G |','Leo: C G','  Final:   C   G/B   Am7'].map(tipoDeLinha),
+    ['acordes','acordes','acordes','acordes','acordes','acordes','acordes']);
+  caso('rótulo seguido de letra continua letra',
+    ['Leo: la la','A casa: la','Em: la la','Mi: lá','Leo:','Solo: C G D la','Intro:','Intro: (2x)','la la: C G','Intro:C G'].map(tipoDeLinha),
+    ['letra','letra','letra','letra','letra','letra','letra','letra','letra','letra']);
+  // a afinação diferente em inglês também é cabeçalho, como "Afinação: …"
+  caso('tune down é cabeçalho',tipoDeLinha('tune down 1/2 step'),'cabecalho');
+  // contas à mão, subindo 2 com sustenido: C → D, G → A, Am → Bm, F → G; o rótulo sai igual e cada acorde na coluna dele
+  caso('rótulo com acordes: só os acordes andam',
+    [transporTexto('Intro: C   G',2,false),transporTexto('Solo: Am F',2,false),transporTexto('Refrão: C G (2x)',2,false),transporTexto('Leo: C G',2,false)],
+    ['Intro: D   A','Solo: Bm G','Refrão: D A (2x)','Leo: D A']);
+  caso('rótulo seguido de letra sai igual',
+    [transporTexto('Leo: la la',2,false),transporTexto('Em: la la',2,false),transporTexto('Mi: lá',2,false),transporTexto('A casa: la',2,false)],
+    ['Leo: la la','Em: la la','Mi: lá','A casa: la']);
+  caso('rótulo com acordes: o rótulo não é pintado',pintarCifra('Intro: C G'),'Intro: <b>C</b> <b>G</b>');
+  // do texto à tela: cifra em G, show em A (+2): G → A, C → D, D → E
+  caso('rótulo com acordes, do texto à tela',cifraParaTocar({cifra:'Intro: G C D\nG  C\nla la',tomCifra:'G',tomShow:'A'}).texto,'Intro: A D E\nA  D\nla la');
+  a=analisar('Tom: G\nIntro: G C\n\nG  C\nla la');
+  caso('rótulo com acordes conta como linha de acordes e não vai para a letra',[a.linhasAcorde,a.letra,a.cifra],[2,'la la','Intro: G C\n\nG  C\nla la']);
   // cabeçalho: tom que soa, tom em que os acordes estão escritos e capotraste
   caso('cabeçalho só com o tom',lerCabecalho(['Tom: Am']),{tom:'Am',forma:null,capo:null});
   caso('cabeçalho com forma dos acordes e capotraste',
@@ -6361,8 +6483,28 @@ function verificar(){
   caso('leitura inteira: a letra fica sem acordes e sem tablatura',a.letra,'[Primeira Parte]\nla la la la');
   caso('conta que não fecha pede para conferir',analisar(TXT_COLADO.replace('3ª','2ª')).confira,'conta');
   a=analisar(TXT_COLADO.replace(' (forma dos acordes no tom de G)',''));
-  // capotraste na 3ª casa e soa em Bb: os acordes escritos são as formas de 3 semitons abaixo (Bb, A, Ab, G)
-  caso('capotraste sem forma dos acordes: o tom da cifra é o tom lido menos as casas, e pede para conferir',[a.tom,a.tomCifra,a.capo,a.confira],['Bb','G',3,'forma']);
+  // capotraste sem a forma dos acordes (regra do music-expert, 23/12/2026): o app não adivinha. Quem escreve a cifra
+  // pode ter posto as formas ou os acordes que soam, e o "Tom:" do site às vezes já desconta a afinação: o tom da cifra
+  // fica "não informado" até a pessoa escolher
+  caso('capotraste sem forma dos acordes: o app não adivinha o tom da cifra, e pede para conferir',[a.tom,a.tomCifra,a.capo,a.confira],['Bb','?',3,'forma']);
+  // os dois botões de um toque: formas de Bb menos 3 casas (Bb, A, Ab, G: formas de G), ou escrita no próprio Bb
+  caso('capotraste sem forma: as duas escolhas',escolhasDoTomDaCifra(a),
+    [{texto:'Formas de G (Bb com capotraste na 3ª)',tomCifra:'G',capo:3},{texto:'Escrita em Bb',tomCifra:'Bb',capo:0}]);
+  caso('com a forma escrita, ou sem capotraste, ou sem tom, não há escolhas',
+    [escolhasDoTomDaCifra(analisar(TXT_COLADO)),escolhasDoTomDaCifra(analisar('Tom: Am\nAm  F\nla la')),
+     escolhasDoTomDaCifra(analisar('Capotraste na 3ª casa\nG  C\nla la')),escolhasDoTomDaCifra(analisar('G  C\nla la'))],[[],[],[],[]]);
+  // afinação diferente da padrão, sem a forma: também não adivinha; a única escolha de um toque é o tom lido
+  caso('afinação diferente da padrão',
+    ['Afinação: Eb Ab Db Gb Bb Eb','Afinação: meio tom abaixo','tune down 1/2 step','Afinação: E A D G B E','Afinação: Padrão','Afinação:','la la','Tom: Eb'].map(function(l){return afinacaoDiferente([l]);}),
+    [true,true,true,false,false,false,false,false]);
+  a=analisar('Tom: Eb\nAfinação: Eb Ab Db Gb Bb Eb\nE  A\nla la');
+  caso('afinação diferente sem forma: tom não informado, e pede para conferir o tom',[a.tom,a.tomCifra,a.capo,a.confira,a.cifra],['Eb','?',null,'afinacao','E  A\nla la']);
+  caso('afinação diferente: a escolha de um toque',escolhasDoTomDaCifra(a),[{texto:'Escrita em Eb',tomCifra:'Eb',capo:0}]);
+  a=analisar('Tom: Eb (forma dos acordes no tom de E)\nAfinação: Eb Ab Db Gb Bb Eb\nE  A\nla la');
+  // como antes: a conta do "conferir" não desconta a afinação (E não dá Eb), então pede para conferir
+  caso('afinação diferente com a forma escrita: como antes',[a.tom,a.tomCifra,a.confira],['Eb','E','conta']);
+  a=analisar('Tom: Am\nAfinação: E A D G B E\nAm  F\nla la');
+  caso('afinação padrão: o tom da cifra é o tom lido',[a.tomCifra,a.confira],['Am','']);
   // contas à mão: E menos 2 é D; B menos 3 é G# (fora da lista de tons maiores: Ab); Bm menos 3 é G#m; C menos 1 é B;
   // A menos 3 é F# (tom de sustenido); Bb menos 4 é Gb (tom de bemol); Bbm menos 2 é Abm; F#m menos 2 é Em
   caso('tom das formas com capotraste',
@@ -6371,15 +6513,28 @@ function verificar(){
     ['Dm','Ab','G#m','B','F#','Gb','Abm','Em','G']);
   caso('tom das formas sem capotraste ou sem tom',[tomDasFormas('Bb',0),tomDasFormas('',3),tomDasFormas('S#',3)],['Bb','','']);
   a=analisar('Tom: Em\nCapotraste na 2ª casa\nDm  C\nla la');
-  caso('capotraste sem forma em tom menor',[a.tom,a.tomCifra,a.capo,a.confira],['Em','Dm',2,'forma']);
+  // Em menos 2 casas: Em, D#m, Dm: formas de Dm
+  caso('capotraste sem forma em tom menor',[a.tom,a.tomCifra,a.capo,a.confira],['Em','?',2,'forma']);
+  caso('capotraste sem forma em tom menor: as duas escolhas',escolhasDoTomDaCifra(a),
+    [{texto:'Formas de Dm (Em com capotraste na 2ª)',tomCifra:'Dm',capo:2},{texto:'Escrita em Em',tomCifra:'Em',capo:0}]);
   a=analisar('Capotraste na 3ª casa\nG  C\nla la');
   caso('capotraste sem tom nenhum: não há tom da cifra, e pede para conferir',[a.tom,a.tomCifra,a.capo,a.confira],[null,null,3,'capo']);
-  // do texto colado até a tela: soa em Bb, capotraste na 3ª, sem a forma: guarda G e 3. No show em Bb a cifra fica como
-  // está, com o capotraste; no show em A, de G até A são +2 (o mesmo que -1 a partir de Bb): A, D, E e F#m, sem capotraste
+  // do texto colado até a tela: soa em Bb, capotraste na 3ª, sem a forma. Sem escolher, grava a marca de tom não
+  // informado e o capotraste: a cifra aparece como foi colada, com o aviso. Também em "Colar várias"
   e=exemplo();
   a=analisar('Tom: Bb\nCapotraste na 3ª casa\nG  C  D  Em\nla la la');
-  a=caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false});
-  caso('colagem com capotraste e sem forma grava o tom das formas',[a['musicas/i05/tomCifra'],a['musicas/i05/capoCifra']],['G',3]);
+  var semEscolher=caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false});
+  caso('colagem com capotraste e sem forma, sem escolher: tom não informado',
+    [semEscolher['musicas/i05/tomCifra'],semEscolher['musicas/i05/capoCifra']],['?',3]);
+  var doLote=caminhosDeLote(e,analisarLote('Infiel\nTom: Bb\nCapotraste na 3ª casa\nG  C  D  Em\nla la la',[{musicaId:'i05',titulo:'Infiel'}]));
+  caso('colar várias com capotraste e sem forma: tom não informado',[doLote['musicas/i05/tomCifra'],doLote['musicas/i05/capoCifra']],['?',3]);
+  caso('sem escolher, a cifra aparece como foi colada, com o capotraste e o aviso',
+    (function(t){return [t.texto,t.semitons,t.capo,t.aviso];})(cifraParaTocar({cifra:'G  C  D  Em',tomCifra:'?',capoCifra:3,tomOriginal:'Bb',tomShow:'A'})),
+    ['G  C  D  Em',0,3,'semTom']);
+  // tocar em "Formas de G": grava G e 3. No show em Bb a cifra fica como está, com o capotraste; no show em A, de G até
+  // A são +2 (o mesmo que -1 a partir de Bb): A, D, E e F#m, sem capotraste
+  a=caminhosDeColarCifra(e,'i05',a,{tomCifra:escolhasDoTomDaCifra(a)[0].tomCifra,capo:escolhasDoTomDaCifra(a)[0].capo,trocarLetra:false});
+  caso('colagem com capotraste e sem forma, escolhendo as formas: grava o tom das formas',[a['musicas/i05/tomCifra'],a['musicas/i05/capoCifra']],['G',3]);
   caso('capotraste sem forma, do texto à tela',
     ['Bb','A'].map(function(show){var t=cifraParaTocar({cifra:'G  C  D  Em',tomCifra:a['musicas/i05/tomCifra'],capoCifra:a['musicas/i05/capoCifra'],tomShow:show});
       return [t.texto,t.semitons,t.capo,t.aviso];}),
@@ -6447,6 +6602,17 @@ function verificar(){
     it={cifra:'Am F C G',tomOriginal:'Am',tomShow:'Fm'};
     caso('rodapé da cifra antiga, sem o campo',rodapeDaCifra(it,cifraParaTocar(it),false),'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show (Fm).</p>');
   })();
+  // a aba Cifra da música que ainda não tem cifra guardada (decisão de Manoela, 23/12/2026): volta "No site, transponha
+  // para <tom do show>", na Lista e no Palco, como antes da entrega 2; sem tom do show vale o tom original
+  caso('sem cifra, no Palco: transpor no site para o tom do show',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},true),
+    'A cifra ainda não está guardada aqui. No site, transponha para <strong>Fm</strong>.');
+  caso('sem cifra, na Lista: transpor no site e colar',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},false),
+    'A cifra ainda não está guardada aqui. No site, transponha para <strong>Fm</strong>. Copie no site como está; o app passa para o tom do show.');
+  caso('sem cifra e sem tom do show: o tom original; sem tom nenhum, sem a frase',
+    [textoSemCifra({tomShow:'',tomOriginal:'Am'},true),textoSemCifra({},true)],
+    ['A cifra ainda não está guardada aqui. No site, transponha para <strong>Am</strong>.','A cifra ainda não está guardada aqui.']);
+  caso('sem cifra: o tom passa por esc()',textoSemCifra({tomShow:'<b>'},true),
+    'A cifra ainda não está guardada aqui. No site, transponha para <strong>&lt;b&gt;</strong>.');
   // ----- leitura da cifra (Fase 2, plano 03): partes, quebra do par e aba lembrada. Letra inventada -----
   (function(){
     var LEO=[{id:'leo',nome:'Leo',cor:'#3E6FA8'}];
@@ -6475,6 +6641,11 @@ function verificar(){
     caso('partes da cifra: título na frente de um par',partesDaCifra('[Final] G   C\nla la la la la',LEO),
       [{tipo:'secao',texto:'Final'},{tipo:'par',acordes:'        G   C',letra:'la la la la la'}]);
     caso('partes da cifra: texto vazio',[partesDaCifra('',LEO),partesDaCifra(null,LEO)],[[],[]]);
+    // linha "rótulo: acordes" (decisão de Manoela, 23/12/2026): o rótulo fica dentro da linha de acordes, como foi
+    // escrito, e não vira título nem marca de cantor. "Leo:" sozinho continua marcando quem canta
+    caso('partes da cifra: rótulo com acordes',partesDaCifra('Intro: C  G\n\nLeo: C     G\nla la la la\nLeo:\nla la',LEO),
+      [{tipo:'acordes',acordes:'Intro: C  G'},{tipo:'vazia'},{tipo:'par',acordes:'Leo: C     G',letra:'la la la la'},
+       {tipo:'voz',nome:'Leo',cor:'#3E6FA8'},{tipo:'letra',letra:'la la'}]);
 
     // quebra do par. Exemplo do documento 03: C na coluna 0, G na 8, Am na 14; em 12 colunas o corte é no espaço da coluna 11
     caso('quebra do par: exemplo do documento',quebrarPar('C       G     Am','la la la la la la',12),

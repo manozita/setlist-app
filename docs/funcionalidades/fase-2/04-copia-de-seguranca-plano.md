@@ -1,5 +1,5 @@
 # Plano técnico: Cópia de segurança
-Planejamento: [04-copia-de-seguranca.md](04-copia-de-seguranca.md) · Entrega: 4 da Fase 2 (T1 a T17) · Atualizado em 23/12/2026
+Planejamento: [04-copia-de-seguranca.md](04-copia-de-seguranca.md) · Entrega: 4 da Fase 2 (T1 a T18) · Atualizado em 23/12/2026
 
 Plano escrito com Manoela ausente: opção recomendada, seguida em 23/12/2026; Manoela valida depois.
 
@@ -30,12 +30,15 @@ Correções da revisão da entrega 4 (23/12/2026, com Manoela ausente: opção r
 - [x] T16 Sugestões da revisão: sem a cópia "antes de restaurar" com o banco vazio; "Baixar cópia" sem banco carregado mostra o aviso de conexão; `nomeDoArquivo` usa `diaEmTexto`, a mesma regra de `hoje()` — Onde: seções `banco`, `shows` e `modais`
 - [x] T17 Casos de regra de T12 a T16 (antes do código; falharam pelo motivo esperado e depois passaram) — Onde: seção `verificações`
 
+Decisão de Manoela (23/12/2026):
+- [x] T18 Vagas separadas: `limparCopias` conta as cópias por motivo e deixa as 3 `dia`, as 2 `mudanca` e as 2 `restaurar` mais novas (antes, `mudanca` e `restaurar` dividiam 2). A cópia boa mais nova e a maior continuam nunca saindo, e a falta de espaço continua apagando a mais velha das outras. Casos de regra antes do código (falharam pelo motivo esperado e depois passaram); o caso "com uma boa mais nova, a limpeza volta a valer" passa a esperar também a "antes da mudança" — Onde: seções `banco` e `verificações`
+
 ## Verificações
 Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 px. **Todo roteiro de restaurar e de banco vazio roda só no banco de mentira.** Nenhum teste apaga ou restaura o banco real.
 
 - Resumo → casos de regra: a árvore de exemplo devolve as contagens certas; `null` e `{}` devolvem zeros.
 - Encolheu → casos de regra: de 54 para 0 músicas, verdadeiro; de 54 para 26, verdadeiro; de 54 para 27, falso; de 54 para 54 com 0 setlists, verdadeiro; de 3 para 0, falso (banco pequeno demais para julgar); de 0 para 54, falso.
-- Guardar e limitar → casos de regra, no `localStorage` de mentira: guardar os dias 20, 21, 22 e 23: ficam 21, 22 e 23; guardar três `mudanca`: ficam as duas mais novas; com o `localStorage` de mentira recusando a primeira gravação por espaço: a mais velha é apagada e a nova entra; chave com texto que não é JSON é ignorada por `listarCopias`.
+- Guardar e limitar → casos de regra, no `localStorage` de mentira: guardar os dias 20, 21, 22 e 23: ficam 21, 22 e 23; guardar três `mudanca`: ficam as duas mais novas; duas `mudanca` e duas `restaurar`: ficam as quatro; a terceira `restaurar` tira só a `restaurar` mais velha, e a terceira `mudanca` só a `mudanca` mais velha; quatro cópias do dia não tiram as de antes; a cópia maior fica mesmo sendo a terceira do tipo dela (T18). Roteiro (390 px e 1280 px, banco de mentira): esvaziar as músicas e abrir (antes da mudança), restaurar, repetir, e restaurar uma terceira vez: ficam as 2 "antes da mudança" e as 2 "antes de restaurar" mais novas; com o `localStorage` de mentira recusando a primeira gravação por espaço: a mais velha é apagada e a nova entra; chave com texto que não é JSON é ignorada por `listarCopias`.
 - Quando guardar → casos de regra: sem cópia e com 54 músicas, verdadeiro; com a cópia de hoje, falso; com a cópia de ontem (54) e hoje 54, verdadeiro; com a de ontem (54) e hoje 0, falso; sem cópia e banco vazio, falso.
 - Cópia válida → casos de regra: a árvore de exemplo, verdadeiro; `{quando, motivo, arvore}`, verdadeiro; `[]`, `"x"`, `{musicas:[1,2]}`, `{foo:1}` e `null`, falso.
 - Restaurar → casos de regra: `caminhosDeRestaurar` da árvore de exemplo devolve os cinco ramos; de uma cópia sem `generos`, `generos: null`. Caso que vale sempre: aplicar `caminhosDeRestaurar(c)` sobre qualquer árvore com `aplicarEvento` e montar o estado dá o mesmo que montar o estado de `c`.
@@ -48,7 +51,7 @@ Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 p
 - Palco → roteiro: no Palco não há aviso de cópia nem botão de restaurar.
 - Dados salvos da versão anterior → roteiro: com a cópia `setlist-app:v2` de antes da entrega e nenhuma chave `copia:`, o app abre como antes e cria a primeira cópia quando o banco responde.
 - Tamanho → medir e anotar no plano: o tamanho em caracteres da árvore do banco real (só as músicas, sem cifra, tinham 17.985 em 23/12/2026) e de uma árvore de mentira com 54 cifras de exemplo; se 6 cópias passarem de 3 milhões de caracteres, baixar para 2 cópias `dia` e 1 das outras. O limite do `localStorage` de cada navegador: não medido.
-  - Medido em 23/12/2026 (entrega 4), contando os caracteres do JSON como o app grava: árvore do banco real 21.656 (só as músicas, 15.946; o número anterior, 17.985, contava os acentos escapados); árvore de mentira com as 54 músicas, cada uma com uma cifra de exemplo de 2.204 caracteres e uma letra de "la la la", 208.550. Seis árvores (3 cópias do dia, 2 das outras e o espelho) dão cerca de 1,26 milhão: abaixo de 3 milhões, então ficam 3 cópias `dia` e 2 das outras.
+  - Medido em 23/12/2026 (entrega 4), contando os caracteres do JSON como o app grava: árvore do banco real 21.656 (só as músicas, 15.946; o número anterior, 17.985, contava os acentos escapados); árvore de mentira com as 54 músicas, cada uma com uma cifra de exemplo de 2.204 caracteres e uma letra de "la la la", 208.550. Seis árvores (3 cópias do dia, 2 das outras e o espelho) dão cerca de 1,26 milhão: abaixo de 3 milhões, então ficam 3 cópias `dia` e 2 das outras. Com as vagas separadas (T18) são até oito árvores, cerca de 1,67 milhão (conta a partir da medida acima, 8 × 208.550; não medido de novo): continua abaixo de 3 milhões.
 - Não precisa de verificação: o nome que o sistema dá ao arquivo baixado quando já existe um igual.
 
 ## Dados e publicação

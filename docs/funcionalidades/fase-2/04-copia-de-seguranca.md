@@ -13,6 +13,7 @@ Para a banda toda, e principalmente para quem monta o repertório. O banco é ab
 
 ## Regras
 - **Cópia do dia.** Na primeira vez em que o app recebe o banco em cada dia, o aparelho guarda uma cópia com a data. Ficam as 3 cópias mais recentes; a mais antiga sai quando entra uma nova.
+- **Cópias de antes.** Ficam as 2 cópias "antes da mudança" mais recentes e, separadas, as 2 "antes de restaurar" mais recentes: uma nunca apaga a outra (restaurar várias vezes não tira a cópia de antes de o banco encolher). A cópia com mais músicas e a cópia boa mais nova nunca saem; sem espaço no aparelho, sai a mais velha das outras. Decisão de Manoela, 23/12/2026.
 - **Banco que encolheu não vira cópia.** Se o que chega não tem nenhuma música ou nenhum setlist, ou tem menos da metade das músicas da cópia mais recente, o app não guarda cópia nova por cima e avisa.
 - **No dia seguinte, o banco menor vira a referência.** Se a última cópia guardada é uma "antes da mudança" ou "antes de restaurar" de um dia anterior, o aviso já foi dado: o app guarda a cópia do dia do banco como ele está e não avisa de novo. Banco sem nenhuma música ou sem nenhum setlist continua avisando e não vira cópia. A cópia com mais músicas nunca sai do aparelho. Pendente de validação (Manoela).
 - **Antes do sumiço.** Se o banco encolhe desse jeito com o app aberto, o aparelho guarda na hora o que tinha antes, como uma cópia a mais ("antes da mudança"), e avisa. A cópia leva a hora em que aquilo veio do banco: ao abrir o app, é a hora do que estava guardado no aparelho, que pode ser de dias atrás. Se essa hora não é conhecida (aparelho que vem da versão anterior), essa cópia não é guardada; as cópias do dia já guardam o repertório. Pendente de validação (Manoela).
@@ -66,6 +67,6 @@ Não se aplica.
 
 ## Dúvidas em aberto
 - Todos os textos novos: pendente de validação (Manoela).
-- Três cópias por aparelho e o limite de "menos da metade": opção recomendada; Manoela valida.
+- Três cópias por aparelho e o limite de "menos da metade": opção recomendada; Manoela valida. Duas vagas para cada tipo de cópia de antes: decidido por Manoela em 23/12/2026.
 - Qualquer integrante poder restaurar: opção recomendada (o banco já é aberto); Manoela valida.
 - Baixar arquivo no navegador do celular da banda: teste em aparelho de verdade, pendente (Manoela).
