@@ -18,7 +18,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 
 ### O que o app lê no texto colado
 - **Cabeçalho.** As linhas "Tom: …", "Capotraste na …ª casa" (e "Capostraste", como o site às vezes escreve) e "Afinação: …" saem do texto e viram dados. Linhas soltas do site ("Cifra Club", "Imprimir", "Ver vídeo" e parecidas) são descartadas, como hoje.
-- **Tom que soa e tom em que está escrito.** "Tom: Bb (forma dos acordes no tom de G)" quer dizer: a música soa em Bb e os acordes da página estão escritos em G. O app guarda o tom em que os acordes estão escritos (o "tom da cifra") e a casa do capotraste. Sem a parte entre parênteses, o tom da cifra é o próprio tom lido.
+- **Tom que soa e tom em que está escrito.** "Tom: Bb (forma dos acordes no tom de G)" quer dizer: a música soa em Bb e os acordes da página estão escritos em G. O app guarda o tom em que os acordes estão escritos (o "tom da cifra") e a casa do capotraste. Sem a parte entre parênteses e sem capotraste, o tom da cifra é o próprio tom lido; com capotraste, é o tom lido menos as casas do capotraste (ver "Situações especiais").
 - **Seções.** Linha com um nome entre colchetes ("[Intro]", "[Primeira Parte]", "[Refrão]", "[Final]") é título de seção: fica na cifra e na letra e nunca é tratada como acorde. Quando o título vem na frente dos acordes ("[Intro] C G"), o título fica e os acordes continuam acordes.
 - **Acordes.** Linha só de acordes, com ou sem marcas de repetição ("(2x)", "|"), é linha de acordes.
 - **Tablatura.** Linhas de tablatura ("E|--3--", uma por corda) ficam na cifra, juntas, e não entram na letra.
@@ -33,7 +33,8 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 
 ### Tom do show
 - A cifra aparece sempre no tom do show: o app transpõe do tom da cifra para o tom do show. Por isso não é mais preciso transpor no site antes de copiar.
-- Sem tom do show, ou sem tom da cifra, a cifra aparece como foi colada.
+- Sem tom do show, a cifra aparece como foi colada.
+- Cifra colada sem tom lido nem escolhido fica marcada como "tom não informado": aparece como foi colada, sem "Acordes já no tom do show", com o aviso "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." (no Palco, só "Cifra como foi colada."). O tom se informa depois em "Editar", na lista "A cifra está escrita em", ou colando de novo. Revisão da entrega 2, pendente de validação (Manoela).
 - Cifra antiga ou digitada à mão, sem tom da cifra, usa o tom original da música, como hoje.
 - O formulário da música mostra o tom da cifra e o capotraste da cifra, para corrigir quando o app leu errado.
 
@@ -59,8 +60,8 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 - Quando o campo está vazio e alguém toca em "Usar", o app não deve gravar nada.
 
 ## Situações especiais
-- Texto sem a linha "Tom": o app mostra "Não achei o tom no texto." e deixa escolher o tom da cifra na lista; sem escolher, a cifra é guardada e aparece sem transpor.
-- Capotraste sem "forma dos acordes": o app guarda o capotraste e o tom lido, e pede "Confira o tom da cifra."
+- Texto sem a linha "Tom": o app mostra "Não achei o tom no texto." e deixa escolher o tom da cifra na lista; sem escolher, a cifra é guardada como "tom não informado" e aparece sem transpor, também em "Colar várias".
+- Capotraste sem "forma dos acordes", com tom lido: o app entende que os acordes estão escritos no tom lido menos as casas do capotraste ("Tom: Bb" e capotraste na 3ª casa: formas de G), preenche "A cifra está escrita em" com esse tom, guarda o capotraste e pede "Confira o tom e o capotraste." Revisão da entrega 2, pendente de validação (Manoela). Capotraste sem tom nenhum: guarda o capotraste e pede "Confira o tom da cifra."
 - Conta que não fecha (tom que soa diferente de tom da cifra mais capotraste): o app mostra "Confira o tom e o capotraste." e deixa corrigir; não bloqueia.
 - Tom da cifra maior e tom do show menor (ou o contrário): o app não transpõe e avisa na aba Cifra (regra em "Regras musicais").
 - Letra com uma palavra que parece acorde ("E", "A", "Em" sozinhos numa linha): pode ser lida como acorde; a prévia mostra e a pessoa corrige no formulário. Conhecido e aceito.
@@ -99,7 +100,7 @@ Conferido em 23/12/2026 pelo music-expert. Exemplos com letra inventada, para n�
 - Semitons da cifra: do tom da cifra até o tom do show, pelo caminho mais curto. Exemplo: cifra em Am, show em Fm: de A a F são −4 (A, G#, G, F#, F). Am → Fm, F → Db, C → Ab, G → Eb (Fm pede bemol).
 - Com capotraste: tom que soa = tom da cifra + casa do capotraste. Exemplo: formas G, C, D, Em com capotraste na 3ª soam Bb, Eb, F, Gm. Tom do show Bb: mostra G, C, D, Em e "Capotraste na 3ª casa". Tom do show A: do tom da cifra G até A são +2: A, D, E, F#m, sem capotraste. Conferência pelo outro lado: de Bb (o que soa) para A é −1: Bb → A, Eb → D, F → E, Gm → F#m. Bate.
 - Casos que valem sempre: subir 12 semitons não muda nenhum acorde; subir N e descer N devolve os mesmos acordes (a posição na linha pode mudar quando um acorde fica mais comprido, e por isso o app sempre transpõe a partir do texto guardado, nunca de um texto já transposto); texto sem acorde sai igual.
-- Premissa: quando o texto não traz "forma dos acordes", os acordes estão escritos no tom lido (a decidir por Manoela se algum site que a banda usa foge disso).
+- Premissa: quando o texto não traz "forma dos acordes" nem capotraste, os acordes estão escritos no tom lido. Com capotraste na casa N e sem "forma dos acordes", os acordes escritos são as formas de N semitons abaixo do tom lido. Exemplo: "Tom: Bb" e capotraste na 3ª: Bb, A, Ab, G: formas de G; show em Bb mostra G, C, D, Em com "Capotraste na 3ª casa."; show em A mostra A, D, E, F#m (de G para A, +2; o mesmo que −1 a partir de Bb). A decidir por Manoela se algum site que a banda usa foge disso.
 
 ## Referências
 Pesquisa de 23/12/2026. A rede deste computador bloqueia o `cifraclub.com.br`, então nada foi lido direto do site: o que está abaixo veio do resumo de buscas na web.
@@ -128,6 +129,9 @@ Pesquisa de 23/12/2026. A rede deste computador bloqueia o `cifraclub.com.br`, e
 ### Aba Cifra sem cifra
 - Permite: "Colar cifra" (fora do Palco), além dos links que já existem.
 - Textos: "A cifra ainda não está guardada aqui. Copie no site como está; o app passa para o tom do show."
+
+### Aba Cifra com cifra sem tom informado
+- Textos (pendente de validação, Manoela): "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." na Lista; "Cifra como foi colada." no Palco; "Tom não informado" na lista "A cifra está escrita em" do formulário.
 
 ### Formulário da música
 - Mostra e permite: "A cifra está escrita em" (lista de tons) e "Capotraste da cifra", ao lado do campo da cifra.
