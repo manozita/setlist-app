@@ -3995,6 +3995,59 @@ function trocarModo(modo){
 function menuComecaRecolhido(guardado){
   return guardado==='recolhido';
 }
+// Larguras arrastáveis (plano 08 da Fase 2): a borda do menu e a divisa entre a lista e a música têm uma alça.
+// LARGURAS são os limites, em px: o menu aberto vai de 200 a 360 (padrão 232) e recolhe abaixo de 160; a lista tem no
+// mínimo 320 e a música no mínimo 420; as setas andam 16 (com Shift, 64). Cada aparelho guarda a largura do menu e a
+// da lista (número inteiro, como texto); sem elas valem as larguras de antes.
+var LARGURAS={menuMin:200,menuMax:360,menuPadrao:232,menuRecolhido:78,menuRecolhe:160,listaMin:320,musicaMin:420,passo:16,passoGrande:64};
+var CHAVE_LARGURA_MENU=CHAVE2+':largura-menu', CHAVE_LARGURA_LISTA=CHAVE2+':largura-lista';
+// função larguraGuardada: recebe o texto guardado e os limites e devolve a largura inteira dentro deles, ou null para
+// vazio, texto que não é número e infinito (aí vale o padrão).
+function larguraGuardada(texto,min,max){
+  if(texto===null||texto===undefined||String(texto).trim()==='')return null;
+  var n=Number(texto);
+  if(!isFinite(n))return null;
+  return Math.max(min,Math.min(max,Math.floor(n)));
+}
+// função limitesDaLista: recebe a largura da janela e a do menu na tela e devolve {min, max} da lista: a música fica
+// com pelo menos 420; se a janela não comporta as duas, vale o mínimo da lista.
+function limitesDaLista(janela,menu){
+  return {min:LARGURAS.listaMin,max:Math.max(LARGURAS.listaMin,janela-menu-LARGURAS.musicaMin)};
+}
+// função listaPadrao: recebe a largura da janela e a do menu e devolve a largura de antes da lista: 40% do espaço ao
+// lado do menu, entre 380 e 480 (a regra clamp(380px,40%,480px) do CSS, contada aqui para ficar presa aos limites).
+function listaPadrao(janela,menu){
+  return Math.max(380,Math.min(480,Math.floor((janela-menu)*0.4)));
+}
+// função larguraNaTela: recebe a largura escolhida (ou null), os limites de agora e o padrão e devolve a largura que
+// a tela usa. O que está guardado não muda: alargando a janela de novo, a escolhida volta.
+function larguraNaTela(escolhida,limites,padrao){
+  var v=escolhida===null||escolhida===undefined?padrao:escolhida;
+  return Math.max(limites.min,Math.min(limites.max,v));
+}
+// função soltarAlca: recebe a alça ('menu' ou 'lista'), a largura aonde ela foi arrastada e, na lista, os limites, e
+// devolve o resultado: {recolhido:true} (menu abaixo de 160), {fecharMusica:true} (a música ficaria com menos da
+// metade do mínimo dela; a largura guardada não muda) ou {largura} presa aos limites.
+function soltarAlca(qual,largura,limites){
+  if(qual==='menu'){
+    if(largura<LARGURAS.menuRecolhe)return {recolhido:true};
+    return {largura:Math.max(LARGURAS.menuMin,Math.min(LARGURAS.menuMax,Math.round(largura)))};
+  }
+  if(largura>limites.max+LARGURAS.musicaMin/2)return {fecharMusica:true};
+  return {largura:Math.max(limites.min,Math.min(limites.max,Math.round(largura)))};
+}
+// função teclaDaAlca: recebe a tecla, se o Shift está apertado, a largura atual e os limites e devolve a largura nova
+// (setas, Home e End), 'alternar' (Enter) ou null quando a tecla não é da alça.
+function teclaDaAlca(tecla,shift,atual,limites){
+  var passo=shift?LARGURAS.passoGrande:LARGURAS.passo,v=null;
+  if(tecla==='ArrowLeft')v=atual-passo;
+  else if(tecla==='ArrowRight')v=atual+passo;
+  else if(tecla==='Home')v=limites.min;
+  else if(tecla==='End')v=limites.max;
+  else if(tecla==='Enter')return 'alternar';
+  else return null;
+  return Math.max(limites.min,Math.min(limites.max,v));
+}
 // função mostrarMenu: deixa o menu lateral aberto ou recolhido e acerta o nome do botão que faz a troca.
 function mostrarMenu(recolhido){
   document.body.classList.toggle('menu-recolhido',recolhido);
@@ -8315,6 +8368,39 @@ function verificar(){
   caso('menu sem preferência guardada começa aberto',menuComecaRecolhido(null),false);
   caso('menu guardado como recolhido começa recolhido',menuComecaRecolhido('recolhido'),true);
   caso('menu guardado como aberto começa aberto',menuComecaRecolhido('aberto'),false);
+  // larguras arrastáveis (plano 08 da Fase 2): o que o aparelho guardou, os limites da lista, a largura na tela,
+  // soltar a alça e as teclas na alça
+  caso('largura guardada dentro dos limites',larguraGuardada('300',200,360),300);
+  caso('largura guardada abaixo do mínimo vale o mínimo',larguraGuardada('100',200,360),200);
+  caso('largura guardada acima do máximo vale o máximo',larguraGuardada('999',200,360),360);
+  caso('largura guardada que não é número, vazia ou infinita vale o padrão',
+    [larguraGuardada('abc',200,360),larguraGuardada('',200,360),larguraGuardada(null,200,360),
+     larguraGuardada('NaN',200,360),larguraGuardada('Infinity',200,360)],[null,null,null,null,null]);
+  caso('largura guardada com fração fica inteira',larguraGuardada('250.7',200,360),250);
+  caso('limites da lista em 1280 px com o menu de 232',limitesDaLista(1280,232),{min:320,max:628});
+  caso('limites da lista em 1100 px com o menu de 360',limitesDaLista(1100,360),{min:320,max:320});
+  caso('limites da lista nunca com o máximo menor que o mínimo',limitesDaLista(1100,400),{min:320,max:320});
+  caso('lista padrão: 40% do espaço ao lado do menu',listaPadrao(1280,232),419);
+  caso('lista padrão tem teto de 480',listaPadrao(1600,232),480);
+  caso('lista padrão tem piso de 380',listaPadrao(1100,360),380);
+  caso('largura escolhida que cabe fica',larguraNaTela(600,{min:320,max:628},419),600);
+  caso('janela menor encolhe a largura na tela',larguraNaTela(600,{min:320,max:400},419),400);
+  caso('sem largura escolhida vale o padrão',larguraNaTela(null,{min:320,max:628},419),419);
+  caso('o padrão também é preso aos limites',larguraNaTela(null,{min:320,max:320},380),320);
+  caso('soltar o menu abaixo de 160 recolhe',soltarAlca('menu',150),{recolhido:true});
+  caso('soltar o menu em 170 fica no mínimo de 200',soltarAlca('menu',170),{largura:200});
+  caso('soltar o menu além de 360 fica em 360',soltarAlca('menu',400),{largura:360});
+  caso('soltar a lista além do máximo, antes do ponto de fechar, fica no máximo',soltarAlca('lista',700,{min:320,max:628}),{largura:628});
+  caso('soltar a lista no ponto de fechar ainda não fecha',soltarAlca('lista',838,{min:320,max:628}),{largura:628});
+  caso('soltar a lista depois do ponto de fechar fecha a música',soltarAlca('lista',850,{min:320,max:628}),{fecharMusica:true});
+  caso('soltar a lista abaixo do mínimo fica no mínimo',soltarAlca('lista',300,{min:320,max:628}),{largura:320});
+  caso('seta para a direita alarga 16',teclaDaAlca('ArrowRight',false,300,{min:200,max:360}),316);
+  caso('seta com Shift alarga 64, presa ao máximo',teclaDaAlca('ArrowRight',true,300,{min:200,max:360}),360);
+  caso('seta para a esquerda presa ao mínimo',teclaDaAlca('ArrowLeft',false,205,{min:200,max:360}),200);
+  caso('Home e End vão ao mínimo e ao máximo',
+    [teclaDaAlca('Home',false,300,{min:200,max:360}),teclaDaAlca('End',false,300,{min:200,max:360})],[200,360]);
+  caso('Enter na alça alterna',teclaDaAlca('Enter',false,300,{min:200,max:360}),'alternar');
+  caso('outra tecla não é da alça',teclaDaAlca('a',false,300,{min:200,max:360}),null);
   // tom do show pela Lista: de Am para Gm são -2
   caso('semitons de Am para Gm',semitons({tomOriginal:'Am',tomShow:'Gm'}),-2);
 
