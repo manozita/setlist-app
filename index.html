@@ -396,9 +396,6 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .linha-bloco .cel{font-family:var(--t-display);font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brasa)}
 .linha-pausa .cel{font-family:var(--t-display);font-size:14px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta2)}
 .cel-acao{text-align:right!important;padding-right:8px!important;overflow:visible!important}
-/* o botão de excluir reaproveita .b-excluir, que sozinho ocupa a linha inteira */
-/* na tabela o botão de excluir cabe na altura da linha, para a linha do bloco ter a altura das outras */
-.tab .b-excluir{min-height:0;height:calc(var(--toque) - 8px);white-space:nowrap}
 /* marca de onde a linha arrastada vai cair */
 tr.alvo-cima>*{box-shadow:inset 0 2px 0 var(--brasa)}
 tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
@@ -710,6 +707,11 @@ var arvore = null;   // última árvore recebida do banco (ou a cópia guardada 
 var idShowAberto = null;   // show aberto: escolhido pelo app ao abrir e pelo músico ao trocar; não é guardado no aparelho
 var estado = montarEstado(null, null);
 function clonar(o){return JSON.parse(JSON.stringify(o));}
+// função tem: diz se um mapa usado como conjunto tem a chave, sem contar o que todo objeto herda. As chaves vêm do
+// banco, que é aberto: um id como "constructor" não pode passar por marcado só porque todo objeto tem esse nome.
+function tem(mapa,chave){
+  return !!mapa&&Object.prototype.hasOwnProperty.call(mapa,chave);
+}
 function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
 // função porOrdem: compara dois registros pela ordem; no empate decide pelo id, para a lista sair igual em todos os aparelhos.
 function porOrdem(a,b){return (a.ordem-b.ordem)||(a.id<b.id?-1:a.id>b.id?1:0);}
@@ -733,7 +735,7 @@ function itemDeMusica(arv,idItem,ordem,idMusica,pos){
   return {id:idItem,tipo:'musica',ordem:ordem,musicaId:idMusica,
     titulo:m.titulo||'',artista:m.artista||'',genero:m.genero||'',
     // no banco, cantores é um mapa; a tela usa lista, na ordem das pessoas
-    cantores:Object.keys(m.cantores||{}).filter(function(c){return pos[c]!==undefined;})
+    cantores:Object.keys(m.cantores||{}).filter(function(c){return tem(pos,c);})
       .sort(function(a,b){return pos[a]-pos[b];}),
     tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:clonar(m.treino||{}),
     linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''};
@@ -958,7 +960,7 @@ function regrasDoSetlist(show,arv){
   function mapa(v,existem){
     if(!v||typeof v!=='object'||Array.isArray(v))return null;
     var m={},n=0;
-    Object.keys(v).forEach(function(k){if(v[k]&&(!existem||existem[k])){m[k]=true;n++;}});
+    Object.keys(v).forEach(function(k){if(v[k]&&(!existem||tem(existem,k))){m[k]=true;n++;}});
     return n?m:null;
   }
   show=show||{};
@@ -971,8 +973,8 @@ function encaixaNoSetlist(musica,regras){
   musica=musica||{};regras=regras||{};
   var idGenero=idDeGenero(musica.genero);
   var cantores=Object.keys(musica.cantores||{}).filter(function(p){return musica.cantores[p];});
-  var generoVale=!regras.generos||!idGenero||!!regras.generos[idGenero];
-  var alguemParticipa=!regras.pessoas||!cantores.length||cantores.some(function(p){return !!regras.pessoas[p];});
+  var generoVale=!regras.generos||!idGenero||tem(regras.generos,idGenero);
+  var alguemParticipa=!regras.pessoas||!cantores.length||cantores.some(function(p){return tem(regras.pessoas,p);});
   return generoVale&&alguemParticipa;
 }
 // função contarQueEncaixam: recebe a árvore e as regras de um setlist e devolve quantas músicas do banco se encaixam.
@@ -999,10 +1001,10 @@ function opcoesDeRegras(arv,regras){
   Object.keys(doBanco).forEach(function(k){var id=idDeGenero(doBanco[k].genero);if(id)comMusica[id]=true;});
   var pessoas=Object.keys(arv.pessoas||{}).map(function(k){
     var q=arv.pessoas[k];return {id:k,nome:q.nome||'',cor:corSegura(q.cor),ordem:q.ordem||0};}).sort(porOrdem)
-    .map(function(q){return {id:q.id,nome:q.nome,cor:q.cor,marcado:!regras.pessoas||!!regras.pessoas[q.id]};});
-  var ids=Object.keys(nomes).filter(function(id){return comMusica[id];});
+    .map(function(q){return {id:q.id,nome:q.nome,cor:q.cor,marcado:!regras.pessoas||tem(regras.pessoas,q.id)};});
+  var ids=Object.keys(nomes).filter(function(id){return tem(comMusica,id);});
   Object.keys(regras.generos||{}).forEach(function(id){if(ids.indexOf(id)<0)ids.push(id);});
-  var generos=ids.map(function(id){return {id:id,nome:String(nomes[id]||id),marcado:!regras.generos||!!regras.generos[id]};})
+  var generos=ids.map(function(id){return {id:id,nome:String(nomes[id]||id),marcado:!regras.generos||tem(regras.generos,id)};})
     .sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
   return {pessoas:pessoas,generos:generos};
 }
@@ -1014,7 +1016,7 @@ function regrasDaJanela(opcoes,marcados){
   var r={};
   ['pessoas','generos'].forEach(function(lado){
     var lista=opcoes[lado]||[],m=(marcados&&marcados[lado])||{};
-    var marcadas=lista.filter(function(o){return !!m[o.id];});
+    var marcadas=lista.filter(function(o){return tem(m,o.id);});
     if(!lista.length||marcadas.length===lista.length){r[lado]=null;return;}
     r[lado]={};marcadas.forEach(function(o){r[lado][o.id]=true;});
   });
@@ -1051,15 +1053,15 @@ function caminhosDeEditarSetlist(antes,agora,idShow,arv,opcoes){
   var noBanco=regrasDoSetlist(sh);
   ['pessoas','generos'].forEach(function(lado){
     var lista=(opcoes&&opcoes[lado])||[],era=(antes.marcados||{})[lado]||{},ficou=(agora.marcados||{})[lado]||{};
-    var viradas=lista.filter(function(o){return !!era[o.id]!==!!ficou[o.id];});
+    var viradas=lista.filter(function(o){return tem(era,o.id)!==tem(ficou,o.id);});
     if(!viradas.length)return;
     // começa do que está na árvore agora (sem mapa, tudo marcado) e aplica só o que a janela virou
     var atual=noBanco[lado],novo={};
     Object.keys(atual||{}).forEach(function(k){novo[k]=true;});
     if(!atual)lista.forEach(function(o){novo[o.id]=true;});
-    viradas.forEach(function(o){if(ficou[o.id])novo[o.id]=true;else delete novo[o.id];});
-    if(!lista.some(function(o){return novo[o.id];})){novo={};lista.forEach(function(o){if(ficou[o.id])novo[o.id]=true;});}
-    var valor=lista.every(function(o){return novo[o.id];})?null:novo;
+    viradas.forEach(function(o){if(tem(ficou,o.id))novo[o.id]=true;else delete novo[o.id];});
+    if(!lista.some(function(o){return tem(novo,o.id);})){novo={};lista.forEach(function(o){if(tem(ficou,o.id))novo[o.id]=true;});}
+    var valor=lista.every(function(o){return tem(novo,o.id);})?null:novo;
     if(!mesmoValor(atual,valor))c[base+lado]=valor;
   });
   return c;
@@ -1661,7 +1663,7 @@ function musicasParaEscolher(arv,idShow,busca,genero){
 function caminhosDeAdicionar(arv,idShow,idsMusicas,idNovo){
   var c={},n=0,primeira=ordemNoFim(arv,idShow),vistas={};
   (idsMusicas||[]).forEach(function(idMusica){
-    if(vistas[idMusica])return;
+    if(tem(vistas,idMusica))return;
     vistas[idMusica]=true;
     var parte=caminhosDePor(arv,idShow,idMusica,idNovo());
     Object.keys(parte).forEach(function(k){
@@ -1673,12 +1675,14 @@ function caminhosDeAdicionar(arv,idShow,idsMusicas,idNovo){
 // função caminhosDeDesfazer: recebe a árvore, o id de um show, o id de um item tirado e a cópia do item feita antes de
 // tirar, e devolve o caminho que o põe de volta, com o mesmo id, a mesma ordem e os mesmos campos. Devolve vazio
 // quando não dá para voltar sem passar por cima de ninguém: o show não existe mais, o id já voltou a existir (outro
-// aparelho recolocou) ou o item é de uma música que não está mais no banco.
+// aparelho recolocou), o item é de uma música que não está mais no banco, ou a música já voltou ao setlist por outro
+// caminho ("+ Músicas", neste aparelho ou em outro): desfazer aí a deixaria duas vezes na lista.
 function caminhosDeDesfazer(arv,idShow,idItem,item){
   var c={};
   if(!arv||!item||!(arv.shows||{})[idShow])return c;
   if(((arv.itens||{})[idShow]||{})[idItem])return c;
   if(item.tipo==='musica'&&!musicaExiste(arv,item.musica))return c;
+  if(item.tipo==='musica'&&itemDaMusica(arv,idShow,item.musica))return c;
   c['itens/'+idShow+'/'+idItem]=clonar(item);
   return c;
 }
@@ -2180,7 +2184,7 @@ function renderCabecalho(){
 // pessoas no setlist, todas.
 function quemParticipa(){
   var regra=estado.show.regras&&estado.show.regras.pessoas;
-  return estado.pessoas.filter(function(p){return !regra||!!regra[p.id];});
+  return estado.pessoas.filter(function(p){return !regra||tem(regra,p.id);});
 }
 // função vazioComBotao: preenche um aviso de vazio (um elemento .vazio) com o texto e, embaixo, um botão que tira o
 // músico dali ("Abrir o Organizar", "Novo setlist").
@@ -2453,7 +2457,8 @@ function acertarPalco(){
   esconderMusica();noPalco=false;
   mostrarPalcoVazio();
 }
-// função trocarModo: mostra a tela de um modo ('palco', 'lista' ou 'organizar') e marca o botão dele no menu.
+// função trocarModo: mostra a tela de um modo ('palco', 'lista', 'organizar' ou 'musicas', que é "Todas as músicas")
+// e marca o botão dele no menu.
 // A música aberta fecha, e o modo novo abre no começo.
 function trocarModo(modo){
   if(!podeSairDoForm())return;
@@ -2565,7 +2570,7 @@ function opcoesDeFiltro(arv,regras){
   var nomes=arv.generos||{};
   var ids=regras.generos?Object.keys(regras.generos):Object.keys(nomes);
   return {generos:ids.map(function(id){return String(nomes[id]||id);}).sort(function(a,b){return a.localeCompare(b,'pt-BR');}),
-    pessoas:montarEstado(arv,null).pessoas.filter(function(q){return !regras.pessoas||!!regras.pessoas[q.id];})
+    pessoas:montarEstado(arv,null).pessoas.filter(function(q){return !regras.pessoas||tem(regras.pessoas,q.id);})
       .map(function(q){return {id:q.id,nome:q.nome,cor:q.cor};})};
 }
 // função relevanciaDe: recebe uma música e devolve a relevância dela (1, 2 ou 3) ou vazio.
@@ -3331,6 +3336,8 @@ function tirarComDesfazer(idItem,botao){
   tirarDoShow(show,idItem,TXT_NAO_GUARDOU_CURTO).then(function(ok){
     if(!ok){pintarOrganizar();return;}
     aviso(musica?'Tirada do setlist. Continua no banco.':'Excluído.',{rotulo:'Desfazer',fazer:function(){
+      // a música já voltou ao setlist por outro caminho: não há o que desfazer, e também não é erro; o aviso só fecha
+      if(musica&&itemDaMusica(arvore,show,copia.musica))return;
       var c=caminhosDeDesfazer(arvore,show,idItem,copia);
       if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU_CURTO);return;}
       gravar(c,TXT_NAO_GUARDOU_CURTO);
@@ -3354,7 +3361,7 @@ function textoDeEscolhidas(n){
 // gênero) e o que estava marcado ({idMusica: true}) e devolve os ids que continuam valendo, na ordem da janela: a
 // música que deixou de se encaixar, que já entrou no setlist ou que foi apagada sai da escolha.
 function escolhidasQueValem(oferta,escolhidas){
-  return oferta.filter(function(x){return !x.jaEsta&&!!escolhidas[x.id];}).map(function(x){return x.id;});
+  return oferta.filter(function(x){return !x.jaEsta&&tem(escolhidas,x.id);}).map(function(x){return x.id;});
 }
 // função modalEscolherMusicas: abre a janela "Escolher músicas" do setlist aberto: as músicas do banco que se encaixam
 // nele, com busca e filtro de gênero, para marcar várias e pôr todas no fim do setlist numa gravação só. As que já
@@ -3363,6 +3370,9 @@ function escolhidasQueValem(oferta,escolhidas){
 function modalEscolherMusicas(){
   var idShow=setlistDoOrganizar();
   if(!idShow)return;
+  // dois toques rápidos em "+ Músicas" não abrem duas janelas: se a janela ainda está na tela, ela só se redesenha
+  // (o redesenho solta pintarEscolher quando a janela já foi fechada)
+  if(pintarEscolher){pintarEscolher();if(pintarEscolher)return;}
   var st={busca:'',genero:'',escolhidas:{}},gravando=false;
   var m=abrirModal('Escolher músicas','<div class="jan-setlist jan-escolher">'+
     '<p class="regras-ajuda" id="x-frase"></p>'+
@@ -3389,7 +3399,7 @@ function modalEscolherMusicas(){
     var lista=musicasParaEscolher(arvore,idShow,st.busca,st.genero);
     el('x-lista').innerHTML=lista.map(function(x){
       var quem=x.cantores.map(function(c){var q=pessoa(c);return q?q.nome:'';}).filter(Boolean),primeiro=pessoa(x.cantores[0]);
-      return '<li><button class="esc-linha" type="button" data-id="'+esc(x.id)+'" aria-pressed="'+(st.escolhidas[x.id]?'true':'false')+'"'+
+      return '<li><button class="esc-linha" type="button" data-id="'+esc(x.id)+'" aria-pressed="'+(tem(st.escolhidas,x.id)?'true':'false')+'"'+
         (x.jaEsta?' aria-disabled="true"':'')+'>'+
         '<span class="esc-caixa" aria-hidden="true"><svg viewBox="0 0 18 18"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg></span>'+
         '<span class="esc-txt"><span class="esc-nome">'+esc(x.titulo||'Sem título')+'</span>'+
@@ -3410,9 +3420,9 @@ function modalEscolherMusicas(){
   el('x-lista').onclick=function(e){
     var b=e.target.closest('.esc-linha');
     if(!b||b.getAttribute('aria-disabled')==='true')return;
-    if(st.escolhidas[b.dataset.id])delete st.escolhidas[b.dataset.id];else st.escolhidas[b.dataset.id]=true;
+    if(tem(st.escolhidas,b.dataset.id))delete st.escolhidas[b.dataset.id];else st.escolhidas[b.dataset.id]=true;
     // só a linha tocada e a contagem mudam: a lista não se redesenha, para não perder a rolagem nem o foco
-    b.setAttribute('aria-pressed',st.escolhidas[b.dataset.id]?'true':'false');
+    b.setAttribute('aria-pressed',tem(st.escolhidas,b.dataset.id)?'true':'false');
     var n=Object.keys(st.escolhidas).length;
     el('x-conta').textContent=textoDeEscolhidas(n);el('x-adicionar').disabled=gravando||!n;
   };
@@ -4946,6 +4956,15 @@ function verificar(){
     var semMusica=clonar(tirado);delete semMusica.musicas.c;
     caso('desfazer que não dá: setlist apagado, música apagada, lugar já ocupado de novo',
       [caminhosDeDesfazer(semShow,'S','x2',item),caminhosDeDesfazer(semMusica,'S','x2',item),caminhosDeDesfazer(arv,'S','x2',item)],[{},{},{}]);
+    // a música já voltou por "+ Músicas": em outro aparelho (B readiciona) ou neste mesmo (tirar, "+ Músicas", "Desfazer")
+    var outroPos=aplicarEvento(clonar(tirado),'patch','/',{'itens/S/zz':{tipo:'musica',ordem:9,musica:'c'}});
+    var mesmoAparelho=aplicarEvento(clonar(tirado),'patch','/',caminhosDeAdicionar(tirado,'S',['c'],function(){return 'novo';}));
+    caso('desfazer não duplica a música que já voltou ao setlist por outro caminho',
+      [caminhosDeDesfazer(outroPos,'S','x2',item),caminhosDeDesfazer(mesmoAparelho,'S','x2',item),
+       montarEstado(mesmoAparelho,'S').itens.filter(function(it){return it.musicaId==='c';}).length],[{},{},1]);
+    caso('música com id igual a um nome que todo objeto tem não conta como escolhida nem como participante',
+      [escolhidasQueValem([{id:'constructor',jaEsta:false},{id:'toString',jaEsta:false}],{}),
+       encaixaNoSetlist({genero:'constructor',cantores:{valueOf:true}},{pessoas:{leo:true},generos:{rock:true}})],[[],false]);
   })();
   // nome do tom: sai só do que está escrito; o que não é um tom fica sem nome
   caso('nome do tom',['Am','Fm','C','C#m','Bb','Ebm','F#','Abm'].map(nomeDoTom),
@@ -5151,9 +5170,6 @@ function verificar(){
     aviso('Excluído.',{rotulo:'Desfazer',fazer:function(){feito++;}});
     aviso('Salvo.');
     caso('um aviso novo descarta o "Desfazer" do anterior',[t.textContent,t.querySelectorAll('button').length,avisoComAcao],['Salvo.',0,false]);
-    aviso('Excluído.',{rotulo:'Desfazer',fazer:function(){feito++;}});
-    fecharAvisoComAcao();
-    caso('o aviso com botão some ao trocar de modo ou de setlist',[t.hidden,feito],[true,1]);
     clearTimeout(tToast);t.hidden=g.escondido;t.innerHTML=g.html;t.className=g.classe;avisoComAcao=g.acao;
   })();
   // formulário "Editar": só conta como alterado o que o músico mudou
@@ -5387,6 +5403,15 @@ function verificar(){
       trocarModo('organizar');
       caso('fora da Lista o corpo da página perde a marca do modo',document.body.classList.contains('modo-lista'),false);
       trocarModo('lista');
+      // o aviso com "Desfazer" é do modo e do setlist em que apareceu: trocar de modo ou de setlist o tira da tela
+      var desfeitos=0;
+      aviso('Excluído.',{rotulo:'Desfazer',fazer:function(){desfeitos++;}});
+      trocarModo('organizar');
+      caso('o aviso com botão some ao trocar de modo',[el('toast').hidden,avisoComAcao,desfeitos],[true,false,0]);
+      aviso('Excluído.',{rotulo:'Desfazer',fazer:function(){desfeitos++;}});
+      trocarShow('2026-11-07');
+      caso('o aviso com botão some ao trocar de setlist',[el('toast').hidden,avisoComAcao,desfeitos],[true,false,0]);
+      idShowAberto='2026-12-27';trocarModo('lista');
       // formulário "Editar" com campo alterado: a música, o modo e o setlist não trocam, e o digitado continua lá.
       // Só roda se o músico não tiver um formulário aberto, porque abre um por cima
       if(gModo.form){
