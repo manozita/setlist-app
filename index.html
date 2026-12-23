@@ -81,6 +81,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
   letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
 .vazio{padding:36px 0;text-align:center;color:var(--tinta2);font-size:14px;line-height:1.5}
+/* linha do item aberto na tela da música: só se vê em tela larga, com a lista ao lado da música (bloco @media no fim).
+   Usa a mesma marca do modo atual no menu: fundo claro e borda forte */
+#lista li.aberta{background:var(--cartao);outline:2px solid var(--tinta);border-radius:8px;margin-inline:-8px;padding-inline:8px}
+/* orientação do lado direito sem música aberta: só existe em tela larga, no modo Lista */
+#lado-vazio{display:none}
 
 /* menu dos modos: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
    Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas. */
@@ -105,6 +110,9 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .menu-topo{display:none}
 /* com uma música aberta o menu sai da frente: no celular a tela é toda da letra e da cifra */
 .musica-aberta .rodape{display:none}
+/* e a página de baixo não rola. Fica no CSS, e não no JavaScript, porque depende da largura da janela:
+   em tela larga, no modo Lista, a lista continua rolando ao lado da música (bloco @media no fim) */
+body.musica-aberta{overflow:hidden}
 .ic-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 
 /* ---------- TELA MÚSICA (palco, sempre escura — D-04/RE-05) ---------- */
@@ -410,6 +418,24 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .org-filtros{display:flex;flex-wrap:wrap}
   .org-filtros select{width:auto}
 }
+@media(min-width:1100px){
+  /* lista e música lado a lado, só no modo Lista: menu, lista e música. 1100 px é a menor largura em que as três
+     colunas cabem sem apertar a letra. Abaixo disso, no Palco (tela inteira) e na música aberta pelo Organizar,
+     vale uma tela de cada vez, como antes. É a largura da janela que decide, sem JavaScript: a mesma música
+     continua aberta quando a janela muda de tamanho. */
+  body.modo-lista:not(.palco-aberto){display:flex;align-items:flex-start}
+  /* a página continua rolando a lista, mesmo com uma música aberta */
+  body.modo-lista.musica-aberta:not(.palco-aberto){overflow:visible;overflow-x:hidden}
+  .modo-lista:not(.palco-aberto) #tela-lista{flex:0 0 clamp(380px,40%,480px);min-width:0}
+  .modo-lista:not(.palco-aberto) #tela-lista .gutter{padding-inline:24px}
+  .modo-lista:not(.palco-aberto) #tela-lista .faixa{margin-inline:-24px;padding-inline:24px}
+  /* a coluna da direita fica parada na altura da janela enquanto a lista rola; a música rola dentro dela */
+  .modo-lista:not(.palco-aberto) #tela-musica,#lado-vazio{position:sticky;inset:auto;top:env(safe-area-inset-top,0px);
+    flex:1 1 0;min-width:0;height:calc(100vh - env(safe-area-inset-top,0px));height:calc(100dvh - env(safe-area-inset-top,0px));
+    border-left:1px solid var(--linha);background:var(--palco-fundo)}
+  .modo-lista:not(.palco-aberto) #tela-musica .m-topo{padding-top:12px}
+  .modo-lista:not(.musica-aberta) #lado-vazio{display:grid;place-items:center;padding:24px}
+}
 </style>
 
 <div id="tela-lista" class="envelope">
@@ -432,6 +458,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </header>
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
+
+<div id="lado-vazio"><p class="vazio">Escolha uma música na lista.</p></div>
 
 <nav class="rodape" id="rodape-lista" aria-label="Menu">
   <div class="menu-topo">
@@ -878,6 +906,9 @@ function dadosDoShowNovo(tipo,data,nome,local){
 }
 // função trocarShow: abre outro show na lista; funciona sem internet, com a árvore que o aparelho já tem.
 function trocarShow(id){
+  // em tela larga a lista e o botão "Setlists" ficam à mão com uma música aberta ao lado: a música é do setlist
+  // anterior e fecha junto com a troca
+  if(!el('tela-musica').hidden){esconderMusica();noPalco=false;}
   idShowAberto=id;showFixo=true;diaDaEscolha=hoje();
   el('busca').value='';
   atualizarTela();
@@ -1662,7 +1693,20 @@ function renderLista(){
       : (busca?'Nada com esse nome.':(filtroSituacao!=='todas'?'Nenhuma música com esse filtro.':'Ninguém canta nada com esse filtro.'));
     if(li.textContent)ol.appendChild(li);
   }
+  marcarAberta();
   renderCabecalho();
+}
+// função marcarAberta: destaca na lista a linha do item que está aberto na tela da música e tira o destaque das outras.
+// Em tela larga a lista fica ao lado da música, e é o destaque que diz qual das linhas está aberta.
+// A música avulsa (aberta pelo Organizar, fora do setlist) não tem linha na lista.
+function marcarAberta(){
+  var aberto=el('tela-musica').hidden||avulsaId?null:atualId;
+  Array.prototype.forEach.call(el('lista').children,function(li){
+    var marca=aberto!==null&&li.dataset.id===String(aberto),b=li.querySelector('button');
+    li.classList.toggle('aberta',marca);
+    if(!b)return;
+    if(marca)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
+  });
 }
 // função ordemEntre: recebe as ordens dos dois vizinhos novos (null quando não há vizinho) e devolve a ordem do item movido.
 function ordemEntre(antes,depois){
@@ -1698,7 +1742,7 @@ function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
   return c;
 }
 function linhaMusica(it,num){
-  var li=document.createElement('li');
+  var li=document.createElement('li');li.dataset.id=it.id;
   var row=document.createElement('div');row.className='item';
   var nd=document.createElement('div');nd.className='num';nd.textContent=num;row.appendChild(nd);
   var corpo=document.createElement('button');corpo.className='item-corpo';corpo.style.cssText='text-align:left;padding:0';
@@ -1726,7 +1770,7 @@ function linhaMusica(it,num){
   li.appendChild(row);return li;
 }
 function linhaPausa(it){
-  var li=document.createElement('li');
+  var li=document.createElement('li');li.dataset.id=it.id;
   var row=document.createElement('div');row.className='pausa';
   var b=document.createElement('button');b.className='pausa-txt';b.style.cssText='padding:0';
   b.textContent='⏸ '+(it.titulo||'Pausa');
@@ -1737,7 +1781,7 @@ function linhaPausa(it){
 }
 
 function linhaBloco(it){
-  var li=document.createElement('li');
+  var li=document.createElement('li');li.dataset.id=it.id;
   var row=document.createElement('div');row.className='bloco';
   var b=document.createElement('button');b.className='bloco-txt';
   b.textContent=it.titulo||'Bloco';
@@ -1800,6 +1844,8 @@ function marcarModo(){
   Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
     if(b.dataset.modo===modoAtual)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
+  // o CSS precisa saber o modo: em tela larga, só a Lista fica lado a lado com a música
+  document.body.classList.toggle('modo-lista',modoAtual==='lista');
 }
 // palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
 var palcoSemArvore=false;
@@ -1895,6 +1941,8 @@ el('btn-recolher').onclick=function(){
   var guardado=null;
   try{guardado=localStorage.getItem(CHAVE_MENU);}catch(e){}
   mostrarMenu(menuComecaRecolhido(guardado));
+  // o app abre na Lista: o corpo da página já começa com a marca do modo
+  marcarModo();
 })();
 
 /* ===== modo organização ===== */
@@ -2685,7 +2733,8 @@ function mostrarMusica(idItem,idAvulsa){
   document.body.classList.add('musica-aberta');
   document.body.classList.toggle('palco-aberto',noPalco);
   el('m-form').hidden=true;el('m-leitura').hidden=false;
-  document.body.style.overflow='hidden';
+  // a página de baixo para de rolar pela classe musica-aberta (CSS); em tela larga, no modo Lista, a lista continua
+  // visível e rolando ao lado, e abrir a música não mexe na rolagem dela
   telaAcesa(true);renderMusica();
 }
 // função abrirMusicaAvulsa: abre a tela de uma música do banco que não está no show aberto (vem do Organizar).
@@ -2701,6 +2750,7 @@ function esconderMusica(){
   // com o Organizar aberto por baixo, a página continua sem rolar
   document.body.style.overflow=noOrganizar?'hidden':'';
   telaAcesa(false);
+  marcarAberta();
 }
 function fecharMusica(){
   esconderMusica();
@@ -2721,6 +2771,7 @@ function mostrarAvisoPalco(){
 // manter: verdadeiro quando o redesenho vem de uma mudança de fora, para não voltar a rolagem ao topo.
 function renderMusica(manter){
   var it=itemAtual();if(!it){fecharMusica();return;}
+  marcarAberta();
   // aberta pelo Organizar, a música volta para ele
   el('m-voltar').textContent=noOrganizar?'← Organizar':'← Lista';
   // no Palco a lista é só a das músicas prontas: o contador e os botões de anterior e próxima andam nela
@@ -3339,6 +3390,9 @@ document.addEventListener('keydown',function(e){
   // Esc fecha a tela "Setlists" quando não há janela aberta por cima dela
   if(e.key==='Escape'&&!el('tela-shows').hidden&&!el('modais').children.length){fecharShows();return;}
   if(el('tela-musica').hidden||!el('m-form').hidden)return;
+  // em tela larga dá para digitar na busca da lista com uma música aberta ao lado: as setas e o Esc dentro de um
+  // campo são do campo, e não trocam nem fecham a música
+  if(e.target&&/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName||''))return;
   if(e.key==='ArrowRight')irPara(1);
   else if(e.key==='ArrowLeft')irPara(-1);
   else if(e.key==='Escape')fecharMusica();
@@ -4100,6 +4154,32 @@ function verificar(){
       caso('sem nenhuma pronta depois de Atualizar: a tela de nenhuma pronta',
         [el('tela-musica').hidden,el('tela-palco').hidden,noPalco,modoAtual,el('p-aviso').textContent],
         [true,false,false,'palco','Nenhuma música pronta neste setlist. Marque as prontas no Organizar.']);
+      // lado a lado (tela larga): a lista fica visível com uma música aberta. A música aberta continua segurando a
+      // troca sozinha de setlist em qualquer largura, porque a regra olha a música aberta, e não a largura da janela
+      function marcadas(){
+        return Array.prototype.map.call(el('lista').querySelectorAll('li.aberta'),function(li){
+          return li.dataset.id+(li.querySelector('button').getAttribute('aria-current')==='true'?'':' sem aria-current');});
+      }
+      trocarModo('lista');
+      idShowAberto='2026-11-07';showFixo=false;estado=montarEstado(arvore,idShowAberto);renderLista();
+      abrirMusica('i05');
+      retomarEscolhaDoShow();
+      caso('música aberta ao lado da lista: o setlist não troca sozinho',[idShowAberto,showFixo],['2026-11-07',false]);
+      caso('a linha da música aberta fica marcada na lista',marcadas(),['i05']);
+      caso('o modo Lista fica marcado no corpo da página',document.body.classList.contains('modo-lista'),true);
+      irPara(-1);
+      caso('ao passar para a anterior, a marca vai junto',marcadas(),[atualId]);
+      fecharMusica();
+      caso('ao fechar a música ao lado, a escolha do setlist acontece e a marca sai',[idShowAberto,showFixo,marcadas()],
+        telaLimpa?['2026-12-27',true,[]]:['2026-11-07',false,[]]);
+      idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);renderLista();
+      abrirMusica('i05');
+      trocarShow('2026-12-27');
+      caso('trocar de setlist à mão fecha a música aberta ao lado',[idShowAberto,el('tela-musica').hidden,marcadas()],
+        ['2026-12-27',true,[]]);
+      trocarModo('organizar');
+      caso('fora da Lista o corpo da página perde a marca do modo',document.body.classList.contains('modo-lista'),false);
+      trocarModo('lista');
     }finally{
       noPalco=false;modoAtual=gModo.modo;noOrganizar=gModo.org;novasOrg=gModo.novas;editandoOrg=gModo.editando;
       el('tela-musica').hidden=gModo.musica;el('tela-palco').hidden=gModo.palco;el('tela-organizar').hidden=gModo.telaOrg;

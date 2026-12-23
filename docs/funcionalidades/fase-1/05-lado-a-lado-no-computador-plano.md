@@ -5,11 +5,11 @@ Planejamento: [05-lado-a-lado-no-computador.md](05-lado-a-lado-no-computador.md)
 Só muda a aparência em tela larga, no modo Lista: a tela da música, que hoje cobre a tela inteira, passa a ocupar a coluna da direita, com a lista à esquerda e o menu lateral antes das duas. O que decide é a largura da janela, por CSS, e a mesma música continua aberta quando a janela muda de tamanho. No Palco e no celular nada muda.
 
 ## Tarefas
-- [ ] T1 Layout em três colunas a partir de 1100 px, no modo Lista: menu, lista e música. Abaixo disso, uma tela de cada vez, como hoje. `#tela-musica` deixa de ser `position: fixed` nessa largura quando o modo é Lista (frontend-developer) — Onde: `index.html`, CSS, bloco `@media` — Depende de: plano 06
-- [ ] T2 `abrirMusica` em tela larga: não esconde a lista nem trava a rolagem da página; marca a linha aberta com `aria-current`; não mexe na rolagem da lista — Onde: seções `tela música` e `lista` — Depende de: T1
-- [ ] T3 Lado direito sem música aberta: mostra "Escolha uma música na lista." (frontend-developer) — Onde: HTML e seção `tela música` — Depende de: T1
-- [ ] T4 Bloco e pausa clicados aparecem à direita, como hoje aparecem na tela da música — Onde: seção `tela música` — Depende de: T2
-- [ ] T5 "← Lista" e a tecla Esc, em tela larga, fecham a música e mostram a orientação da T3 — Onde: seção `ações` — Depende de: T3
+- [x] T1 Layout em três colunas a partir de 1100 px, no modo Lista: menu, lista e música. Abaixo disso, uma tela de cada vez, como hoje. `#tela-musica` deixa de ser `position: fixed` nessa largura quando o modo é Lista (frontend-developer) — Onde: `index.html`, CSS, bloco `@media` — Depende de: plano 06
+- [x] T2 `abrirMusica` em tela larga: não esconde a lista nem trava a rolagem da página; marca a linha aberta com `aria-current`; não mexe na rolagem da lista — Onde: seções `tela música` e `lista` — Depende de: T1
+- [x] T3 Lado direito sem música aberta: mostra "Escolha uma música na lista." (frontend-developer) — Onde: HTML e seção `tela música` — Depende de: T1
+- [x] T4 Bloco e pausa clicados aparecem à direita, como hoje aparecem na tela da música — Onde: seção `tela música` — Depende de: T2
+- [x] T5 "← Lista" e a tecla Esc, em tela larga, fecham a música e mostram a orientação da T3 — Onde: seção `ações` — Depende de: T3
 
 ## Verificações
 - Abrir numa tela larga e clicar numa música → roteiro (1280 px): a música aparece à direita e a lista continua visível, com a linha destacada.
