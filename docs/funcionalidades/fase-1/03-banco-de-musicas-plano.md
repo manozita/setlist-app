@@ -12,7 +12,7 @@ Desde a entrega 1, cada música existe uma vez em `musicas/<id>` e a lista de um
 - [ ] T5 `porMusica(idShow, idMusica)`: põe uma música do banco no fim de um show; recusa se ela já estiver nele — Onde: seção `banco de músicas` — Depende de: T1
 - [ ] T6 Campo `genero` no formulário da música; gênero novo digitado entra em `generos`. A situação é do plano 07 — Onde: seção `formulário` — Depende de: T1
 - [ ] T7 "Colar várias letras" continua casando pelo nome entre as músicas do show aberto e grava a letra em `musicas/<id>` — Onde: seção `colagem de letras em lote` — Depende de: entrega 1
-- [ ] T8 Preparar a entrada do Notion: ler a tabela "ANIVER IONAS" pelo conector, casar com o banco por `normalizar()` e montar a gravação: 25 músicas novas (nome como no Notion, gênero, quem canta e `situacao` `treino`; o resto vazio), gênero nas 20 que já existem, "Complicated" como Rock, show com o nome "27/12", data 2026-12-27 e local vazio, com 5 blocos e 45 músicas na ordem da coluna "Ordem" — Onde: comando avulso, sem arquivo novo — Depende de: T1
+- [ ] T8 Preparar a entrada do Notion: ler a tabela "ANIVER IONAS" pelo conector, casar com o banco por `normalizar()` e montar a gravação: 25 músicas novas (nome como no Notion, gênero com o nome padrão que já está em `generos` — "Sertanojo" do Notion entra como "Sertanejo" —, quem canta e `situacao` `treino`; o resto vazio), gênero nas 20 que já existem, "Complicated" como Rock, show com o nome "27/12", data 2026-12-27 e local vazio, com 5 blocos e 45 músicas na ordem da coluna "Ordem" — Onde: comando avulso, sem arquivo novo — Depende de: T1
 - [ ] T9 Mostrar a Manoela a tabela do que vai entrar e esperar o ok; só então gravar, num `PATCH` único — Onde: comando avulso — Depende de: T8
 - [ ] T10 Telas (frontend-developer): aviso de nome repetido, confirmação de apagar do banco com a lista de shows, e os textos novos do botão de excluir — Onde: HTML, CSS — Depende de: T2, T3, T4
 - [ ] T11 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T1 a T5
@@ -23,12 +23,12 @@ Desde a entrega 1, cada música existe uma vez em `musicas/<id>` e a lista de um
 - Colocar uma música do banco num show → caso de regra: depois de `porMusica`, `montarEstado` do show traz a música com os mesmos campos de `musicas/<id>`; chamar de novo não cria segundo item.
 - Tom do show em todos os shows 🎵 → roteiro: mudar o tom do show de "Infiel" de Fm para Gm no show de 27/12; em "Niver Jonas", a cifra aparece em Gm. Caso de regra que vale sempre: de Am para Fm são −4 e Am, Dm, G, C viram Fm, Bbm, Eb, Ab, nos dois shows.
 - Tirar de um show → caso de regra: depois de `tirarDoShow`, a música continua em `musicas` e nos itens dos outros shows.
-- Entrada do Notion → contagem depois da gravação: 54 músicas no banco; 50 itens no show de 27/12 (45 músicas e 5 blocos); blocos nas posições Sertanojo (1 a 21), Rock (22 a 27), Rock BR (28 a 36), Rock (37 a 41), Sertanojo (42 a 45); "Niver Jonas" com os mesmos 36 itens, na mesma ordem.
+- Entrada do Notion → contagem depois da gravação: 54 músicas no banco; 50 itens no show de 27/12 (45 músicas e 5 blocos); blocos nas posições Sertanejo (1 a 21), Rock (22 a 27), Rock BR (28 a 36), Rock (37 a 41), Sertanejo (42 a 45); "Niver Jonas" com os mesmos 36 itens, na mesma ordem.
 - Tons das 20 músicas que já existiam 🎵 → comparação antes e depois: `tomOriginal`, `tomShow`, `artista`, links, `cifra`, `letra` e `notas` das 29 músicas antigas são iguais; só `genero` muda nas 20.
 - Nome repetido → caso de regra: `musicaComMesmoNome('infiel')` e `('INFIÉL')` acham "Infiel"; `('Infiel 2')` não acha.
 - Música sem tom, cifra ou letra → roteiro: abrir uma das 25 novas; a tela mostra "Tom não definido" e os avisos de cifra e letra que já existem.
 - Apagar do banco → roteiro: apagar uma música que está nos dois shows; a confirmação cita os dois; depois ela some dos dois e do banco.
-- Dados salvos da versão anterior → roteiro: abrir com a cópia `nota6-show:v2` de antes do Notion; ao conectar, o app mostra os dados novos.
+- Dados salvos da versão anterior → roteiro: abrir com a cópia `setlist-app:v2` de antes do Notion; ao conectar, o app mostra os dados novos.
 - Não precisa de verificação: a ordem alfabética ou visual da listagem geral, que é do plano 04.
 
 ## Dados e publicação

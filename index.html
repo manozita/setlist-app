@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Nota 6 - Show</title>
+<title>Setlist App</title>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>Nota 6 - Show</title>
+<title>Setlist App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
@@ -26,7 +26,7 @@
   --toque:46px;
 }
 *{box-sizing:border-box}
-/* próprio, não herdado do ambiente: #tela-musica/#barra têm display:flex e venceriam o [hidden] do navegador */
+/* próprio, não herdado do ambiente: #tela-musica e os avisos têm display:flex e venceriam o [hidden] do navegador */
 [hidden]{display:none!important}
 body{background:var(--papel);color:var(--tinta);font-family:var(--t-texto);
   -webkit-text-size-adjust:100%;overflow-x:hidden}
@@ -193,16 +193,17 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
 .cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
 
-/* ---------- BARRA DE PUBLICAÇÃO ---------- */
-#barra{position:fixed;left:0;right:0;z-index:45;
-  bottom:calc(var(--toque) + 14px + env(safe-area-inset-bottom,0px));
-  margin-inline:max(16px,env(safe-area-inset-left,0px));
-  background:var(--tinta);color:var(--papel);border-radius:13px;padding:11px 13px;
-  display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 7px 26px rgba(0,0,0,.26)}
-#barra p{margin:0;flex:1;min-width:130px;font-size:12.5px;line-height:1.4}
-#barra button{min-height:40px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:700;
-  background:var(--papel);color:var(--tinta)}
-#barra button.vazado{background:none;color:var(--papel);border:1px solid rgba(255,255,255,.35)}
+/* ---------- AVISOS DO BANCO ---------- */
+/* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
+.faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
+  margin:-12px calc(0px - max(16px,env(safe-area-inset-right,0px))) 12px calc(0px - max(16px,env(safe-area-inset-left,0px)));
+  padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px))}
+.aviso-palco{flex:0 0 auto;background:var(--tinta);color:var(--papel);border-radius:12px;
+  margin:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
+  padding:10px 12px;display:flex;align-items:center;gap:10px}
+.aviso-palco p{margin:0;flex:1;font-size:13.5px;line-height:1.4}
+.aviso-palco button{min-height:var(--toque);padding:0 16px;border-radius:9px;
+  background:var(--papel);color:var(--tinta);font-size:13px;font-weight:700}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
@@ -214,14 +215,16 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 @media(min-width:720px){
   .envelope{max-width:680px;margin:0 auto}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
+  .aviso-palco{width:calc(100% - 32px);max-width:648px;margin-inline:auto}
 }
 </style>
 
 <div id="tela-lista" class="envelope">
   <header class="topo gutter">
+    <div class="faixa" id="faixa-conexao" role="status" hidden>Sem conexão. Mostrando a última lista vista.</div>
     <div class="topo-linha">
       <div style="min-width:0">
-        <h1 class="titulo-show" id="nome-show">Nota 6 - Show</h1>
+        <h1 class="titulo-show" id="nome-show">Setlist App</h1>
         <p class="sub-show" id="sub-show"></p>
       </div>
       <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
@@ -247,6 +250,10 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
     <span class="m-contador" id="m-contador"></span>
     <button class="m-btn" id="m-editar">Editar</button>
   </div>
+  <div class="aviso-palco" id="aviso-palco" role="status" hidden>
+    <p>A lista foi atualizada.</p>
+    <button id="btn-atualizar">Atualizar</button>
+  </div>
   <div class="m-rolagem gutter" id="m-rolagem">
     <div id="m-leitura">
       <div class="m-cabeca">
@@ -271,80 +278,168 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   </div>
 </section>
 
-<div id="barra" hidden>
-  <p id="barra-txt"></p>
-  <button id="btn-copiar" class="vazado">Copiar lista</button>
-  <button id="btn-publicar">Publicar pra todos</button>
-</div>
-
 <div id="modais"></div>
 <div id="toast" hidden></div>
-
-<script type="application/json" id="estado-inicial">{"versao":26,"exemplo":false,"show":{"nome":"Niver Jonas","data":"","local":""},"pessoas":[{"id":"leo","nome":"Leo","cor":"#3E6FA8"},{"id":"mano","nome":"Manô","cor":"#C4557F"},{"id":"dan","nome":"Daniel","cor":"#8A6141"}],"itens":[{"id":"s00","tipo":"bloco","titulo":"1º Bloco — Sertanejo","notas":""},{"id":"i01","tipo":"musica","titulo":"A Hora É Agora","artista":"Jorge & Mateus","cantores":["leo"],"tomOriginal":"Am","tomShow":"Am","linkCifra":"https://www.cifraclub.com.br/jorge-e-mateus/a-hora-e-agora/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am não confirmado, mas você toca em Am também — o cálculo dá zero, então não muda nada na prática. Ukulele-tabs sugere G/Em; conferir se quiser."},{"id":"i05","tipo":"musica","titulo":"Infiel","artista":"Marília Mendonça","cantores":["mano"],"tomOriginal":"Am","tomShow":"Fm","linkCifra":"https://www.cifraclub.com.br/marilia-mendonca/infiel/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am (confiança boa) — acordesweb (marca 'Tom: Original'), cifras.com.br e e-chords: os três abrem em Am."},{"id":"i04","tipo":"musica","titulo":"Chora Me Liga","artista":"João Bosco & Vinícius","cantores":["leo"],"tomOriginal":"C","tomShow":"","linkCifra":"https://www.cifraclub.com.br/joao-bosco-e-vinicius/chora-me-liga/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Nenhuma fonte declara o tom. C é dedução minha pelos acordes (C, G, Am, F). Confirmar antes de usar."},{"id":"dezpc","tipo":"musica","titulo":"10%","artista":"Marília Mendonça","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.google.com/search?q=cifra+10%25+Mar%C3%ADlia+Mendon%C3%A7a","linkVideo":"","cifra":"","letra":"","notas":"Tom ainda não definido. O link é busca, não endereço direto: não dá pra adivinhar o apelido do CifraClub para um título com '%'."},{"id":"i07","tipo":"musica","titulo":"Maus Bocados","artista":"Cristiano Araújo","cantores":["leo"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/cristiano-araujo/maus-bocados/","linkVideo":"","cifra":"","letra":"","notas":"Não achei o tom original em nenhuma fonte confiável."},{"id":"errog","tipo":"musica","titulo":"Erro Gostoso","artista":"Simone Mendes","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/simone-mendes/erro-gostoso/","linkVideo":"","cifra":"","letra":"","notas":"Tom ainda não definido. Uma listagem de transcrição paga indica F#, mas é fonte fraca e sem confirmação — conferir o tom no CifraClub."},{"id":"i03","tipo":"musica","titulo":"Suíte 14","artista":"Henrique & Diego","cantores":["leo"],"tomOriginal":"","tomShow":"C","linkCifra":"https://www.cifraclub.com.br/henrique-e-diego/suite-14/","linkVideo":"","cifra":"","letra":"","notas":"Tem segunda voz (anotação de 18/10)."},{"id":"s08","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s09","tipo":"bloco","titulo":"2º Bloco — Internacional","notas":""},{"id":"i15","tipo":"musica","titulo":"Back to Black","artista":"Amy Winehouse","cantores":["mano"],"tomOriginal":"Dm","tomShow":"D#m","linkCifra":"https://www.cifraclub.com.br/amy-winehouse/back-to-black/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Dm (confiança alta) — Musicnotes ('original published key: D minor'), Karaoke-Version e American Songwriter."},{"id":"i18","tipo":"musica","titulo":"Losing My Religion","artista":"R.E.M.","cantores":["leo"],"tomOriginal":"Am","tomShow":"Am","linkCifra":"https://www.cifraclub.com.br/rem/losing-my-religion/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am (confiança boa) — o próprio CifraClub lista Am (visto no resultado de busca)."},{"id":"i21","tipo":"musica","titulo":"Every Breath You Take","artista":"The Police","cantores":["mano"],"tomOriginal":"A","tomShow":"B","linkCifra":"https://www.cifraclub.com.br/the-police/every-breath-you-take/","linkVideo":"","cifra":"","letra":"","notas":"Tom original A (confiança boa) — Hooktheory e análise da gravação. O 'Ab' dos sites de cifra é capotraste na 1ª casa."},{"id":"i17","tipo":"musica","titulo":"Lucky","artista":"Jason Mraz & Colbie Caillat","cantores":["mano","dan"],"tomOriginal":"C","tomShow":"C","linkCifra":"https://www.cifraclub.com.br/jason-mraz/lucky/","linkVideo":"","cifra":"","letra":"","notas":"Tom original C (confiança boa) — Ultimate Guitar ('Key: C, no capo') e Hooktheory."},{"id":"i23","tipo":"musica","titulo":"You're Still the One","artista":"Shania Twain","cantores":["mano"],"tomOriginal":"Eb","tomShow":"","linkCifra":"https://www.cifraclub.com.br/shania-twain/youre-still-the-one/","linkVideo":"","cifra":"","letra":"","notas":"Gravação em Eb. Na guitarra costuma-se tocar em D com capotraste na 1ª casa, que soa Eb. Confirmar."},{"id":"i19","tipo":"musica","titulo":"Halo","artista":"Beyoncé","cantores":["mano"],"tomOriginal":"A","tomShow":"","linkCifra":"https://www.cifraclub.com.br/beyonce/halo/","linkVideo":"","cifra":"","letra":"","notas":"No tom original. Tom original A (Musicnotes, várias edições concordam). Você anotou 'original', então é esse."},{"id":"i22","tipo":"musica","titulo":"Always","artista":"Bon Jovi","cantores":["leo"],"tomOriginal":"E","tomShow":"","linkCifra":"https://www.cifraclub.com.br/bon-jovi/always/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Fontes divergem: lead sheet da Musicnotes diz C#m, fontes de guitarra dizem E. Pus E. Confirmar."},{"id":"bmtl","tipo":"musica","titulo":"Bring Me to Life","artista":"Evanescence","cantores":["mano"],"tomOriginal":"Em","tomShow":"","linkCifra":"https://www.cifraclub.com.br/evanescence/bring-me-to-life/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Em (Musicnotes e Hooktheory concordam). Você canta no original. ⚠️ Tem a parte masculina gritada no refrão — combinar se fica com o Leo ou com o Daniel."},{"id":"i27","tipo":"musica","titulo":"Zombie","artista":"The Cranberries","cantores":["mano"],"tomOriginal":"Em","tomShow":"","linkCifra":"https://www.cifraclub.com.br/the-cranberries/zombie/","linkVideo":"","cifra":"","letra":"","notas":"Sem tom anotado — não apareceu nas mensagens. Tom original Em (maioria das fontes). Uma edição da Musicnotes diz Am. Confirmar."},{"id":"i25","tipo":"musica","titulo":"Lose Control","artista":"Teddy Swims","cantores":["mano"],"tomOriginal":"F#m","tomShow":"G#m","linkCifra":"https://www.cifraclub.com.br/teddy-swims/lose-control/","linkVideo":"","cifra":"","letra":"","notas":"Tom original F#m (confiança boa) — Hooktheory e Musicnotes ('Original Published Key: F# Minor')."},{"id":"s20","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s21","tipo":"bloco","titulo":"3º Bloco — Rock brasileiro","notas":""},{"id":"i16","tipo":"musica","titulo":"Do Seu Lado","artista":"Jota Quest","cantores":["leo"],"tomOriginal":"D","tomShow":"","linkCifra":"https://www.cifraclub.com.br/jota-quest/do-seu-lado/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Nenhuma fonte declara o tom. D é dedução minha pelos acordes (D, Am, G, C). Confirmar antes de usar."},{"id":"i20","tipo":"musica","titulo":"Malandragem","artista":"Cássia Eller","cantores":["leo"],"tomOriginal":"Dm","tomShow":"","linkCifra":"https://www.cifraclub.com.br/cassia-eller/malandragem/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Dm (karaokê + acordes Dm/C/Gm/Bb batem). Confiança média, confirmar."},{"id":"i26","tipo":"musica","titulo":"Carla","artista":"LS Jack","cantores":["leo"],"tomOriginal":"Bm","tomShow":"Bm","linkCifra":"https://www.cifraclub.com.br/ls-jack/carla/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Bm (confiança média) — transcrição do Vagalume feita em cima da gravação de estúdio; abre em Bm."},{"id":"i24","tipo":"musica","titulo":"Anna Júlia","artista":"Los Hermanos","cantores":["leo"],"tomOriginal":"Eb","tomShow":"E","linkCifra":"https://www.cifraclub.com.br/los-hermanos/anna-julia/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Eb (confiança média) — várias fontes apontam a região de Mi bemol; a banda afina meio tom abaixo (Eb Ab Db Gb)."},{"id":"i28","tipo":"musica","titulo":"Meu Erro","artista":"Os Paralamas do Sucesso","cantores":["leo"],"tomOriginal":"A","tomShow":"","linkCifra":"https://www.cifraclub.com.br/paralamas-do-sucesso/meu-erro/","linkVideo":"","cifra":"","letra":"","notas":"Tom original A (LaCuerda e Ultimate Guitar concordam). Confirmar."},{"id":"i29","tipo":"musica","titulo":"Whisky a Go-Go","artista":"Roupa Nova","cantores":["leo"],"tomOriginal":"","tomShow":"E","linkCifra":"https://www.cifraclub.com.br/roupa-nova/whisky-a-go-go/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"s28","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s29","tipo":"bloco","titulo":"4º Bloco — Sertanejo pra fechar","notas":""},{"id":"i08","tipo":"musica","titulo":"Pássaro de Fogo","artista":"Paula Fernandes","cantores":["mano"],"tomOriginal":"","tomShow":"A","linkCifra":"https://www.cifraclub.com.br/paula-fernandes/passaro-de-fogo/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i10","tipo":"musica","titulo":"Nada Normal","artista":"Victor & Leo","cantores":["leo"],"tomOriginal":"","tomShow":"Bm","linkCifra":"https://www.cifraclub.com.br/victor-e-leo/nada-normal/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i09","tipo":"musica","titulo":"Desejo Imortal","artista":"Gusttavo Lima","cantores":["mano"],"tomOriginal":"","tomShow":"Em","linkCifra":"https://www.cifraclub.com.br/gusttavo-lima/desejo-imortal/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i11","tipo":"musica","titulo":"Garçom","artista":"Reginaldo Rossi","cantores":["leo"],"tomOriginal":"","tomShow":"Em","linkCifra":"https://www.cifraclub.com.br/reginaldo-rossi/garcom/","linkVideo":"","cifra":"","letra":"","notas":"Tom original NÃO confirmado. O cifras.com.br lista Gm/Dm, a Roberta Miranda está em Dm/Am e o Otto em Bm. Divergência demais pra calcular semitons. Confira no CifraClub."},{"id":"i06","tipo":"musica","titulo":"Sendo Assim","artista":"Genival Santos","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/genival-santos/sendo-assim/","linkVideo":"","cifra":"","letra":"","notas":"Só a 'Sendo Assim', sem o pot-pourri com 'Muito Estranho'. A versão é a do Genival Santos, o cantor original; você sobe o tom pra igualar ao da Marília Mendonça. Praticar."},{"id":"i12","tipo":"musica","titulo":"Boate Azul","artista":"Bruno & Marrone","cantores":["leo"],"tomOriginal":"","tomShow":"C#m","linkCifra":"https://www.cifraclub.com.br/bruno-e-marrone/boate-azul/","linkVideo":"","cifra":"","letra":"","notas":"Tom original NÃO confirmado. O e-chords sugere Fm, o cifras.com.br traz a versão do Edson e Hudson em F#m, e a intro mistura Fm e Cm. Como ela fecha o show, não arrisco mostrar um cálculo de semitons errado. Confira o 'Tom:' no CifraClub."}]}</script>
 
 <script>
 (function(){
 'use strict';
-var SHELL = document.body.innerHTML;
-var RESET = ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
 function el(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
 /* ===== estado ===== */
-var SEED = JSON.parse(el('estado-inicial').textContent);
+// CHAVE é a da versão 26: só o tamanho da letra (CHAVE+':tam') continua valendo. CHAVE2 guarda a cópia da árvore.
 var CHAVE = 'ordem-do-show:v1';
-var estado = carregar();
+var CHAVE2 = 'setlist-app:v2';
+var arvore = null;   // última árvore recebida do banco (ou a cópia guardada no aparelho)
+var idShow = null;   // show aberto
+var estado = montarEstado(null, null);
 function clonar(o){return JSON.parse(JSON.stringify(o));}
-function carregar(){
-  try{var c=localStorage.getItem(CHAVE);if(c){var g=JSON.parse(c);
-    if(g&&g.base===SEED.versao&&g.estado)return g.estado;}}catch(e){}
-  return clonar(SEED);
-}
-function salvar(){
-  try{localStorage.setItem(CHAVE,JSON.stringify({base:SEED.versao,estado:estado}));}catch(e){}
-  atualizarBarra();
-}
-function sujo(){return JSON.stringify(estado)!==JSON.stringify(SEED);}
 function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
-
-/* ===== capacidade de publicar (D-01) ===== */
-var capArtifact=null, podePublicar=false;
-if(window.claude&&window.claude.use){
-  try{window.claude.use('artifact').then(function(a){capArtifact=a;podePublicar=!!a;atualizarBarra();},
-    function(){});}catch(e){}
+// função porOrdem: compara dois registros pela ordem; no empate decide pelo id, para a lista sair igual em todos os aparelhos.
+function porOrdem(a,b){return (a.ordem-b.ordem)||(a.id<b.id?-1:a.id>b.id?1:0);}
+// função primeiroShow: recebe a árvore e devolve o id do show criado primeiro, ou null se não houver show.
+function primeiroShow(arv){
+  var shows=(arv&&arv.shows)||{},melhor=null;
+  Object.keys(shows).forEach(function(k){
+    if(melhor===null||(shows[k].criadoEm||0)<(shows[melhor].criadoEm||0))melhor=k;});
+  return melhor;
 }
-function gerarDocumento(st){
-  var corpo = SHELL.replace(/(<script type="application\/json" id="estado-inicial">)[\s\S]*?(<\/script>)/,
-    function(_,a,b){return a+JSON.stringify(st).replace(/</g,'\\u003c')+b;});
-  if(corpo.indexOf('<title')===-1) corpo='<title>Nota 6 - Show</title>'+corpo;
-  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET+'</style></head><body>'+corpo+'</body></html>';
-}
-function publicar(){
-  if(!capArtifact){aviso('Publicar não está disponível aqui. Use Copiar lista.');return;}
-  var b=el('btn-publicar');b.disabled=true;b.textContent='Publicando…';
-  var novo=clonar(estado);novo.versao=(SEED.versao||0)+1;novo.exemplo=false;
-  capArtifact.publish(gerarDocumento(novo)).then(function(){
-    try{localStorage.removeItem(CHAVE);}catch(e){}
-    b.textContent='Publicado';
-  },function(e){
-    b.disabled=false;b.textContent='Publicar pra todos';
-    var c=e&&e.code;
-    if(c==='conflict')aviso('Alguém publicou antes. Recarregue a página e refaça.');
-    else if(c==='not_granted'||c==='not_writer'){podePublicar=false;atualizarBarra();
-      aviso('Você não tem permissão pra publicar. Use Copiar lista.');}
-    else aviso('Não deu pra publicar agora. Suas alterações continuam salvas aqui.');
+// função montarEstado: recebe a árvore do banco e o id de um show e devolve o estado que as telas leem
+// (show, pessoas em ordem e itens em ordem, cada música com os campos do banco, o id do item e o musicaId).
+function montarEstado(arv,id){
+  arv=arv||{};
+  var sh=(arv.shows||{})[id]||{};
+  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){
+    var p=arv.pessoas[k];return {id:k,nome:p.nome||'',cor:p.cor||'',ordem:p.ordem||0};}).sort(porOrdem);
+  var pos={};pessoas.forEach(function(p,i){pos[p.id]=i;});
+  var doShow=(arv.itens||{})[id]||{},itens=[];
+  Object.keys(doShow).forEach(function(k){
+    var it=doShow[k];
+    if(it.tipo!=='musica'){
+      itens.push({id:k,tipo:it.tipo,ordem:it.ordem||0,titulo:it.titulo||'',notas:it.notas||''});return;}
+    var m=(arv.musicas||{})[it.musica];
+    if(!m)return; // item que aponta para uma música que não existe mais não tem o que mostrar
+    itens.push({id:k,tipo:'musica',ordem:it.ordem||0,musicaId:it.musica,
+      titulo:m.titulo||'',artista:m.artista||'',genero:m.genero||'',
+      // no banco, cantores é um mapa; a tela usa lista, na ordem das pessoas
+      cantores:Object.keys(m.cantores||{}).filter(function(c){return pos[c]!==undefined;})
+        .sort(function(a,b){return pos[a]-pos[b];}),
+      tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:m.situacao||'',
+      linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''});
   });
+  itens.sort(porOrdem);
+  return {show:{nome:sh.nome||'',data:sh.data||'',local:sh.local||''},pessoas:pessoas,itens:itens};
 }
-function atualizarBarra(){
-  var b=el('barra');
-  if(!sujo()){b.hidden=true;return;}
-  b.hidden=false;
-  el('barra-txt').textContent = podePublicar
-    ? 'Alterações ainda não publicadas.'
-    : 'Suas alterações estão só neste aparelho.';
-  el('btn-publicar').hidden=!podePublicar;
+// função atualizarTela: remonta o estado a partir da árvore e redesenha a lista e, se houver, a música aberta,
+// sem trocar de música, de aba nem mexer no formulário.
+function atualizarTela(){
+  if(!idShow||!arvore||!(arvore.shows||{})[idShow])idShow=primeiroShow(arvore);
+  estado=montarEstado(arvore,idShow);
+  temAtualizacao=false;
+  filtro=filtro.filter(function(f){return !!pessoa(f);});
+  renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
+  if(!el('tela-musica').hidden)renderMusica(true);
 }
+
+/* ===== banco ===== */
+var BANCO = 'https://setlist-app-db-default-rtdb.firebaseio.com/setlistApp';
+var TXT_SEM_CONEXAO = 'Sem conexão. Conecte à internet para alterar.';
+var TXT_NAO_GUARDOU = 'Não deu pra guardar agora. O que você digitou continua aqui.';
+// conectado: falso sem internet ou com erro na conexão, verdadeiro no próximo aviso recebido.
+// semConexao: só fica verdadeiro depois de uma falha, para a faixa não piscar enquanto o app abre.
+var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null;
+
+// função porNoCaminho: põe um valor num caminho da árvore e devolve a árvore; valor null apaga,
+// e um ramo que fica vazio some junto, porque o banco não guarda objeto vazio.
+function porNoCaminho(raiz,partes,valor){
+  if(!partes.length)return valor===undefined?null:valor;
+  if(!raiz||typeof raiz!=='object')raiz={};
+  var filho=porNoCaminho(raiz[partes[0]],partes.slice(1),valor);
+  if(filho===null)delete raiz[partes[0]];else raiz[partes[0]]=filho;
+  return Object.keys(raiz).length?raiz:null;
+}
+// função aplicarEvento: recebe a árvore e um aviso do banco (tipo put ou patch, caminho e dados) e devolve a árvore atualizada.
+function aplicarEvento(arv,tipo,caminho,dados){
+  var base=String(caminho||'').split('/').filter(Boolean);
+  if(tipo==='put')return porNoCaminho(arv,base,dados);
+  // no patch cada chave troca só o seu pedaço; a chave pode vir com barras ("musicas/i05/tomShow")
+  if(tipo==='patch'&&dados&&typeof dados==='object')Object.keys(dados).forEach(function(k){
+    arv=porNoCaminho(arv,base.concat(k.split('/').filter(Boolean)),dados[k]);});
+  return arv;
+}
+// função mudouNaTela: diz se a árvore recebida já é diferente do que a tela mostra.
+function mudouNaTela(){
+  return JSON.stringify(montarEstado(arvore,idShow||primeiroShow(arvore)))!==JSON.stringify(estado);
+}
+// função receberAviso: aplica um aviso do banco na árvore e atualiza a tela; no modo palco a tela fica como está
+// e só aparece o aviso com o botão de atualizar.
+function receberAviso(tipo,caminho,dados){
+  arvore=aplicarEvento(arvore,tipo,caminho,dados);
+  conectado=true;semConexao=false;ultimoAviso=Date.now();
+  guardarCopia();
+  if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();return;}
+  atualizarTela();
+}
+// função perderConexao: marca que o app está sem conexão e, se a conexão foi encerrada de vez, tenta abrir de novo.
+function perderConexao(){
+  conectado=false;semConexao=true;
+  mostrarConexao();
+  if(!arvore)renderLista();
+  // o navegador reconecta sozinho enquanto a conexão não estiver encerrada (estado 2)
+  if(fonte&&fonte.readyState===2){clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);}
+}
+// função ouvirBanco: abre a conexão que recebe a árvore inteira e depois cada mudança.
+function ouvirBanco(){
+  clearTimeout(tReabrir);
+  if(fonte)fonte.close();
+  if(!('EventSource' in window)){fonte=null;perderConexao();return;}
+  var f=new EventSource(BANCO+'.json');fonte=f;
+  ['put','patch'].forEach(function(tipo){
+    f.addEventListener(tipo,function(e){
+      var d=JSON.parse(e.data);
+      if(d)receberAviso(tipo,d.path,d.data);
+    });
+  });
+  f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();});
+  f.addEventListener('cancel',perderConexao);
+  f.addEventListener('auth_revoked',perderConexao);
+  f.onerror=perderConexao;
+}
+// função guardarCopia: guarda a árvore no aparelho, com espera de 1 segundo, para o app abrir sem internet.
+function guardarCopia(){
+  clearTimeout(tCopia);
+  tCopia=setTimeout(function(){
+    try{localStorage.setItem(CHAVE2,JSON.stringify(arvore));}catch(e){}
+  },1000);
+}
+// função lerCopia: devolve a árvore guardada no aparelho, ou null.
+function lerCopia(){
+  try{var c=localStorage.getItem(CHAVE2);return c?JSON.parse(c):null;}catch(e){return null;}
+}
+// função gravar: recebe os caminhos alterados ({"musicas/i05/tomShow":"Gm"}; null apaga) e envia ao banco.
+// Devolve uma promessa com verdadeiro se guardou. Sem conexão, não envia nada e avisa.
+function gravar(caminhos){
+  if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve(false);}
+  function falhou(){aviso(TXT_NAO_GUARDOU);return false;}
+  return fetch(BANCO+'.json',{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
+    if(!r.ok)return falhou();
+    // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
+    arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
+    guardarCopia();atualizarTela();
+    return true;
+  },falhou);
+}
+// função mostrarConexao: mostra ou esconde a faixa de sem conexão da lista.
+function mostrarConexao(){el('faixa-conexao').hidden=!(semConexao&&arvore);}
+window.addEventListener('offline',perderConexao);
+window.addEventListener('online',ouvirBanco);
+// ao voltar do segundo plano a conexão pode ter morrido sem avisar: o banco manda um sinal a cada 30 segundos,
+// então mais de 45 segundos de silêncio pedem uma conexão nova.
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&Date.now()-ultimoAviso>45000)ouvirBanco();
+});
 
 /* ===== transposição (RE-01) ===== */
 var SEMI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,'B#':0,Cb:11};
@@ -430,15 +525,15 @@ function normalizar(s){
 }
 function analisarLote(txt){
   var mapa={};
-  estado.itens.forEach(function(it,idx){
-    if(it.tipo==='musica'){var n=normalizar(it.titulo); if(n)mapa[n]=idx;}
+  estado.itens.forEach(function(it){
+    if(it.tipo==='musica'){var n=normalizar(it.titulo); if(n)mapa[n]=it;}
   });
   var atual=null, blocos=[];
   (txt||'').replace(/\r/g,'').split('\n').forEach(function(l){
     var n=normalizar(l);
     if(n && mapa[n]!==undefined){
       if(atual)blocos.push(atual);
-      atual={idx:mapa[n], titulo:estado.itens[mapa[n]].titulo, linhas:[]};
+      atual={item:mapa[n], titulo:mapa[n].titulo, linhas:[]};
     } else if(atual) atual.linhas.push(l);
   });
   if(atual)blocos.push(atual);
@@ -467,7 +562,7 @@ function modalLetras(){
       if(!blocos.length){
         pv.innerHTML='<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
           'Confira se cada letra vem depois do título sozinho numa linha.</div>';return;}
-      var jaTem=blocos.filter(function(b){return estado.itens[b.idx].letra;}).length;
+      var jaTem=blocos.filter(function(b){return b.item.letra;}).length;
       var h='<div class="aviso">Achei letra para <strong>'+blocos.length+'</strong> música'+
         (blocos.length===1?'':'s')+':<br>'+esc(blocos.map(function(b){return b.titulo;}).join(' · '))+'</div>';
       if(jaTem)h+='<div class="aviso cuidado">'+jaTem+' já tinha letra. Usar vai <strong>substituir</strong>.</div>';
@@ -476,8 +571,12 @@ function modalLetras(){
       pv.innerHTML=h;
       el('L-nao').onclick=function(){m.remove();};
       el('L-sim').onclick=function(){
-        blocos.forEach(function(b){estado.itens[b.idx].letra=b.letra;});
-        salvar();m.remove();renderLista();aviso(blocos.length+' letras coladas neste aparelho.');
+        var c={};
+        blocos.forEach(function(b){c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
+        gravar(c).then(function(ok){
+          if(!ok)return; // em falha a janela continua aberta, com o texto colado
+          m.remove();aviso(blocos.length+' letras coladas.');
+        });
       };
     };
   });
@@ -505,7 +604,7 @@ function pessoa(id){for(var i=0;i<estado.pessoas.length;i++)if(estado.pessoas[i]
 function musicas(){return estado.itens.filter(function(i){return i.tipo==='musica';});}
 
 function renderCabecalho(){
-  el('nome-show').textContent=estado.show.nome||'Nota 6 - Show';
+  el('nome-show').textContent=estado.show.nome||'Setlist App';
   var p=[];
   if(estado.show.data)p.push(estado.show.data.split('-').reverse().join('/'));
   if(estado.show.local)p.push(estado.show.local);
@@ -543,10 +642,12 @@ function renderLista(){
   });
   if(!vistos){
     var li=document.createElement('li');li.className='vazio';
+    // sem árvore ainda: ou o banco está respondendo (lista em branco) ou não há conexão nem cópia guardada
     li.textContent = estado.itens.length===0
-      ? 'Nenhuma música ainda. Toque em + Música aqui embaixo.'
+      ? (arvore?'Nenhuma música ainda. Toque em + Música aqui embaixo.'
+          :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''))
       : (busca?'Nada com esse nome.':'Ninguém canta nada com esse filtro.');
-    ol.appendChild(li);
+    if(li.textContent)ol.appendChild(li);
   }
   renderCabecalho();
 }
@@ -559,10 +660,20 @@ function botoesOrdem(idx){
   d.appendChild(b('↓','Descer',function(){mover(idx,1);},idx===estado.itens.length-1));
   return d;
 }
+// função ordemEntre: recebe as ordens dos dois vizinhos novos (null quando não há vizinho) e devolve a ordem do item movido.
+function ordemEntre(antes,depois){
+  if(antes===null&&depois===null)return 1;
+  if(antes===null)return depois-1;
+  if(depois===null)return antes+1;
+  return (antes+depois)/2;
+}
 function mover(i,d){
-  var j=i+d;if(j<0||j>=estado.itens.length)return;
-  var t=estado.itens[i];estado.itens[i]=estado.itens[j];estado.itens[j]=t;
-  salvar();renderLista();
+  var its=estado.itens,j=i+d;if(j<0||j>=its.length)return;
+  // subindo, o item entra entre o de cima do vizinho e o vizinho; descendo, entre o vizinho e o de baixo dele
+  var antes=d<0?its[j-1]:its[j], depois=d<0?its[j]:its[j+1];
+  var c={};
+  c['itens/'+idShow+'/'+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
+  gravar(c);
 }
 function linhaMusica(it,idx,num){
   var li=document.createElement('li');
@@ -587,7 +698,7 @@ function linhaMusica(it,idx,num){
     (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+
     (it.notas?'<svg class="ic-nota" viewBox="0 0 16 16" role="img" aria-label="tem anotação">'+
       '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'')+'</div>';
-  corpo.onclick=function(){abrirMusica(idx);};
+  corpo.onclick=function(){abrirMusica(it.id);};
   row.appendChild(corpo);
   if(reordenando)row.appendChild(botoesOrdem(idx));
   li.appendChild(row);return li;
@@ -597,7 +708,7 @@ function linhaPausa(it,idx){
   var row=document.createElement('div');row.className='pausa';
   var b=document.createElement('button');b.className='pausa-txt';b.style.cssText='padding:0';
   b.textContent='⏸ '+(it.titulo||'Pausa');
-  b.onclick=function(){abrirMusica(idx);};
+  b.onclick=function(){abrirMusica(it.id);};
   row.appendChild(b);
   var r=document.createElement('span');r.className='pausa-risco';row.appendChild(r);
   if(reordenando)row.appendChild(botoesOrdem(idx));
@@ -609,14 +720,17 @@ function linhaBloco(it,idx){
   var row=document.createElement('div');row.className='bloco';
   var b=document.createElement('button');b.className='bloco-txt';
   b.textContent=it.titulo||'Bloco';
-  b.onclick=function(){abrirMusica(idx);};
+  b.onclick=function(){abrirMusica(it.id);};
   row.appendChild(b);
   if(reordenando)row.appendChild(botoesOrdem(idx));
   li.appendChild(row);return li;
 }
 
 /* ===== tela música ===== */
-var atualIdx=-1, abaAtual='letra', tamanho=21, tipoForm=null;
+// atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
+// noPalco: verdadeiro só quando se entra pelo botão "▶ Palco". temAtualizacao: chegou mudança que o palco ainda não mostrou.
+var atualId=null, copiaAtual=null, noPalco=false, temAtualizacao=false;
+var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
 var wake=null;
 function telaAcesa(on){
@@ -629,8 +743,19 @@ function telaAcesa(on){
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='visible'&&!el('tela-musica').hidden)telaAcesa(true);
 });
-function abrirMusica(idx){
-  atualIdx=idx;abaAtual='letra';
+// função indiceAtual: devolve a posição do item aberto na lista, ou -1 se ele saiu da lista.
+function indiceAtual(){
+  for(var i=0;i<estado.itens.length;i++)if(estado.itens[i].id===atualId)return i;
+  return -1;
+}
+// função itemAtual: devolve o item aberto; se ele saiu da lista, devolve a última cópia.
+function itemAtual(){
+  var i=indiceAtual();
+  if(i>=0)copiaAtual=estado.itens[i];
+  return copiaAtual;
+}
+function abrirMusica(id){
+  atualId=id;copiaAtual=null;abaAtual='letra';
   el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
   el('m-form').hidden=true;el('m-leitura').hidden=false;
   document.body.style.overflow='hidden';
@@ -639,13 +764,18 @@ function abrirMusica(idx){
 function fecharMusica(){
   el('tela-musica').hidden=true;el('rodape-lista').hidden=false;
   document.body.style.overflow='';
-  telaAcesa(false);renderLista();
+  // sair da música encerra o modo palco, e a lista passa a mostrar o que chegou enquanto isso
+  noPalco=false;
+  telaAcesa(false);atualizarTela();
 }
-function renderMusica(){
-  var it=estado.itens[atualIdx];if(!it){fecharMusica();return;}
-  var ms=musicas();
+// função mostrarAvisoPalco: mostra o aviso de atualização só no modo palco e só quando há mudança que a tela não mostrou.
+function mostrarAvisoPalco(){el('aviso-palco').hidden=!(noPalco&&temAtualizacao);}
+// manter: verdadeiro quando o redesenho vem de uma mudança de fora, para não voltar a rolagem ao topo.
+function renderMusica(manter){
+  var it=itemAtual();if(!it){fecharMusica();return;}
+  var ms=musicas(),idx=indiceAtual();
   var pos=it.tipo==='musica'?ms.indexOf(it)+1:null;
-  el('m-contador').textContent=pos?pos+' / '+ms.length:(it.tipo==='bloco'?'Bloco':'Pausa');
+  el('m-contador').textContent=pos?pos+' / '+ms.length:(it.tipo==='musica'?'':(it.tipo==='bloco'?'Bloco':'Pausa'));
   el('m-titulo').textContent=it.titulo||'Sem título';
   el('m-artista').textContent=it.artista||'';
   el('m-artista').hidden=!it.artista;
@@ -671,10 +801,11 @@ function renderMusica(){
   }
   el('m-abas').hidden=it.tipo!=='musica';
   renderAbas();renderConteudo();
-  var i=ms.indexOf(it);
-  el('m-anterior').disabled=atualIdx<=0;
-  el('m-proxima').disabled=atualIdx>=estado.itens.length-1;
-  el('m-rolagem').scrollTop=0;
+  // item que saiu da lista (idx -1) continua na tela, mas sem navegar nem editar
+  el('m-anterior').disabled=idx<=0;
+  el('m-proxima').disabled=idx<0||idx>=estado.itens.length-1;
+  el('m-editar').disabled=idx<0;
+  if(!manter)el('m-rolagem').scrollTop=0;
 }
 function linkExterno(href,txt){
   var a=document.createElement('a');a.className='m-link';a.href=href;
@@ -702,7 +833,7 @@ function vazioComLink(it,texto){
   return h;
 }
 function renderConteudo(){
-  var it=estado.itens[atualIdx],c=el('m-conteudo');c.innerHTML='';
+  var it=itemAtual(),c=el('m-conteudo');c.innerHTML='';
   if(it.tipo!=='musica'){
     c.innerHTML='<p class="sem">'+(it.tipo==='bloco'?'Título de bloco.':'Pausa no show.')+
       (it.notas?'<br><br>'+esc(it.notas):'')+'</p>';return;
@@ -732,9 +863,10 @@ function renderConteudo(){
   }
 }
 function irPara(d){
-  var j=atualIdx+d;
-  if(j<0||j>=estado.itens.length)return;
-  atualIdx=j;el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
+  var i=indiceAtual(),j=i+d;
+  if(i<0||j<0||j>=estado.itens.length)return;
+  atualId=estado.itens[j].id;copiaAtual=null;
+  el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
 }
 
 /* ===== formulário ===== */
@@ -745,7 +877,7 @@ var DATALIST=(function(){
     return '<option value="'+t+'"></option>';}).join('')+'</datalist>';
 })();
 function abrirForm(){
-  var it=estado.itens[atualIdx];
+  var it=itemAtual();
   el('m-leitura').hidden=true;el('m-form').hidden=false;
   var f=el('m-form');f.className='form';
   if(it.tipo!=='musica'){
@@ -776,9 +908,9 @@ function abrirForm(){
       '<div class="campo"><label for="f-artista">Artista</label><input id="f-artista" value="'+esc(it.artista||'')+'"></div>'+
       '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div></div>'+
       '<div class="dois"><div class="campo"><label for="f-tom1">Tom original</label>'+
-      '<input id="f-tom1" list="lista-tons" autocapitalize="off" placeholder="ex.: G" value="'+esc(it.tomOriginal||'')+'"></div>'+
+      '<input id="f-tom1" list="lista-tons" autocapitalize="off" value="'+esc(it.tomOriginal||'')+'"></div>'+
       '<div class="campo"><label for="f-tom2">Tom no show</label>'+
-      '<input id="f-tom2" list="lista-tons" autocapitalize="off" placeholder="ex.: Am" value="'+esc(it.tomShow||'')+'"></div></div>'+DATALIST+
+      '<input id="f-tom2" list="lista-tons" autocapitalize="off" value="'+esc(it.tomShow||'')+'"></div></div>'+DATALIST+
       '<div class="campo"><label for="f-linkc">Link da cifra</label>'+
       '<input id="f-linkc" type="url" inputmode="url" placeholder="https://..." value="'+esc(it.linkCifra||'')+'"></div>'+
       '<div class="campo"><label for="f-linkv">Link do vídeo</label>'+
@@ -799,6 +931,7 @@ function abrirForm(){
     var mc=el('f-cantores');
     estado.pessoas.forEach(function(p){
       var b=document.createElement('button');b.className='marcador';b.type='button';
+      b.dataset.id=p.id;
       var on=(it.cantores||[]).indexOf(p.id)>=0;
       b.setAttribute('aria-pressed',on?'true':'false');
       if(on)b.style.color=p.cor;
@@ -818,31 +951,57 @@ function abrirForm(){
   ex.onclick=function(){
     if(!armado){armado=true;ex.classList.add('confirma');ex.textContent='Tocar de novo pra excluir';
       tmr=setTimeout(function(){armado=false;ex.classList.remove('confirma');
-        ex.textContent=estado.itens[atualIdx].tipo==='musica'?'Excluir música':'Excluir';},4000);
+        ex.textContent=it.tipo==='musica'?'Excluir música':'Excluir';},4000);
       return;}
     clearTimeout(tmr);
-    estado.itens.splice(atualIdx,1);salvar();fecharMusica();aviso('Excluído.');
+    // tira só o item da lista do show; a música continua guardada no banco
+    var c={};c['itens/'+idShow+'/'+it.id]=null;
+    gravar(c).then(function(ok){if(!ok)return;fecharMusica();aviso('Excluído.');});
   };
+  // guarda os valores de quando o formulário abriu, para gravar só o que a pessoa mudou
+  formAntes=lerForm(it.tipo);
   el('m-rolagem').scrollTop=0;
 }
+// função lerForm: recebe o tipo do item e devolve os valores que estão no formulário aberto.
+function lerForm(tipo){
+  var v={titulo:el('f-titulo').value.trim(),notas:el('f-notas').value};
+  if(tipo!=='musica'){v.tipo=tipoForm;return v;}
+  v.artista=el('f-artista').value.trim();
+  v.tomOriginal=el('f-tom1').value.trim();
+  v.tomShow=el('f-tom2').value.trim();
+  v.linkCifra=el('f-linkc').value.trim();
+  v.linkVideo=el('f-linkv').value.trim();
+  v.cifra=el('f-cifra').value;
+  v.letra=el('f-letra').value;
+  v.cantores={};
+  Array.prototype.forEach.call(el('f-cantores').children,function(b){
+    if(b.getAttribute('aria-pressed')==='true')v.cantores[b.dataset.id]=true;
+  });
+  return v;
+}
+// função camposAlterados: compara os valores do formulário de antes e de agora e devolve os caminhos a gravar,
+// a partir de uma base ("musicas/i05/"). Cada cantor é um campo, para dois aparelhos não se apagarem.
+function camposAlterados(base,antes,agora){
+  var c={};
+  Object.keys(agora).forEach(function(k){
+    if(k==='cantores'){
+      Object.keys(antes.cantores).concat(Object.keys(agora.cantores)).forEach(function(p){
+        if(!!antes.cantores[p]!==!!agora.cantores[p])c[base+'cantores/'+p]=agora.cantores[p]?true:null;
+      });
+    }else if(agora[k]!==antes[k])c[base+k]=agora[k];
+  });
+  return c;
+}
 function salvarForm(){
-  var it=estado.itens[atualIdx];
-  it.titulo=el('f-titulo').value.trim();
-  it.notas=el('f-notas').value;
-  if(it.tipo==='musica'){
-    it.artista=el('f-artista').value.trim();
-    it.tomOriginal=el('f-tom1').value.trim();
-    it.tomShow=el('f-tom2').value.trim();
-    it.linkCifra=el('f-linkc').value.trim();
-    it.linkVideo=el('f-linkv').value.trim();
-    it.cifra=el('f-cifra').value;
-    it.letra=el('f-letra').value;
-    it.cantores=[];
-    Array.prototype.forEach.call(el('f-cantores').children,function(b,i){
-      if(b.getAttribute('aria-pressed')==='true')it.cantores.push(estado.pessoas[i].id);
-    });
-  }else if(tipoForm){it.tipo=tipoForm;}
-  salvar();el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo neste aparelho.');
+  var it=itemAtual();
+  // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
+  if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
+  var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShow+'/'+it.id+'/';
+  var c=camposAlterados(base,formAntes,lerForm(it.tipo));
+  function fim(){el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');}
+  if(!Object.keys(c).length){fim();return;}
+  // em falha o formulário continua aberto com o que foi digitado
+  gravar(c).then(function(ok){if(ok)fim();});
 }
 
 /* ===== modais ===== */
@@ -858,7 +1017,7 @@ function abrirModal(titulo,corpoHTML,montar){
   return m;
 }
 function modalColar(){
-  var it=estado.itens[atualIdx];
+  var it=itemAtual();
   var m=abrirModal('Colar cifra',
     '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Copie o <strong>texto</strong> da cifra no site e cole aqui. '+
     'Colar o link não funciona — a página não consegue ler endereços de fora.</p>'+
@@ -894,11 +1053,14 @@ function modalColar(){
       p.innerHTML=h;
       el('c-cancelar').onclick=function(){m.remove();};
       el('c-usar').onclick=function(){
-        it._backup={cifra:it.cifra,letra:it.letra,tomOriginal:it.tomOriginal};
-        it.cifra=r.cifra;
-        if(r.reconheceu&&r.letra)it.letra=r.letra;
-        if(r.tom)it.tomOriginal=r.tom;
-        salvar();m.remove();abrirForm();aviso('Importado. Dá pra desfazer no botão Desfazer importação.');
+        var c={},base='musicas/'+it.musicaId+'/';
+        c[base+'cifra']=r.cifra;
+        if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
+        if(r.tom)c[base+'tomOriginal']=r.tom;
+        gravar(c).then(function(ok){
+          if(!ok)return; // em falha a janela continua aberta, com o texto colado
+          m.remove();abrirForm();aviso('Importado. Dá pra desfazer no botão Desfazer importação.');
+        });
       };
     };
   });
@@ -914,8 +1076,7 @@ function modalAjustes(){
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
     '<div class="form-acoes"><button class="b-cancelar" id="a-copiar">Copiar lista</button>'+
-    '<button class="b-salvar" id="a-salvar">Salvar</button></div>'+
-    (estado.exemplo?'<button class="b-excluir" id="a-limpar">Apagar os exemplos e começar do zero</button>':''),
+    '<button class="b-salvar" id="a-salvar">Salvar</button></div>',
   function(m){
     var PAL=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
     var temp=clonar(estado.pessoas);
@@ -944,23 +1105,36 @@ function modalAjustes(){
     el('a-letras').onclick=function(){m.remove();modalLetras();};
     el('a-copiar').onclick=function(){copiarLista();};
     el('a-salvar').onclick=function(){
-      estado.show.nome=el('a-nome').value.trim()||'Nota 6 - Show';
-      estado.show.data=el('a-data').value;
-      estado.show.local=el('a-local').value.trim();
-      estado.pessoas=temp.filter(function(p){return p.nome.trim();});
-      var ids=estado.pessoas.map(function(p){return p.id;});
-      estado.itens.forEach(function(it){
-        if(it.cantores)it.cantores=it.cantores.filter(function(c){return ids.indexOf(c)>=0;});});
-      filtro=filtro.filter(function(f){return ids.indexOf(f)>=0;});
-      salvar();m.remove();renderChips();renderLista();aviso('Ajustes salvos.');
-    };
-    if(el('a-limpar'))el('a-limpar').onclick=function(){
-      estado.itens=[];estado.exemplo=false;salvar();m.remove();renderLista();aviso('Exemplos apagados.');
+      var c={};
+      if(idShow){
+        var agora={nome:el('a-nome').value.trim()||'Setlist App',data:el('a-data').value,local:el('a-local').value.trim()};
+        Object.keys(agora).forEach(function(k){if(agora[k]!==estado.show[k])c['shows/'+idShow+'/'+k]=agora[k];});
+      }
+      var ficam=temp.filter(function(p){return p.nome.trim();});
+      var ids=ficam.map(function(p){return p.id;});
+      var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
+      ficam.forEach(function(p){
+        var a=pessoa(p.id);
+        if(!a){maior++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maior};return;}
+        if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
+        if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
+      });
+      // pessoa removida sai também de "quem canta" de todas as músicas do banco, não só as deste show
+      estado.pessoas.forEach(function(p){
+        if(ids.indexOf(p.id)>=0)return;
+        c['pessoas/'+p.id]=null;
+        var ms=(arvore&&arvore.musicas)||{};
+        Object.keys(ms).forEach(function(k){
+          if((ms[k].cantores||{})[p.id])c['musicas/'+k+'/cantores/'+p.id]=null;});
+      });
+      function fim(){m.remove();aviso('Ajustes salvos.');}
+      if(!Object.keys(c).length){fim();return;}
+      gravar(c).then(function(ok){if(ok)fim();});
     };
   });
 }
 function textoDaLista(){
-  var l=[(estado.show.nome||'Nota 6 - Show').toUpperCase()];
+  var l=[(estado.show.nome||'Setlist App').toUpperCase()];
   if(estado.show.data)l.push(estado.show.data.split('-').reverse().join('/'));
   l.push('');
   var n=0;
@@ -997,19 +1171,28 @@ function aviso(txt){
 
 /* ===== ações ===== */
 function adicionar(tipo){
-  var it = tipo==='pausa'
-    ? {id:novoId(),tipo:'pausa',titulo:'Pausa',notas:''}
-    : {id:novoId(),tipo:'musica',titulo:'',artista:'',cantores:[],tomOriginal:'G',tomShow:'G',
-       linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
-  estado.itens.push(it);salvar();renderLista();
-  abrirMusica(estado.itens.length-1);abrirForm();
-  setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
+  // sem show aberto não há onde pôr o item; isso só acontece antes de o banco responder
+  if(!idShow){if(!conectado)aviso(TXT_SEM_CONEXAO);return;}
+  var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
+  var ordem=ordemEntre(ult?ult.ordem:null,null);
+  if(tipo==='pausa'){
+    c['itens/'+idShow+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
+  }else{
+    // a música nova nasce sem tom: campo vazio quer dizer sem tom
+    c['musicas/'+id]={titulo:'',artista:'',genero:'',tomOriginal:'',tomShow:'',situacao:'treino',
+      linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
+    c['itens/'+idShow+'/'+id]={tipo:'musica',ordem:ordem,musica:id};
+  }
+  gravar(c).then(function(ok){
+    if(!ok)return;
+    abrirMusica(id);abrirForm();
+    setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
+  });
 }
 el('btn-musica').onclick=function(){adicionar('musica');};
 el('btn-pausa').onclick=function(){adicionar('pausa');};
 el('btn-ajustes').onclick=modalAjustes;
-el('btn-copiar').onclick=copiarLista;
-el('btn-publicar').onclick=publicar;
+el('btn-atualizar').onclick=atualizarTela;
 el('btn-reordenar').onclick=function(){
   reordenando=!reordenando;
   el('btn-reordenar').textContent=reordenando?'Pronto ✓':'Reordenar';
@@ -1017,9 +1200,10 @@ el('btn-reordenar').onclick=function(){
   renderLista();
 };
 el('btn-palco').onclick=function(){
-  var i=estado.itens.findIndex(function(x){return x.tipo==='musica';});
-  if(i<0){aviso('Adicione uma música primeiro.');return;}
-  abrirMusica(i);
+  var ms=musicas();
+  if(!ms.length){aviso('Adicione uma música primeiro.');return;}
+  noPalco=true;
+  abrirMusica(ms[0].id);
 };
 el('busca').oninput=renderLista;
 el('m-voltar').onclick=fecharMusica;
@@ -1054,7 +1238,111 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='Escape')fecharMusica();
 });
 
-renderChips();renderLista();atualizarBarra();
+/* ===== verificações ===== */
+// função verificar: roda os casos de regra e devolve a lista dos que falharam (lista vazia quer dizer que todos passaram).
+// Roda digitando setlistVerificar() no console do navegador. Não grava nada no banco.
+function verificar(){
+  var falhas=[];
+  function caso(nome,obtido,esperado){
+    if(JSON.stringify(obtido)!==JSON.stringify(esperado))
+      falhas.push(nome+': esperado '+JSON.stringify(esperado)+', veio '+JSON.stringify(obtido));
+  }
+  function exemplo(){
+    return {
+      pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},mano:{nome:'Manô',cor:'#C4557F',ordem:2}},
+      musicas:{
+        i05:{titulo:'Infiel',artista:'Marília Mendonça',genero:'',cantores:{mano:true},tomOriginal:'Am',tomShow:'Fm',
+          situacao:'treino',linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:'nota'},
+        i01:{titulo:'A Hora É Agora',artista:'Jorge & Mateus',genero:'',cantores:{mano:true,leo:true},tomOriginal:'Am',tomShow:'Am',
+          situacao:'treino',linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''}},
+      shows:{'2026-11-07':{nome:'Niver Jonas',data:'2026-11-07',local:'',criadoEm:5},
+             '2026-12-27':{nome:'27/12',data:'2026-12-27',local:'',criadoEm:9}},
+      itens:{'2026-11-07':{
+        i05:{tipo:'musica',ordem:3,musica:'i05'},
+        s00:{tipo:'bloco',ordem:1,titulo:'1º Bloco',notas:''},
+        i01:{tipo:'musica',ordem:2,musica:'i01'}}}
+    };
+  }
+  var a,e;
+
+  // aplicarEvento: o patch muda só o campo enviado
+  a=aplicarEvento(exemplo(),'patch','/musicas/i05',{tomShow:'Gm'});
+  e=exemplo();e.musicas.i05.tomShow='Gm';
+  caso('patch num caminho muda só tomShow',a,e);
+  caso('patch mantém o tom original',a.musicas.i05.tomOriginal,'Am');
+  // o banco manda assim quando a gravação usa caminhos nas chaves
+  caso('patch com caminho na chave',aplicarEvento(exemplo(),'patch','/',{'musicas/i05/tomShow':'Gm'}),e);
+  a=aplicarEvento(exemplo(),'patch','/',{'itens/2026-11-07/s00':null,'musicas/i05/cantores/mano':null});
+  e=exemplo();delete e.itens['2026-11-07'].s00;delete e.musicas.i05.cantores;
+  caso('patch com null apaga, e o ramo vazio some',a,e);
+  caso('put na raiz troca a árvore',aplicarEvento(exemplo(),'put','/',{shows:{x:{nome:'X'}}}),{shows:{x:{nome:'X'}}});
+  caso('put num caminho troca só aquele ponto',
+    aplicarEvento(exemplo(),'put','/musicas/i05/notas','outra').musicas.i05.notas,'outra');
+  caso('put de null na raiz esvazia',aplicarEvento(exemplo(),'put','/',null),null);
+
+  // montarEstado: ordem dos itens, cantores em lista na ordem das pessoas, id do item e da música
+  a=montarEstado(exemplo(),'2026-11-07');
+  caso('itens em ordem',a.itens.map(function(i){return i.id;}),['s00','i01','i05']);
+  caso('cantores em lista, na ordem das pessoas',a.itens[1].cantores,['leo','mano']);
+  caso('música com musicaId e campos do banco',
+    [a.itens[2].musicaId,a.itens[2].titulo,a.itens[2].tomOriginal,a.itens[2].tomShow,a.itens[2].notas],
+    ['i05','Infiel','Am','Fm','nota']);
+  caso('show do estado',a.show,{nome:'Niver Jonas',data:'2026-11-07',local:''});
+  caso('pessoas em ordem',a.pessoas.map(function(p){return p.id;}),['leo','mano']);
+  caso('árvore vazia dá estado vazio',montarEstado(null,null),{show:{nome:'',data:'',local:''},pessoas:[],itens:[]});
+  caso('abre o show criado primeiro',primeiroShow(exemplo()),'2026-11-07');
+
+  // transposição: de Am para Fm são -4 semitons
+  caso('semitons de Am para Fm',semitons({tomOriginal:'Am',tomShow:'Fm'}),-4);
+  caso('Am, Dm, G e C em Fm',['Am','Dm','G','C'].map(function(c){return transporAcorde(c,-4,bemol('F'));}),
+    ['Fm','Bbm','Eb','Ab']);
+  caso('subir 12 semitons não muda a cifra',transporTexto('Am   Dm   G   C\nletra da música',12,false),
+    'Am   Dm   G   C\nletra da música');
+
+  // ordem de um item movido
+  caso('ordem entre dois vizinhos',ordemEntre(2,3),2.5);
+  caso('ordem no começo da lista',ordemEntre(null,1),0);
+  caso('ordem no fim da lista',ordemEntre(36,null),37);
+
+  // formulário: grava só o que mudou, e cada cantor é um campo
+  caso('só os campos alterados',
+    camposAlterados('musicas/i05/',{titulo:'Infiel',tomShow:'Fm',notas:'n',cantores:{mano:true}},
+      {titulo:'Infiel',tomShow:'Gm',notas:'n',cantores:{leo:true}}),
+    {'musicas/i05/tomShow':'Gm','musicas/i05/cantores/mano':null,'musicas/i05/cantores/leo':true});
+
+  // os dois casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
+  var g={arvore:arvore,estado:estado,idShow:idShow,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
+    sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden};
+  try{
+    // modo palco: o aviso atualiza a árvore recebida, mas não o estado da tela
+    arvore=exemplo();idShow='2026-11-07';estado=montarEstado(arvore,idShow);noPalco=true;temAtualizacao=false;
+    receberAviso('patch','/musicas/i05',{tomShow:'Gm'});
+    caso('no palco a tela continua com o tom antigo',estado.itens[2].tomShow,'Fm');
+    caso('no palco a árvore recebe o tom novo',arvore.musicas.i05.tomShow,'Gm');
+    caso('no palco aparece o aviso de atualização',temAtualizacao,true);
+
+    // sem conexão, gravar não chama fetch
+    var chamadas=0,resposta=null;
+    window.fetch=function(){chamadas++;return Promise.reject(new Error('verificação'));};
+    conectado=false;
+    gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resposta=ok;});
+    caso('gravar sem conexão não chama fetch',chamadas,0);
+  }finally{
+    window.fetch=g.fetch;
+    arvore=g.arvore;estado=g.estado;idShow=g.idShow;noPalco=g.noPalco;temAtualizacao=g.tem;
+    conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
+    clearTimeout(tToast);el('toast').hidden=g.toast;
+    mostrarConexao();mostrarAvisoPalco();
+  }
+  return falhas;
+}
+window.setlistVerificar=verificar;
+
+// abre com a cópia guardada no aparelho e depois mostra o que chegar do banco
+arvore=lerCopia();
+atualizarTela();
+ouvirBanco();
+if(navigator.onLine===false)perderConexao();
 })();
 </script>
 

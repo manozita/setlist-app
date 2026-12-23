@@ -31,7 +31,7 @@ Para quem monta o repertório, em casa, antes do ensaio. Hoje, para mudar o cant
 - Quando alguém muda o gênero de uma música na célula, o app deve guardar e mostrar o gênero novo sem abrir outra tela.
 - Quando alguém digita um nome na linha do fim e confirma, o app deve criar a música no banco, sem tom. 🎵
 - Quando alguém filtra pelo show de 27/12, o app deve mostrar só as músicas dele, na ordem da lista, e a contagem só delas.
-- Quando alguém filtra por "Manô" e "Sertanojo", o app deve mostrar só essas músicas e o total delas.
+- Quando alguém filtra por "Manô" e "Sertanejo", o app deve mostrar só essas músicas e o total delas.
 - Quando alguém marca o show de 27/12 na coluna "shows" de uma música, o app deve mostrá-la no fim da lista desse show.
 - Quando alguém muda a ordem de uma música de 10 para 3, com um show no filtro, o app deve mostrá-la na posição 3 na tabela e na lista do show, com as músicas que estavam de 3 a 9 uma posição abaixo.
 - Quando alguém muda o tom do show na célula, o app deve mostrar a cifra da música no tom novo. 🎵

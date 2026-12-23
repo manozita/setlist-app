@@ -6,7 +6,7 @@ Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `trein
 
 ## Tarefas
 - [ ] T1 Integrantes: gravar PH (verde, `#4F9153`) e Jonas (roxo, `#7B5EA7`) em `pessoas`, com `ordem`. As duas cores já estão na paleta de pessoas do app. Aprovado por Manoela em 22/12/2026 — Onde: comando avulso, sem arquivo novo — Depende de: entrega 1
-- [ ] T2 `quemSou`: lê e grava `nota6-show:v2:quem`; se o id não existir mais em `pessoas`, volta a ficar vazio — Onde: `index.html`, seção nova `/* ===== situação ===== */` — Depende de: entrega 1
+- [ ] T2 `quemSou`: lê e grava `setlist-app:v2:quem`; se o id não existir mais em `pessoas`, volta a ficar vazio — Onde: `index.html`, seção nova `/* ===== situação ===== */` — Depende de: entrega 1
 - [ ] T3 `resumoTreino(musica, pessoas)`: devolve quantos marcaram, o total de integrantes e os nomes de quem falta, contando só pessoas que existem — Onde: seção `situação` — Depende de: T2
 - [ ] T4 `marcarTreino(idMusica, marcado)`: grava ou apaga só `musicas/<id>/treino/<quemSou>`; sem `quemSou`, abre "Quem é você?" antes — Onde: seção `situação` — Depende de: T2
 - [ ] T5 `mudarSituacao(idMusica, nova)`: para `ensaio` com alguém faltando, pede confirmação com os nomes; nos outros casos grava direto. Nunca apaga o mapa `treino` — Onde: seção `situação` — Depende de: T3
@@ -17,7 +17,7 @@ Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `trein
 - [ ] T10 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T3, T5, T6
 
 ## Verificações
-- Primeira abertura pergunta quem é → roteiro: aparelho sem `nota6-show:v2:quem`; abrir, escolher "Manô", recarregar; não pergunta de novo.
+- Primeira abertura pergunta quem é → roteiro: aparelho sem `setlist-app:v2:quem`; abrir, escolher "Manô", recarregar; não pergunta de novo.
 - Manô marca o treino em "Infiel" → caso de regra: `resumoTreino` com só Manô marcada e 5 integrantes devolve 1, 5 e os outros quatro nomes. Roteiro com dois aparelhos: Manô marca; o outro aparelho mostra "1 de 5".
 - Marcar o treino de outro → caso de regra: `marcarTreino` com `quemSou` Leo só gera o caminho `musicas/<id>/treino/<idLeo>`. Roteiro: a tela só oferece marcar o próprio nome.
 - Todos marcaram e vai para Ensaio → caso de regra: `mudarSituacao(id, 'ensaio')` com 5 de 5 não pede confirmação.

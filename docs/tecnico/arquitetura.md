@@ -1,11 +1,12 @@
-# Arquitetura do Nota 6 - Show
+# Arquitetura do Setlist App
 Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
 
 ## O que é
 - Um arquivo só, `index.html`, com HTML, CSS e JavaScript, sem biblioteca e sem etapa de montagem.
 - Está publicado no Vercel (serviço de hospedagem de sites) e a banda abre pelo link, sem login. Informação de Manoela em 22/12/2026.
 - O `CLAUDE.md` ainda diz que o app é publicado como artefato do Claude: pendente de validação (Manoela aprova a correção).
-- Como o arquivo sobe para o Vercel: pendente de validação (Manoela). Não há ferramenta do Vercel neste computador nem configuração na pasta.
+- Como o arquivo sobe para o Vercel: desde 23/12/2026 o projeto `setlist-app` do Vercel (antes `niver-jonas`; o app responde em `app-setlist.vercel.app` e no endereço antigo, `niver-jonas.vercel.app`) está ligado ao repositório `manozita/setlist-app` e publica sozinho a cada mudança na `main` que mexa no `index.html` (opção "Ignored Build Step" com `git diff --quiet HEAD^ HEAD -- index.html`). Antes disso, as publicações eram feitas pelo comando `vercel deploy`. Não há ferramenta do Vercel neste computador nem configuração na pasta: a ligação fica no painel do Vercel.
+- Publicação automática ainda não testada de ponta a ponta: pendente de validação no primeiro merge que mexer no `index.html` (Manoela faz o merge).
 
 ## Mapa do repositório
 - `index.html` — o app inteiro.
@@ -21,9 +22,10 @@ Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `
 Os comentários de seção do arquivo servem de índice.
 - CSS: variáveis no `:root`, depois blocos "TELA LISTA", "TELA MÚSICA", "FORMULÁRIO", "MODAIS" e "BARRA DE PUBLICAÇÃO".
 - HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#barra`, `#modais`, `#toast`.
-- `<script id="estado-inicial">` — os dados do show, em JSON.
-- `estado` — carrega, salva e compara o estado (`carregar`, `salvar`, `sujo`, `novoId`).
-- `capacidade de publicar` — `gerarDocumento`, `publicar`, `atualizarBarra`. Só funciona dentro do Claude.
+- `<script id="estado-inicial">` — os dados do show, em JSON. Saiu na entrega 1; só existe no `index-v26.html`.
+- `estado` — monta o estado das telas a partir da árvore do banco (`montarEstado`, `primeiroShow`, `atualizarTela`, `novoId`).
+- `banco` — recebe e grava (`aplicarEvento`, `receberAviso`, `ouvirBanco`, `gravar`, `guardarCopia`).
+- `capacidade de publicar` — saiu na entrega 1.
 - `transposição` — `semitons`, `transporAcorde`, `transporLinha`, `transporTexto`, `linhaDeCifra`, `pintarCifra`.
 - `leitor de colagem` — `analisar` separa cifra e letra de um texto colado.
 - `colagem de letras em lote` — `normalizar`, `analisarLote`, `modalLetras`.
@@ -42,10 +44,10 @@ Os comentários de seção do arquivo servem de índice.
 - A versão 26 tem 29 músicas, 4 blocos e 3 pausas. `show.data` está vazia. `cifra` e `letra` estão vazias em todas as músicas.
 
 ### Como fica na Fase 1
-Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dados do Google), numa árvore com a raiz `nota6`:
+Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dados do Google), numa árvore com a raiz `setlistApp`. O endereço do banco é `https://setlist-app-db-default-rtdb.firebaseio.com` (desde 23/12/2026; o banco anterior, `nota-6-show-db`, ficou vazio):
 
 ```
-nota6/
+setlistApp/
   pessoas/<id>          { nome, cor, ordem }
   generos/<id>          "<nome do gênero>"
   musicas/<id>          { titulo, artista, genero, cantores: { <idPessoa>: true },
@@ -56,7 +58,8 @@ nota6/
                         { tipo, ordem, titulo, notas }     (bloco ou pausa)
 ```
 
-- `genero` guarda o nome do gênero em texto; vazio é `""`.
+- `genero` guarda o nome do gênero em texto; vazio é `""`. `generos` começa com 16 nomes padrão: Sertanejo, Gospel, Samba, Pagode, MPB, Rap/Hip-hop, Funk, Forró, Pop, Rock, Rock BR, Música latina, Country, Eletrônica, K-pop e Trap. Os ids são o nome sem acento, em minúsculas e com hífen (`rock-br`, `musica-latina`).
+- O id de um show é a data dele, `aaaa-mm-dd` (o show de 07/11 é `2026-11-07`). A regra para dois shows na mesma data e para show sem data está no plano 02.
 - `situacao` é `treino`, `ensaio` ou `pronta`; os nomes que o músico vê ("Treino individual", "Ensaio", "Pronta") ficam no código. `treino` guarda quem já marcou o treino individual.
 - `pessoas` são os integrantes da banda; "quem canta" é escolhido entre eles.
 - `relevancia` é 1, 2 ou 3; sem valor, o campo não existe.
@@ -73,11 +76,11 @@ nota6/
 - "Publicar pra todos" não funciona no Vercel. Uma alteração só chega à banda quando o arquivo é publicado de novo.
 
 ### Como fica na Fase 1
-- Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `nota6.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
+- Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `setlistApp.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
 - Gravar: `fetch` com `PATCH`, enviando só os campos alterados. Quando a gravação toca mais de um lugar, um `PATCH` na raiz com os caminhos nas chaves (`"musicas/<id>/tomShow"`), porque um objeto dentro de outro no `PATCH` apaga os campos vizinhos.
 - Conflito: vale a última gravação de cada campo.
-- Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `nota6-show:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
-- Preferências de cada aparelho ficam no `localStorage`: `nota6-show:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `nota6-show:v2:menu` (menu aberto ou recolhido).
+- Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `setlist-app:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
+- Preferências de cada aparelho ficam no `localStorage`: `setlist-app:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `setlist-app:v2:menu` (menu aberto ou recolhido).
 - A chave antiga `ordem-do-show:v1` não é lida nem apagada. A chave `ordem-do-show:v1:tam` (tamanho da letra) continua valendo.
 - O banco é aberto, sem login: quem souber o endereço pode ler e alterar. Risco aceito por Manoela em 22/12/2026.
 
@@ -93,15 +96,15 @@ nota6/
 
 ## Verificações
 Aprovado por Manoela em 22/12/2026:
-- Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `nota6Verificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
+- Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `setlistVerificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
 - Roteiro no navegador — passos numerados no plano, feitos em largura de celular (390 px) e de computador (1280 px) — prova telas e fluxos.
 - Roteiro com dois aparelhos — para tudo o que depende do banco — prova que a mudança de um aparece no outro.
 - Alternativa descartada por enquanto: ferramenta de teste automático, que exigiria arquivos e instalação novos.
 
 ## Git e GitHub
 - GitHub, com uma branch por entrega e pull request; nada direto na principal. Decisão de Manoela em 22/12/2026, no lugar do GitLab.
-- A pasta ainda não é um repositório; criar é de Manoela.
-- Enquanto não houver Git, a versão anterior do app é o `index-v26.html`.
+- Desde 23/12/2026 a pasta é um repositório ligado a `github.com/manozita/setlist-app` (público), com a branch principal `main`.
+- O primeiro commit da `main` é o app na versão 26; o `index-v26.html` continua na pasta como cópia de referência dessa versão.
 
 ## Decisões
 - **Banco de dados: Firebase Realtime Database, sem biblioteca** (22/12/2026): os dados ficam no Firebase, lidos por `EventSource` e gravados por `fetch`. Por quê: funciona sem login, sem biblioteca, é grátis sem cartão e não pausa por falta de uso. Alternativas: banco do artefato do Claude (o app não é artefato e exigiria login); Supabase (o plano grátis pausa depois de 1 semana sem uso); continuar com os dados no arquivo (não entrega "todos veem na hora"). Fontes: firebase.google.com/docs/database/rest/retrieve-data, firebase.google.com/docs/database/rest/save-data, firebase.google.com/pricing, supabase.com/pricing, lidas em 22/12/2026. Não confirmado na documentação: leitura e gravação direto do navegador; a entrega 1 começa por esse teste.

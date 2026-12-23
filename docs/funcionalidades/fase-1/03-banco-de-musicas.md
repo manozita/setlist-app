@@ -17,7 +17,7 @@ Para quem monta o repertório. Hoje uma música só existe dentro da lista de um
 - Música nova entra sem tom original e sem tom do show; a banda preenche.
 - Tirar uma música de um show não a apaga do banco.
 - Apagar uma música do banco pede confirmação, diz em quais shows ela está e a tira deles.
-- Gênero é uma lista de opções que cresce conforme se digita, como no Notion. Começa com Sertanojo, Rock e Rock BR.
+- Gênero é uma lista de opções que cresce conforme se digita, como no Notion. Começa com 16 nomes padrão (decisão de Manoela em 23/12/2026): Sertanejo, Gospel, Samba, Pagode, MPB, Rap/Hip-hop, Funk, Forró, Pop, Rock, Rock BR, Música latina, Country, Eletrônica, K-pop e Trap. O que está como "Sertanojo" na tabela do Notion entra como "Sertanejo".
 - Situação tem três opções: Treino individual, Ensaio e Pronta. As regras estão no documento "Situação de aprendizado".
 - Blocos e pausas são de cada show, não do banco.
 
@@ -28,7 +28,7 @@ Fonte: tabela "ANIVER IONAS" do Notion de Manoela, lida em 22/12/2026, com 45 m�
 - As 25 novas entram com artista e tons vazios. Todas as músicas, novas e antigas, entram em Treino individual.
 - "Complicated" entra como Rock (correção de Manoela; no Notion está como Rock BR).
 - As músicas do show de 07/11 que não estão no Notion continuam no banco, sem gênero.
-- O show de 27/12 recebe as 45, na ordem da coluna "Ordem", em 5 blocos com o nome do gênero e sem pausas: Sertanojo (1 a 21), Rock (22 a 27), Rock BR (28 a 36), Rock (37 a 41) e Sertanojo (42 a 45).
+- O show de 27/12 recebe as 45, na ordem da coluna "Ordem", em 5 blocos com o nome do gênero e sem pausas: Sertanejo (1 a 21), Rock (22 a 27), Rock BR (28 a 36), Rock (37 a 41) e Sertanejo (42 a 45).
 
 ## Quando está pronta
 - Quando alguém cria uma música no banco, o app deve mostrá-la na listagem geral e em nenhum show.

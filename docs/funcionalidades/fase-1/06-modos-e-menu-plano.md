@@ -14,7 +14,7 @@ Esta entrega vem por último: ela tira "+ Música", "+ Pausa" e "Reordenar" da L
 - [ ] T4 Palco sobre `itensDoPalco`: entrar pelo modo Palco abre a primeira música pronta; `irPara`, o contador e o arrastar para o lado andam só nessa lista. O botão de editar não aparece no Palco. A regra de nada mudar sozinho, do plano 01, continua — Onde: seção `tela música` — Depende de: T2
 - [ ] T5 Lista sem criar nem reordenar: tirar `btn-musica`, `btn-pausa`, `btn-reordenar`, `reordenando`, `botoesOrdem` e `mover`. Alterar a música pela tela dela continua — Onde: HTML do rodapé, seções `lista` e `ações` — Depende de: plano 04
 - [ ] T6 Menu (frontend-developer): `#rodape-lista` passa a ter Palco (com a classe `forte`, que já existe), Lista, Organizar e Ajustes, com o modo atual marcado por `aria-current`. A partir de 720 px fica fixo na lateral esquerda; abaixo, embaixo — Onde: HTML, CSS "TELA LISTA" — Depende de: T1
-- [ ] T7 Recolher o menu no computador (frontend-developer): botão que alterna entre nome e ícone; a escolha fica em `nota6-show:v2:menu` — Onde: CSS e seção `modos` — Depende de: T6
+- [ ] T7 Recolher o menu no computador (frontend-developer): botão que alterna entre nome e ícone; a escolha fica em `setlist-app:v2:menu` — Onde: CSS e seção `modos` — Depende de: T6
 - [ ] T8 Largura das telas no computador (frontend-developer): `.envelope` deixa de centralizar em 680 px e ocupa o espaço ao lado do menu; o Palco continua em tela inteira. A música aberta ao lado da lista é do plano 05 — Onde: CSS, bloco `@media(min-width:720px)` — Depende de: T6
 - [ ] T9 Avisos do Palco (frontend-developer): ao entrar, "<x> de <y> prontas. As outras não aparecem."; sem nenhuma pronta, a mensagem do planejamento no lugar da música, sem abrir a tela vazia — Onde: seções `modos` e `tela música` — Depende de: T3, T4
 - [ ] T10 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T2, T3
@@ -32,11 +32,11 @@ Esta entrega vem por último: ela tira "+ Música", "+ Pausa" e "Reordenar" da L
 - Música aberta ao trocar de modo → roteiro: abrir uma música na Lista, tocar em Organizar; a música fecha.
 - Janela estreitada → roteiro: de 1280 px para 390 px; o menu vai para baixo, no mesmo modo.
 - Sem internet → roteiro: em modo avião, os três modos abrem.
-- Dados salvos da versão anterior → roteiro: aparelho sem `nota6-show:v2:menu` abre com o menu aberto.
+- Dados salvos da versão anterior → roteiro: aparelho sem `setlist-app:v2:menu` abre com o menu aberto.
 - Não precisa de verificação: a posição do menu por largura, além dos dois roteiros (é CSS de `@media`).
 
 ## Dados e publicação
-- Formato dos dados: não muda. Só entra a preferência `nota6-show:v2:menu` em cada aparelho.
+- Formato dos dados: não muda. Só entra a preferência `setlist-app:v2:menu` em cada aparelho.
 - Depende de internet: não, para trocar de modo.
 - Publicação: o arquivo novo sobe uma vez.
 
