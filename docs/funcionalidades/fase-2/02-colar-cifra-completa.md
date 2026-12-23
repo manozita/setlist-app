@@ -43,7 +43,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 - A janela de colar tem o botão "Colar", que traz o texto copiado sem precisar tocar e segurar; quando o navegador não deixa, a pessoa cola no campo como hoje.
 - O app analisa assim que o texto entra, sem botão de analisar, e mostra o que leu: tom que soa, tom da cifra, capotraste, quantas linhas de acordes, se há tablatura, e a prévia.
 - A aba Cifra de uma música sem cifra tem o botão "Colar cifra" (menos no Palco), no lugar da instrução "Editar → Colar cifra".
-- A aba Cifra de uma música que ainda não tem cifra guardada diz para que tom transpor no site: "No site, transponha para <tom do show>." (sem tom do show, o tom original), na Lista e no Palco, como antes da entrega 2. Música com cifra guardada não mostra a frase. Decisão de Manoela, 23/12/2026.
+- No Palco, a aba Cifra de uma música que ainda não tem cifra guardada diz para que tom transpor no site: "No site, transponha para <tom do show>." (sem tom do show, o tom original), como antes da entrega 2. Na Lista, onde se cola a cifra, fica só "Copie no site como está; o app passa para o tom do show.", porque as duas frases juntas se contradiziam. Música com cifra guardada não mostra a frase. Decisões de Manoela, 23/12/2026.
 - **Fila "Falta cifra".** No Organizar (músicas do setlist, na ordem) e em "Todas as músicas" (o banco, em ordem alfabética), o botão "Cifras" mostra quantas faltam e abre a janela de colar na primeira sem cifra, com o nome, o artista, "<n> de <total>" e "Abrir a cifra no site". Depois de "Usar", a janela passa para a próxima; "Pular" passa sem guardar.
 - **Abrir a cifra no site.** Usa o link guardado na música; sem link, a busca que o app já faz. No computador abre numa janela ao lado do app; no celular, numa aba nova.
 - **Colar várias.** A janela "Colar várias letras" passa a aceitar cifras: o nome da música sozinho numa linha e, embaixo, a cifra ou a letra. Bloco com acordes é tratado como cifra; bloco só com letra, como hoje. Vale para o setlist aberto quando aberta pela Lista ou pelo Organizar, e para o banco em "Todas as músicas". O botão dos Ajustes passa a ser "Colar várias de uma vez", e a instrução da janela fala de cifra e letra (decisão de Manoela, 23/12/2026).
@@ -138,7 +138,7 @@ Pesquisa de 23/12/2026. A rede deste computador bloqueia o `cifraclub.com.br`, e
 
 ### Aba Cifra sem cifra
 - Permite: "Colar cifra" (fora do Palco), além dos links que já existem.
-- Textos: na Lista, "A cifra ainda não está guardada aqui. No site, transponha para <tom do show>. Copie no site como está; o app passa para o tom do show."; no Palco, "A cifra ainda não está guardada aqui. No site, transponha para <tom do show>." Sem tom nenhum, sem a frase do meio.
+- Textos: na Lista, "A cifra ainda não está guardada aqui. Copie no site como está; o app passa para o tom do show."; no Palco, "A cifra ainda não está guardada aqui. No site, transponha para <tom do show>." Sem tom nenhum, o Palco fica só com a primeira frase.
 
 ### Aba Cifra com cifra sem tom informado
 - Textos (pendente de validação, Manoela): "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." na Lista; "Cifra como foi colada." no Palco; "Tom não informado" na lista "A cifra está escrita em" do formulário.
@@ -148,7 +148,7 @@ Pesquisa de 23/12/2026. A rede deste computador bloqueia o `cifraclub.com.br`, e
 
 ## Dúvidas em aberto
 - Todos os textos novos: pendente de validação (Manoela).
-- Na Lista, a música sem cifra mostra juntas "No site, transponha para <tom>." e "Copie no site como está; o app passa para o tom do show.": a primeira é para quem lê no site, a segunda para quem cola no app. Se as duas juntas confundem: pendente de validação (Manoela).
+- Resolvido (Manoela, 23/12/2026): na Lista as frases "No site, transponha para <tom>." e "Copie no site como está; o app passa para o tom do show." se contradiziam; a Lista ficou só com a segunda, e o Palco só com a primeira.
 - Os textos ao redor de "Colar várias" que ainda falam só de letra (o título "Letras" e a ajuda "Cole as letras de várias músicas juntas…" nos Ajustes, e o aviso "Não reconheci nenhum nome de música. Confira se cada letra vem depois do título sozinho numa linha." da janela) ficaram como estavam: pendente de validação (Manoela).
 - Guardar cifra inteira num banco aberto: risco e decisão de Manoela (ver "Referências").
 - Não mexer no tom original quando ele já tem valor: opção recomendada; hoje a colagem troca. Manoela valida.

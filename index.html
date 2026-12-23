@@ -390,15 +390,21 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .org-filtros{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
 /* no celular os filtros ficam atrás do botão "Filtrar" */
 .filtros-abertos .org-filtros{display:grid}
+/* a seta da lista é desenhada aqui, e não a do navegador: a do navegador encostava no texto e cada navegador respeita o
+   espaço interno de um jeito. A seta (um triângulo de 10 x 5 px feito com dois degradês, na cor --tinta2) fica a 16 px
+   da borda direita; o espaço interno da direita (36 px) deixa 12 px entre ela e o texto, igual ao da esquerda */
 .org-filtros select{min-height:var(--toque);min-width:0;width:100%;border-radius:10px;border:1px solid var(--linha);
-  background:var(--cartao);padding:0 12px;font-size:13px;font-weight:600}
+  background:var(--cartao);padding:0 36px 0 12px;font-size:13px;font-weight:600;
+  -webkit-appearance:none;appearance:none;text-overflow:ellipsis;
+  background-image:linear-gradient(45deg,transparent 50%,var(--tinta2) 50%),linear-gradient(135deg,var(--tinta2) 50%,transparent 50%);
+  background-position:calc(100% - 21px) 50%,calc(100% - 16px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .org-contagem{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--cartao);
   border:1px solid var(--linha);border-radius:10px;padding:12px 16px;font-size:13.5px;margin-bottom:12px}
 .org-contagem span{display:inline-flex;align-items:center;gap:4px}
 .org-contagem strong{font-variant-numeric:tabular-nums}
-/* a tabela tem a largura da soma das colunas (COLUNAS_SETLIST e COLUNAS_BANCO), e a caixa acompanha: assim as colunas têm a mesma
-   largura com o menu aberto e recolhido */
-.org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px;width:fit-content;max-width:100%}
+/* a caixa ocupa a largura da área, alinhada com a faixa de contagem. A tabela enche a caixa e nunca fica mais estreita
+   que a soma das colunas (htmlDaTabela): as colunas estreitas têm largura fixa e a sobra vai toda para "Música" */
+.org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px}
 /* quando a tabela não cabe ao lado do menu (ajustarCaixaOrg), ela rola para o lado dentro da própria caixa, para a
    página não rolar para o lado. Só nesse caso o cabeçalho da tabela deixa de ficar preso no alto */
 .org-caixa.rola{overflow-x:auto}
@@ -3468,9 +3474,10 @@ var pintadoFiltrosOrg='', pintadoPessoasOrg=null;
 var comTabela=window.matchMedia('(min-width:1000px)');
 // as colunas da tabela de cada área: campo, nome que o músico vê e largura em px. COLUNAS_SETLIST é a do Organizar (o
 // setlist aberto: tem "Ordem" e, no fim, "Tirar"); COLUNAS_BANCO é a de "Todas as músicas" (tem "Setlists" no fim).
-// As larguras são fixas e somam 990 px nas duas, para cada coluna ter a mesma largura com o menu aberto e recolhido;
-// "Música" fica com o que sobra. A tabela cabe inteira em 1280 px com o menu aberto; de 1000 px até a largura em que
-// cabe, ela rola para o lado dentro da própria caixa (ajustarCaixaOrg), e a página nunca rola para o lado.
+// As larguras somam 990 px nas duas: é a menor largura da tabela. As colunas estreitas ficam sempre com a largura daqui;
+// a de "Música" é a mínima dela, e a tabela larga dá a ela tudo o que sobra (htmlDaTabela). A tabela cabe inteira em
+// 1280 px com o menu aberto; de 1000 px até a largura em que cabe, ela rola para o lado dentro da própria caixa
+// (ajustarCaixaOrg), e a página nunca rola para o lado.
 // "Tom do show" tem a largura em que "G#m" cabe no campo de edição, ao lado da seta das sugestões.
 var COLUNAS_SETLIST=[['ordem','Ordem',58],['titulo','Música',192],['artista','Artista',104],['genero','Gênero',92],
   ['cantores','Quem canta',112],['tomOriginal','Tom original',80],['tomShow','Tom do show',74],['situacao','Situação',124],
@@ -3811,11 +3818,14 @@ function botaoDeTirar(l){
 function htmlDaTabela(linhas){
   var livre=ordemLivre(),arrasta=livre&&!ordemOrg.coluna,cols=colunasDaArea();
   var largura=cols.reduce(function(soma,c){return soma+c[2];},0);
-  var h='<div class="org-caixa"><table class="tab" style="width:'+largura+'px"><thead><tr>'+cols.map(function(c){
+  // a tabela enche a caixa, mas nunca fica mais estreita que a soma das colunas (aí a caixa rola, ajustarCaixaOrg).
+  // Com table-layout:fixed, a única coluna sem largura ("Música") fica com o que as outras deixam
+  var h='<div class="org-caixa"><table class="tab" style="width:max(100%, '+largura+'px)"><thead><tr>'+cols.map(function(c){
+    var larg=c[0]==='titulo'?'':' style="width:'+c[2]+'px"';
     // a coluna de tirar não ordena e não tem texto à vista: só o nome para o leitor de tela
-    if(c[0]==='tirar')return '<th scope="col" style="width:'+c[2]+'px"><span class="so-leitor">'+esc(c[1])+'</span></th>';
+    if(c[0]==='tirar')return '<th scope="col"'+larg+'><span class="so-leitor">'+esc(c[1])+'</span></th>';
     var minha=ordemOrg.coluna===c[0];
-    return '<th scope="col" style="width:'+c[2]+'px" aria-sort="'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
+    return '<th scope="col"'+larg+' aria-sort="'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
       '<button data-ordenar="'+c[0]+'">'+esc(c[1])+(minha?(ordemOrg.sentido>0?' ▲':' ▼'):'')+'</button></th>';
   }).join('')+'</tr></thead><tbody>';
   var pega='<span class="pega" aria-hidden="true">⠿</span>';
@@ -4731,13 +4741,14 @@ function vazioComLink(it,texto){
   return h;
 }
 // função textoSemCifra: recebe a música e se a tela é o Palco e devolve o texto (em HTML) da aba Cifra quando a música
-// ainda não tem cifra guardada. Quem toca vai ler a cifra no site, e ali ela não está no tom do show: por isso o texto
-// diz para que tom transpor (o do show; sem ele, o original), na Lista e no Palco (decisão de Manoela, 23/12/2026).
-// Fora do Palco também diz que, colada no app, a cifra passa sozinha para o tom do show.
+// ainda não tem cifra guardada. No Palco, quem toca vai ler a cifra no site, e ali ela não está no tom do show: por isso
+// o texto diz para que tom transpor (o do show; sem ele, o original). Na Lista, que é onde se cola, diz só para copiar
+// como está, porque colada no app a cifra passa sozinha para o tom do show; as duas frases juntas se contradiziam
+// (decisão de Manoela, 23/12/2026).
 function textoSemCifra(it,palco){
   var tom=it.tomShow||it.tomOriginal;
-  return 'A cifra ainda não está guardada aqui.'+(tom?' No site, transponha para <strong>'+esc(tom)+'</strong>.':'')+
-    (palco?'':' Copie no site como está; o app passa para o tom do show.');
+  return 'A cifra ainda não está guardada aqui.'+(palco?(tom?' No site, transponha para <strong>'+esc(tom)+'</strong>.':''):
+    ' Copie no site como está; o app passa para o tom do show.');
 }
 // função ligarColar: liga o botão "Colar cifra" da aba sem conteúdo à janela de colar da música aberta.
 function ligarColar(dentro,it){
@@ -6602,12 +6613,12 @@ function verificar(){
     it={cifra:'Am F C G',tomOriginal:'Am',tomShow:'Fm'};
     caso('rodapé da cifra antiga, sem o campo',rodapeDaCifra(it,cifraParaTocar(it),false),'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show (Fm).</p>');
   })();
-  // a aba Cifra da música que ainda não tem cifra guardada (decisão de Manoela, 23/12/2026): volta "No site, transponha
-  // para <tom do show>", na Lista e no Palco, como antes da entrega 2; sem tom do show vale o tom original
+  // a aba Cifra da música que ainda não tem cifra guardada (decisão de Manoela, 23/12/2026): no Palco, "No site, transponha
+  // para <tom do show>" (sem tom do show vale o tom original); na Lista, só "Copie no site como está"
   caso('sem cifra, no Palco: transpor no site para o tom do show',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},true),
     'A cifra ainda não está guardada aqui. No site, transponha para <strong>Fm</strong>.');
-  caso('sem cifra, na Lista: transpor no site e colar',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},false),
-    'A cifra ainda não está guardada aqui. No site, transponha para <strong>Fm</strong>. Copie no site como está; o app passa para o tom do show.');
+  caso('sem cifra, na Lista: só copiar como está, sem transpor no site',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},false),
+    'A cifra ainda não está guardada aqui. Copie no site como está; o app passa para o tom do show.');
   caso('sem cifra e sem tom do show: o tom original; sem tom nenhum, sem a frase',
     [textoSemCifra({tomShow:'',tomOriginal:'Am'},true),textoSemCifra({},true)],
     ['A cifra ainda não está guardada aqui. No site, transponha para <strong>Am</strong>.','A cifra ainda não está guardada aqui.']);
@@ -7346,9 +7357,15 @@ function verificar(){
     caso('aria-sort no cabeçalho: a coluna ordenada e as outras',
       Array.prototype.map.call(ths,function(th){return th.getAttribute('aria-sort');}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort(),
       ['descending','none']);
+    // "Música" não tem largura: fica com o que sobra da tabela, que enche a área (no mínimo a soma das colunas)
     caso('cabeçalho sem atributo solto',
-      Array.prototype.every.call(ths,function(th){
-        return Array.prototype.map.call(th.attributes,function(a){return a.name;}).sort().join()==='aria-sort,scope,style';}),true);
+      Array.prototype.map.call(ths,function(th){
+        return Array.prototype.map.call(th.attributes,function(a){return a.name;}).sort().join();}).filter(function(v,i,a){return a.indexOf(v)===i;}),
+      ['aria-sort,scope,style','aria-sort,scope']);
+    caso('tabela: enche a área, com a soma das colunas como mínimo; só "Música" sem largura',
+      [caixa.querySelector('.tab').getAttribute('style'),
+       Array.prototype.filter.call(todos,function(th){return !th.style.width;}).map(function(th){return th.textContent;})],
+      ['width:max(100%, 990px)',['Música ▼']]);
   })();
   // aviso com botão: fica na tela com "Desfazer", some ao trocar de modo, e um aviso novo toma o lugar dele
   (function(){
