@@ -1,5 +1,5 @@
 # Leitura da cifra
-Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026
+Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026 (regras de seções e tablatura trocadas pelo documento 10)
 
 Planejado com Manoela ausente. As escolhas abaixo são a opção recomendada, seguida em 23/12/2026; Manoela valida depois. Não há mockup desta tela: o documento diz o que ela precisa ter, e o desenho segue o que o app já tem.
 
@@ -16,10 +16,10 @@ Para quem toca, no ensaio e no palco. Hoje a aba Cifra mostra o texto numa largu
 - **Linha que não cabe quebra em par.** A linha de acordes e a linha de letra logo abaixo formam um par. Quando o par não cabe na largura da tela, ele quebra nas duas linhas no mesmo ponto, entre duas palavras, e o pedaço que desce leva os acordes dele junto.
 - Um acorde nunca é cortado ao meio nem troca de sílaba.
 - Linha só de acordes (introdução, solo) que não cabe quebra entre dois acordes.
-- **Seções.** O título entre colchetes aparece destacado, sem os colchetes ("Refrão").
+- **Seções.** O título aparece como no PDF do Cifra Club: "[Refrão]", com os colchetes, na mesma letra da cifra, em preto e sem faixa. O título na frente de uma linha só de acordes ("[Intro] G D") fica na mesma linha, em preto, com os acordes ao lado; se não couber, o título fica numa linha e os acordes descem. Mudado em 23/12/2026 a pedido de Manoela ("a tela da cifra deve ficar com o texto e os acordes em cima bem parecido com o visual do PDF"; documento [10-cifra-com-visual-do-pdf.md](10-cifra-com-visual-do-pdf.md)). Antes: título destacado numa faixa, sem os colchetes.
 - **Partes de cada cantor.** Uma linha só com o nome de um integrante e dois-pontos ("Leo:") marca que dali em diante canta aquela pessoa, com a cor dela, igual à aba Letra. Com acordes depois do nome ("Leo: C G") a linha é de acordes, com o rótulo na frente, e não muda quem canta (documento 02, "Rótulo com acordes").
 - **Rótulo com acordes.** "Intro: C G" aparece como linha de acordes, com o rótulo como foi escrito; não vira título de seção.
-- **Tablatura.** Fica num bloco próprio, que não quebra: se não couber, só esse bloco rola para o lado; arrastar a tablatura para o lado não troca de música (revisão da entrega 3, pendente de validação de Manoela). Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada, e o rodapé não repete o aviso.
+- **Tablatura.** Fica num bloco próprio, sem caixa nem borda (mudado em 23/12/2026 a pedido de Manoela, documento 10), que não quebra: se não couber, só esse bloco rola para o lado; arrastar a tablatura para o lado não troca de música (revisão da entrega 3, pendente de validação de Manoela). Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada, e o rodapé não repete o aviso.
 - **Tom.** Os acordes aparecem no tom do show (regra da funcionalidade 02). O rodapé da aba diz o que vale: no tom do show, com capotraste, ou como foi colada. Quando há capotraste ou aviso (cifra como foi colada, tons que não combinam), as mesmas linhas aparecem também no alto da aba, antes da cifra, para o músico ver antes de começar a tocar. Revisão da entrega 3, pendente de validação (Manoela).
 - **Tamanho.** Os botões de aumentar e diminuir a letra valem também para a cifra, como hoje, e a quebra se refaz na hora. Girar o celular ou mudar a largura da janela também refaz.
 - **Aba lembrada.** Cada aparelho lembra a última aba escolhida (Letra ou Cifra) e abre as próximas músicas nela. Se a música não tem conteúdo nessa aba e tem na outra, abre na outra.
@@ -31,7 +31,7 @@ Para quem toca, no ensaio e no palco. Hoje a aba Cifra mostra o texto numa largu
 - Quando o ponto de quebra cairia no meio de um acorde, o app deve quebrar antes dele. 🎵
 - Quando a cifra está transposta e um acorde ficou mais comprido ("Dm" virou "Bbm"), o app deve manter cada acorde em cima da sílaba dele, sem juntar dois acordes. 🎵
 - Quando alguém aumenta a letra, o app deve refazer a quebra sem mudar a rolagem de lugar para outra parte da música.
-- Quando a cifra tem "[Refrão]", o app deve mostrar "Refrão" destacado.
+- Quando a cifra tem "[Refrão]", o app deve mostrar "[Refrão]" com os colchetes, em preto e sem faixa (documento 10, 23/12/2026).
 - Quando a cifra tem a linha "Leo:" e Leo é integrante, o app deve pintar o trecho seguinte com a cor do Leo.
 - Quando a cifra tem tablatura e está transposta, o app deve mostrar a tablatura sem mudar os números e com o aviso. 🎵
 - Quando alguém escolhe a aba Cifra e abre a música seguinte, o app deve abrir na Cifra; depois de fechar e abrir o app, também.
@@ -74,7 +74,7 @@ Conferido em 23/12/2026 pelo music-expert. Exemplos com letra inventada.
 
 ## O que cada tela precisa ter
 ### Aba Cifra
-- Mostra: as seções destacadas; os pares de acordes e letra; as marcas de cantor com a cor; a tablatura em bloco próprio; no fim, o que vale para o tom; no alto, o capotraste e os avisos, quando houver.
+- Mostra: as seções entre colchetes, como no PDF (documento 10); os pares de acordes e letra; as marcas de cantor com a cor; a tablatura em bloco próprio, sem caixa; no fim, o que vale para o tom; no alto, o capotraste e os avisos, quando houver.
 - Permite: aumentar e diminuir a letra, como hoje.
 - Textos: "Acordes já no tom do show (<tom>)." (já existe), "Capotraste na <n>ª casa." , "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." (na Lista) e "Cifra como foi colada." (no Palco), "Tom da cifra (<tom>) e tom do show (<tom>) não combinam: um é maior e o outro é menor. Confira.", "Tablatura no tom em que foi colada."
 

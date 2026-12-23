@@ -1,7 +1,7 @@
 # Cifra com o visual do PDF do Cifra Club
-Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026
+Fase 2 — Cifra no app · Etapa: Construída (branch `fase-2`, entrega 6) · Atualizado em 23/12/2026
 
-Pedido de Manoela em 23/12/2026: "a tela da cifra deve ficar com o texto e os acordes em cima bem parecido com o visual do PDF." A decisão está na memória do projeto (`docs/memoria/decisoes.md`, "Palco e música": "A tela da cifra segue o visual do PDF do Cifra Club"). Planejado com ela ausente: os detalhes abaixo são a opção recomendada, seguida em 23/12/2026; Manoela valida depois. A referência é o PDF de exemplo que ela mandou, usado só para ver o visual (nada dele está neste documento). Muda regras do documento [03-leitura-da-cifra.md](03-leitura-da-cifra.md) (seções destacadas sem colchetes, tablatura em caixa).
+Pedido de Manoela em 23/12/2026: "a tela da cifra deve ficar com o texto e os acordes em cima bem parecido com o visual do PDF." A decisão está na memória do projeto (`docs/memoria/decisoes.md`, "Palco e música": "A tela da cifra segue o visual do PDF do Cifra Club"). Planejado com ela ausente; em 23/12/2026 Manoela aceitou o planejamento e decidiu a cor dos acordes (`--acorde`, ver "Cor dos acordes"). Os textos novos ficam como escritos (decisão em `docs/memoria/decisoes.md`). A referência é o PDF de exemplo que ela mandou, usado só para ver o visual (nada dele está neste documento). Muda regras do documento [03-leitura-da-cifra.md](03-leitura-da-cifra.md) (seções destacadas sem colchetes, tablatura em caixa).
 
 ## Para quem é e que problema resolve
 Para quem toca, no ensaio e no palco. A banda já lê cifra no site e no PDF do Cifra Club: o olho está acostumado com letra preta de largura fixa, acorde em negrito laranja colado em cima da sílaba e o título da parte entre colchetes. A aba Cifra de hoje (entrega 3) usa faixas bege nos títulos, acordes marrons e a tablatura numa caixa, e a banda perde tempo se acostumando a outro desenho.
@@ -25,12 +25,12 @@ Para quem toca, no ensaio e no palco. A banda já lê cifra no site e no PDF do 
 
 ## Regras
 - Vale para a aba Cifra na Lista, no Palco e no lado a lado do computador. A aba Letra e a aba Notas não mudam (o artista em laranja aparece nas três, porque o cabeçalho da música é um só).
-- **Tom no alto.** A primeira linha da aba Cifra é "Tom: <tom>", com o tom em que os acordes estão na tela: o tom do show quando a cifra foi passada para ele; o tom da cifra quando ela aparece como foi colada. Com capotraste: "Tom: <tom que soa> (formas de <tom dos acordes>)", como o site escreve, e o aviso do capotraste logo embaixo (como hoje). Sem tom nenhum: "Tom: não informado". 🎵
+- **Tom no alto.** A primeira linha da aba Cifra é "Tom: <tom>", com o tom em que os acordes estão na tela: o tom do show quando a cifra foi passada para ele; o tom da cifra quando ela aparece como foi colada. Com capotraste: "Tom: <tom que soa> (formas de <tom dos acordes>)", como o site escreve, e o aviso do capotraste logo embaixo (como hoje). Sem tom nenhum: "Tom: não informado". Com capotraste e tom do show que não é o que a cifra soa com ele (um maior e o outro menor, por exemplo), a cifra fica como foi colada e a linha é "Tom: não informado (formas de <tom>)", como sem tom do show: o app não escreve um tom que o músico não vai tocar (decidido na construção, 23/12/2026). 🎵
 - "Afinação:" não aparece: o app não guarda a afinação (ver "O que fica de fora").
 - Os avisos de hoje (capotraste, "Cifra como foi colada…", tons que não combinam) continuam no alto, logo depois da linha do tom, e no rodapé.
 - Continuam valendo todas as regras do documento 03: a linha que não cabe quebra junto com os acordes, nenhum acorde é cortado nem troca de sílaba, nenhuma linha passa da largura da tela (fora a tablatura), cores de cada cantor com a borda e o nome, A− e A+, aba lembrada.
 - No Palco, a um braço de distância, o tamanho da letra e dos acordes é o de hoje (A− e A+ mudam os dois juntos). Negrito e laranja só podem deixar o acorde mais fácil de achar, nunca menor.
-- **Cor dos acordes.** O laranja do PDF, num fundo branco, fica abaixo do contraste mínimo para texto pequeno (conta na seção "Regras musicais"). O app usa um laranja mais escuro, parecido, que passa no mínimo. A cor é a mesma no texto colado da janela de colar (prévia) e no artista.
+- **Cor dos acordes.** O laranja do PDF, num fundo branco, fica abaixo do contraste mínimo para texto pequeno (conta na seção "Regras musicais"). O app usa um laranja mais escuro, parecido, que passa no mínimo: `#B45309` (decisão de Manoela, 23/12/2026). A cor é a mesma no texto colado da janela de colar (prévia) e no artista.
 
 ## Quando está pronta
 - Quando uma cifra tem "[Refrão]" sozinho numa linha, o app deve mostrar "[Refrão]" com os colchetes, na letra da cifra, em preto e sem faixa.
@@ -60,7 +60,7 @@ Para quem toca, no ensaio e no palco. A banda já lê cifra no site e no PDF do 
 Escritas pelo planejamento a partir das regras do documento 03 (conferidas pelo music-expert em 23/12/2026); revisão do music-expert para este documento: pendente.
 - Mudar o desenho não pode mudar a coluna de nenhum acorde: letra e acordes continuam na mesma fonte de largura fixa, e o negrito não pode deixar a letra mais larga. Se a fonte em negrito ocupasse mais espaço, o acorde sairia de cima da sílaba.
 - "Tom:" diz o tom do que está escrito na tela, sem conta para o músico: com capotraste, o tom que soa e, entre parênteses, a forma que a mão faz.
-- Contraste (para a cor): o laranja do PDF é cerca de 2,9 para 1 sobre o branco; o mínimo para texto do tamanho da cifra é 4,5 para 1 (WCAG 2.2, critério 1.4.3, `w3.org/TR/WCAG22/#contrast-minimum`, citado de memória, não lido nesta sessão). O laranja proposto dá 5,0 para 1 (conta feita com a fórmula de luminância da WCAG em 23/12/2026).
+- Contraste (para a cor): o laranja do PDF (`#EE6600`) é cerca de 3,2 para 1 sobre o branco (refeito com a fórmula de luminância da WCAG na construção, 23/12/2026; o planejamento tinha escrito 2,9); o mínimo para texto do tamanho da cifra é 4,5 para 1 (WCAG 2.2, critério 1.4.3, `w3.org/TR/WCAG22/#contrast-minimum`, citado de memória, não lido nesta sessão). O laranja proposto dá 5,0 para 1 (conta feita com a fórmula de luminância da WCAG em 23/12/2026).
 
 ## O que cada tela precisa ter
 ### Aba Cifra (Lista, Palco e lado a lado)
@@ -72,8 +72,8 @@ Escritas pelo planejamento a partir das regras do documento 03 (conferidas pelo 
 - Mostra: o artista em laranja.
 
 ## Dúvidas em aberto
-- A cor nova dos acordes (laranja mais escuro que o do PDF, para passar no contraste): pendente de validação (Manoela).
+- ~~A cor nova dos acordes~~: decidida por Manoela em 23/12/2026 (`--acorde: #B45309`).
 - Artista em laranja também nas abas Letra e Notas: opção recomendada (o cabeçalho é um só); Manoela valida.
 - Título da música: mantém a fonte do app, em maiúsculas: opção recomendada; Manoela valida.
 - Leitura a um braço de distância, no celular de quem toca, com a cor nova: pendente (Manoela e a banda, no ensaio).
-- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso).
+- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso): decidido.
