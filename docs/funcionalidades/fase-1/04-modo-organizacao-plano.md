@@ -1,0 +1,60 @@
+# Plano técnico: Modo organização
+Planejamento: [04-modo-organizacao.md](04-modo-organizacao.md) · Entrega: 4, modo organização · Atualizado em 22/12/2026
+
+## Resumo da solução
+Uma tela nova, `#tela-organizar`, mostra as músicas do banco numa tabela HTML comum, desenhada a partir da árvore do banco. Cada célula grava só o seu campo, com `gravar`, e a tabela se redesenha quando chega uma mudança, menos a célula em edição. Filtros, ordenação, contagem e mudança de ordem são funções sem tela, com caso de regra. No celular, a mesma lista vira cartões.
+
+## O que entrou em 22/12/2026
+O planejamento foi atualizado por Manoela: arrastar linhas com um show no filtro, blocos e pausas como linhas da tabela, Relevância com cor e as situações novas. O menu e os modos são do [plano 06](06-modos-e-menu-plano.md); a situação de aprendizado é do [plano 07](07-situacao-de-aprendizado-plano.md).
+
+## Tarefas
+- [ ] T1 `filtrarMusicas(arvore, filtros)`: por show, gênero e quem canta, juntos; com show no filtro, devolve na ordem da lista dele e com a posição — Onde: `index.html`, seção nova `/* ===== modo organização ===== */` — Depende de: entrega 3
+- [ ] T2 `ordenarMusicas(lista, coluna, sentido)` — Onde: seção `modo organização` — Depende de: T1
+- [ ] T3 `contar(lista, pessoas)`: total, quantas cada pessoa canta (dois cantores contam para os dois) e quantas estão sem cantor — Onde: seção `modo organização` — Depende de: T1
+- [ ] T4 `moverParaPosicao(itensDoShow, idItem, posicao)`: devolve a `ordem` nova. Subindo, o item entra logo antes da música que ocupa a posição; descendo, logo depois. Posição menor que 1 vira 1, maior que o total vira o total, vazia não muda nada. Se a distância entre as ordens vizinhas ficar menor que 0,000001, devolve a renumeração de todos os itens — Onde: seção `modo organização` — Depende de: entrega 1
+- [ ] T5 Marcar e desmarcar show na coluna "shows": usa `porMusica` e `tirarDoShow`, do plano 03 — Onde: seção `modo organização` — Depende de: entrega 3
+- [ ] T6 Campo `relevancia` (1, 2, 3 ou ausente) em `musicas/<id>`, mostrado só nesta tela — Onde: seção `modo organização` — Depende de: T1
+- [ ] T7 Tela no computador (frontend-developer): `#tela-organizar` na largura toda, cabeçalho fixo, colunas Ordem (só com show no filtro), Música, Artista, Gênero, Quem canta, Tom original, Tom do show, Situação, Relevância e Shows; clicar no cabeçalho ordena; filtros e contagem no topo; botão "Organizar" na lista do show e volta para ela — Onde: HTML, CSS, seção `modo organização` — Depende de: T1 a T3
+- [ ] T8 Edição na célula (frontend-developer): texto grava ao sair da célula; gênero e situação de escolha única; quem canta e shows de escolha múltipla; tons com a lista `lista-tons` que já existe. Em falha ou sem conexão, a célula volta ao valor anterior e avisa — Onde: seção `modo organização` — Depende de: T7
+- [ ] T9 Linha "Nova música" no fim: nome e confirmar chamam `criarMusica`; nome vazio não cria; nome repetido avisa antes — Onde: seção `modo organização` — Depende de: T7
+- [ ] T10 Atualização de fora: redesenhar as linhas mantendo a célula em edição e a posição da rolagem — Onde: seção `modo organização` — Depende de: T8
+- [ ] T11 Abrir a música a partir da linha: usa `abrirMusica`; se ela não estiver no show aberto, abre só a música, sem anterior e próxima — Onde: seções `modo organização` e `tela música` — Depende de: T7
+- [ ] T12 Arrastar linhas (frontend-developer): só com um show no filtro e só com mouse, no computador; soltar chama `moverParaPosicao`. Sem show no filtro, as linhas não arrastam — Onde: seção `modo organização` — Depende de: T4, T7
+- [ ] T13 Cor da Relevância (frontend-developer): 1 com fundo `--brasa` e texto branco, 2 com fundo `--brasa-fraca`, 3 com fundo `--papel` e texto `--tinta2`; vazia sem cor. Só tokens que já existem — Onde: CSS e seção `modo organização` — Depende de: T6
+- [ ] T14 Celular (frontend-developer): abaixo de 720 px, cada música vira um cartão com os mesmos campos; a escolha só é gravada ao confirmar; mesmos filtros e mesma contagem — Onde: CSS e seção `modo organização` — Depende de: T8
+- [ ] T15 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T1 a T4
+- [ ] T16 Blocos e pausas na tabela: com um show no filtro, `filtrarMusicas` devolve também os itens de bloco e pausa na ordem; a tela mostra cada um como uma linha própria, com "+ Pausa" e "+ Bloco" para criar, edição do texto na célula, arrastar e apagar. Sem show no filtro, não aparecem — Onde: seção `modo organização` — Depende de: T1, T12
+- [ ] T17 Filtro por situação e por "Minhas pendências": `filtrarMusicas` aceita os dois, usando as funções do plano 07 — Onde: seção `modo organização` — Depende de: T1, plano 07
+
+## Verificações
+- Mudar o gênero na célula → roteiro (1280 px): clicar no gênero de uma música, escolher "Rock"; a célula mostra "Rock" sem abrir outra tela; recarregar e conferir.
+- Nome na linha do fim cria a música sem tom 🎵 → roteiro: digitar um nome e confirmar; a linha nova aparece com as duas células de tom vazias. Caso de regra que vale sempre: a música criada tem `tomOriginal` e `tomShow` vazios e `semitons` 0.
+- Filtro pelo show de 27/12 → caso de regra: `filtrarMusicas` com esse show devolve 45 músicas na ordem da lista; `contar` soma 45.
+- Filtro por "Manô" e "Sertanojo" → caso de regra: com os dados do Notion, devolve as 8 músicas de Sertanojo em que Manô canta (Infiel, Como Faz com Ela, 10%, Erro Gostoso, Narcisista, Cobaia, Daqui Pra Sempre e Não Aprendi a Dizer Adeus, contadas na tabela do Notion em 22/12/2026); `contar` soma 8.
+- Marcar o show de 27/12 na coluna "shows" → roteiro: marcar numa música que não está nele; na lista do show, ela aparece no fim.
+- Ordem de 10 para 3 → caso de regra: numa lista de 12 músicas, `moverParaPosicao(…, item10, 3)` devolve uma `ordem` entre as dos itens 2 e 3; a lista nova tem o item na posição 3 e os antigos 3 a 9 nas posições 4 a 10. Com um bloco entre as posições 2 e 3, o item fica depois do bloco. Roteiro: mesma troca na tabela e conferir na lista do show.
+- Tom do show na célula 🎵 → roteiro: trocar o tom do show de "Infiel" para Gm na célula; abrir a música: a cifra aparece em Gm. Caso de regra que vale sempre: alterar pela célula e pelo formulário grava o mesmo campo, `musicas/<id>/tomShow`.
+- Largura de computador → roteiro: em 1280 px, todas as colunas aparecem sem rolar para o lado, com o menu aberto e recolhido.
+- Arrastar → roteiro (1280 px): com o show de 27/12 no filtro, arrastar a música 10 para cima da 3; ela fica na posição 3 na tabela e na lista do show. Sem show no filtro, a linha não arrasta.
+- Nome vazio na linha nova → roteiro: confirmar sem nome; nada é criado.
+- Número de ordem vazio, zero ou maior que o total → caso de regra: vazio devolve "sem mudança"; 0 vira 1; 99 numa lista de 12 vira 12.
+- Sem internet → roteiro: em modo avião, a tabela aparece; clicar numa célula mostra o aviso e não abre a edição.
+- Outra pessoa altera com a tabela aberta → roteiro com dois aparelhos: A edita o artista de uma música (célula aberta); B muda o gênero da mesma; em A, o gênero atualiza e a célula de artista continua em edição.
+- Blocos e pausas → roteiro (1280 px): com o show de 27/12 no filtro, criar uma pausa, arrastá-la para depois da música 21 e conferir na Lista; tirar o show do filtro: blocos e pausas somem da tabela. Caso de regra: `filtrarMusicas` sem show não devolve itens de bloco nem de pausa.
+- Cor da Relevância → roteiro: marcar 1, 2 e 3 em três músicas; as três cores aparecem e a célula vazia fica sem cor.
+- Banco vazio ou filtro sem resultado → roteiro: filtrar por uma combinação sem músicas; aparece "Nenhuma música com esse filtro."
+- Toque sem querer, no celular → roteiro (390 px): abrir a escolha de gênero e fechar sem confirmar; nada muda.
+- Contagem → caso de regra: três músicas (Leo; Manô e Leo; ninguém) dão total 3, Leo 2, Manô 1, sem cantor 1.
+- Dados salvos da versão anterior → roteiro: músicas gravadas antes desta entrega, sem `relevancia`, aparecem com a célula vazia.
+- Não precisa de verificação: o cabeçalho fixo (o navegador garante com `position: sticky`) e a ordenação de texto (usa a comparação do navegador para português).
+
+## Dados e publicação
+- Formato dos dados: entra o campo `relevancia` nas músicas. O que já está salvo continua valendo; música sem o campo aparece vazia.
+- Depende de internet: para alterar. A tabela abre sem ela, com a cópia do aparelho.
+- Publicação: o arquivo novo sobe uma vez.
+
+## Decisões deste plano
+- A tabela é uma `table` comum redesenhada a cada mudança, sem biblioteca: são dezenas de linhas, não milhares.
+- A ordem usa o mesmo número com casas decimais da lista do show, para que mover uma música grave um campo só.
+- A cor da Relevância usa só tokens que já existem, do mais forte (1) ao mais claro (3), como Manoela aprovou no mockup.
+- Arrastar fica só no computador: no celular, arrastar com o dedo disputa com a rolagem da página e exigiria bem mais código sem biblioteca. No celular, a ordem muda pelo número da coluna "Ordem", que o planejamento já prevê.

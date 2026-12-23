@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nota 6 - Show</title>
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Nota 6 - Show</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: uma coluna de palco; ações no rodapé fixo ao alcance do polegar (D-04) */
+/* Claro fixo, a pedido da Manoela (07/11). Não segue o tema do aparelho,
+   e o modo palco deixou de ser escuro junto. */
+:root,:root[data-theme="dark"],:root[data-theme="light"]{
+  color-scheme:light;
+  --papel:#F3F0EA; --cartao:#FFFFFF; --tinta:#1A1714; --tinta2:#6E6659;
+  --linha:#DDD6C9; --brasa:#92600F; --brasa-fraca:#F2E4C6;
+  --ok:#2F7D4F; --perigo:#A63A2B;
+  --palco-fundo:#FFFFFF; --palco-tinta:#1A1714; --palco-tinta2:#6E6659; --palco-linha:#DDD6C9;
+  --t-display:'Barlow Condensed',ui-sans-serif,system-ui,sans-serif;
+  --t-texto:'Figtree',ui-sans-serif,system-ui,sans-serif;
+  --t-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;
+  --toque:46px;
+}
+*{box-sizing:border-box}
+/* próprio, não herdado do ambiente: #tela-musica/#barra têm display:flex e venceriam o [hidden] do navegador */
+[hidden]{display:none!important}
+body{background:var(--papel);color:var(--tinta);font-family:var(--t-texto);
+  -webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);
+  z-index:40;background:var(--papel)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:none}
+h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.01em;text-wrap:balance}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));
+        padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---------- TELA LISTA ---------- */
+#tela-lista{padding-bottom:calc(var(--toque) + 34px + env(safe-area-inset-bottom,0px))}
+.topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--papel);
+  border-bottom:1px solid var(--linha);padding-block:12px 10px}
+.topo-linha{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.titulo-show{font-size:28px;line-height:1.05;text-transform:uppercase}
+.sub-show{margin:3px 0 0;color:var(--tinta2);font-size:13px}
+.icone-btn{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
+  display:grid;place-items:center;font-size:19px;border:1px solid var(--linha);background:var(--cartao)}
+.busca-caixa{margin-top:10px;position:relative}
+.busca-caixa input{width:100%;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
+  background:var(--cartao);padding:0 14px}
+.chips{display:flex;gap:7px;overflow-x:auto;margin-top:9px;padding-bottom:3px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--linha);
+  background:var(--cartao);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip[aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca);color:var(--tinta)}
+.ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+
+#lista{list-style:none;margin:0;padding:8px 0 0}
+.item{display:flex;align-items:stretch;gap:11px;width:100%;text-align:left;
+  min-height:var(--toque);padding:11px 0;border-bottom:1px solid var(--linha)}
+.num{font-family:var(--t-display);font-size:23px;font-weight:600;color:var(--tinta2);
+  min-width:26px;text-align:right;font-variant-numeric:tabular-nums;flex:0 0 auto;line-height:1.15}
+.item-corpo{flex:1;min-width:0}
+.item-titulo{font-family:var(--t-display);font-size:21px;font-weight:600;line-height:1.14;
+  text-transform:uppercase;overflow-wrap:anywhere}
+.item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;
+  color:var(--tinta2);font-size:12.5px}
+.tom{font-family:var(--t-mono);font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;
+  background:var(--brasa-fraca);color:var(--brasa);white-space:nowrap}
+.marcas{display:flex;gap:4px;font-size:12px;color:var(--tinta2)}
+.ic-nota{width:13px;height:13px;flex:0 0 auto;fill:none;stroke:var(--tinta2);
+  stroke-width:1.7;stroke-linecap:round}
+.pontos{display:flex;gap:3px;flex:0 0 auto}
+.pausa{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha);width:100%}
+.pausa-txt{font-family:var(--t-display);font-size:14px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.09em;color:var(--tinta2);white-space:nowrap}
+.pausa-risco{flex:1;height:1px;background:var(--linha)}
+.bloco{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:21px 0 6px;width:100%}
+.bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
+.ord{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
+.ord button{width:38px;height:30px;border:1px solid var(--linha);border-radius:7px;
+  background:var(--cartao);font-size:13px;display:grid;place-items:center}
+.vazio{padding:36px 0;text-align:center;color:var(--tinta2);font-size:14px;line-height:1.5}
+
+.rodape{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--cartao);
+  border-top:1px solid var(--linha);display:flex;gap:7px;
+  padding:7px max(16px,env(safe-area-inset-left,0px));
+  padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+.rodape button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
+  background:var(--papel);font-size:12.5px;font-weight:600;display:grid;place-items:center;
+  white-space:nowrap;line-height:1.1}
+.rodape button.forte{background:var(--brasa);color:#FFF;border-color:var(--brasa)}
+
+/* ---------- TELA MÚSICA (palco, sempre escura — D-04/RE-05) ---------- */
+#tela-musica{position:fixed;inset:0;z-index:50;background:var(--palco-fundo);color:var(--palco-tinta);
+  display:flex;flex-direction:column;overscroll-behavior:contain}
+#tela-musica .m-topo{display:flex;align-items:center;gap:10px;justify-content:space-between;
+  border-bottom:1px solid var(--palco-linha);padding-block:10px;
+  padding-top:calc(10px + env(safe-area-inset-top,0px));flex:0 0 auto}
+.m-btn{min-height:var(--toque);min-width:var(--toque);padding:0 13px;border-radius:10px;
+  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-size:13px;font-weight:600;
+  display:grid;place-items:center}
+.m-contador{font-family:var(--t-mono);font-size:13px;color:var(--palco-tinta2);font-variant-numeric:tabular-nums}
+.m-rolagem{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding-bottom:calc(var(--toque) + 26px)}
+.m-cabeca{padding-block:15px 11px;border-bottom:1px solid var(--palco-linha)}
+.m-titulo{font-size:31px;line-height:1.04;text-transform:uppercase}
+.m-artista{color:var(--palco-tinta2);font-size:14px;margin-top:3px}
+.m-dados{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
+.m-tom{font-family:var(--t-mono);font-size:14px;font-weight:600;padding:5px 11px;border-radius:7px;
+  background:var(--brasa-fraca);color:var(--brasa);white-space:nowrap}
+.m-link{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--palco-linha);
+  color:var(--palco-tinta);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;
+  gap:5px;text-decoration:none}
+.abas{display:flex;gap:6px;padding-block:11px;position:sticky;top:0;background:var(--palco-fundo);z-index:2}
+.aba{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--palco-linha);
+  color:var(--palco-tinta2);font-size:13px;font-weight:600}
+.aba[aria-selected="true"]{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
+#m-conteudo{padding-bottom:22px}
+.letra-bloco{margin:0 0 17px;padding-left:12px;border-left:3px solid var(--palco-linha)}
+.letra-voz{font-family:var(--t-display);font-size:13px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:5px}
+.letra-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
+  font-size:var(--tam,21px);font-family:var(--t-texto)}
+.cifra-txt{margin:0;white-space:pre;font-family:var(--t-mono);font-size:calc(var(--tam,21px) * .74);
+  line-height:1.65;overflow-x:auto;padding-bottom:10px}
+.cifra-txt b{color:var(--brasa);font-weight:600}
+.sem{color:var(--palco-tinta2);font-size:14px;line-height:1.55;padding:26px 0}
+.m-rodape{position:absolute;left:0;right:0;bottom:0;background:var(--palco-fundo);
+  border-top:1px solid var(--palco-linha);display:flex;gap:7px;align-items:center;
+  padding:7px max(16px,env(safe-area-inset-left,0px));
+  padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+.m-rodape .nav{flex:1;min-height:var(--toque);border-radius:10px;border:1px solid var(--palco-linha);
+  color:var(--palco-tinta);font-size:13px;font-weight:600}
+.m-rodape .nav:disabled{opacity:.3}
+.m-rodape .tam{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
+  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-family:var(--t-display);font-size:17px;font-weight:700}
+
+/* ---------- FORMULÁRIO ---------- */
+.form{padding-block:15px 26px}
+.campo{margin-bottom:13px}
+.campo label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.07em;color:var(--palco-tinta2);margin-bottom:5px}
+.campo input,.campo select,.campo textarea{width:100%;min-height:var(--toque);border-radius:9px;
+  border:1px solid var(--linha);background:var(--papel);color:var(--tinta);padding:11px 13px}
+.campo textarea{min-height:130px;font-family:var(--t-mono);font-size:13px;line-height:1.55;
+  white-space:pre;resize:vertical}
+.campo textarea.letra{font-family:var(--t-texto);white-space:pre-wrap;font-size:14px}
+.dois{display:flex;gap:9px}.dois>*{flex:1;min-width:0}
+.marcadores{display:flex;flex-wrap:wrap;gap:7px}
+.marcador{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--palco-linha);
+  color:var(--palco-tinta);font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.marcador[aria-pressed="true"]{border-color:currentColor}
+.ajuda{font-size:12px;color:var(--palco-tinta2);line-height:1.5;margin:5px 0 0}
+.form-acoes{display:flex;gap:9px;margin-top:19px}
+.form-acoes button{flex:1;min-height:var(--toque);border-radius:10px;font-size:14px;font-weight:700}
+.b-salvar{background:var(--palco-tinta);color:var(--palco-fundo)}
+.b-cancelar{border:1px solid var(--palco-linha);color:var(--palco-tinta)}
+.b-excluir{width:100%;min-height:var(--toque);border-radius:10px;border:1px solid #D8B4AD;
+  color:#A63A2B;font-size:13px;font-weight:600;margin-top:11px;background:none}
+.b-excluir.confirma{background:#F7E2DE;border-color:#A63A2B;color:#7A251A}
+
+/* ---------- MODAIS ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6);
+  display:flex;align-items:flex-end;justify-content:center}
+.modal-caixa{background:var(--cartao);color:var(--tinta);width:100%;max-width:640px;
+  max-height:92vh;overflow-y:auto;border-radius:18px 18px 0 0;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.modal-topo{position:sticky;top:0;background:var(--cartao);border-bottom:1px solid var(--linha);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;z-index:2}
+.modal-topo h2{font-size:21px;text-transform:uppercase}
+.modal-corpo{padding-block:15px}
+.modal .campo label{color:var(--tinta2)}
+.modal .campo input,.modal .campo select,.modal .campo textarea{
+  background:var(--papel);color:var(--tinta);border-color:var(--linha)}
+.modal .b-salvar{background:var(--brasa);color:#FFF}
+.modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
+.previa{border:1px solid var(--linha);border-radius:11px;overflow:hidden;margin-top:11px}
+.previa-cab{background:var(--papel);border-bottom:1px solid var(--linha);padding:9px 12px;
+  font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tinta2)}
+.previa-corpo{padding:11px 12px;max-height:190px;overflow:auto;font-family:var(--t-mono);
+  font-size:12px;line-height:1.6;white-space:pre;margin:0}
+.previa-corpo.fluido{white-space:pre-wrap;font-family:var(--t-texto);font-size:13px}
+.aviso{border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:11px;
+  border:1px solid var(--linha);background:var(--papel)}
+.aviso.cuidado{border-color:var(--brasa);background:var(--brasa-fraca)}
+.pessoa-linha{display:flex;gap:8px;align-items:center;margin-bottom:9px}
+.pessoa-linha input[type=text]{flex:1;min-width:0}
+.cores{display:flex;gap:5px;flex-wrap:wrap}
+.cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
+.cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
+
+/* ---------- BARRA DE PUBLICAÇÃO ---------- */
+#barra{position:fixed;left:0;right:0;z-index:45;
+  bottom:calc(var(--toque) + 14px + env(safe-area-inset-bottom,0px));
+  margin-inline:max(16px,env(safe-area-inset-left,0px));
+  background:var(--tinta);color:var(--papel);border-radius:13px;padding:11px 13px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;box-shadow:0 7px 26px rgba(0,0,0,.26)}
+#barra p{margin:0;flex:1;min-width:130px;font-size:12.5px;line-height:1.4}
+#barra button{min-height:40px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:700;
+  background:var(--papel);color:var(--tinta)}
+#barra button.vazado{background:none;color:var(--papel);border:1px solid rgba(255,255,255,.35)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
+  bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
+  background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
+  font-size:13px;max-width:min(92vw,420px);line-height:1.4;text-align:center}
+@media (prefers-reduced-motion:no-preference){
+  #toast{animation:sobe .22s ease-out}@keyframes sobe{from{opacity:0;transform:translate(-50%,9px)}}
+}
+:focus-visible{outline:2px solid var(--brasa);outline-offset:2px}
+@media(min-width:720px){
+  .envelope{max-width:680px;margin:0 auto}
+  .m-rolagem>*{max-width:680px;margin-inline:auto}
+}
+</style>
+
+<div id="tela-lista" class="envelope">
+  <header class="topo gutter">
+    <div class="topo-linha">
+      <div style="min-width:0">
+        <h1 class="titulo-show" id="nome-show">Nota 6 - Show</h1>
+        <p class="sub-show" id="sub-show"></p>
+      </div>
+      <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
+    </div>
+    <div class="busca-caixa">
+      <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
+    </div>
+    <div class="chips" id="chips"></div>
+  </header>
+  <div class="gutter"><ol id="lista"></ol></div>
+</div>
+
+<nav class="rodape" id="rodape-lista">
+  <button id="btn-palco" class="forte">▶ Palco</button>
+  <button id="btn-musica">+ Música</button>
+  <button id="btn-pausa">+ Pausa</button>
+  <button id="btn-reordenar">Reordenar</button>
+</nav>
+
+<section id="tela-musica" hidden>
+  <div class="m-topo gutter">
+    <button class="m-btn" id="m-voltar">← Lista</button>
+    <span class="m-contador" id="m-contador"></span>
+    <button class="m-btn" id="m-editar">Editar</button>
+  </div>
+  <div class="m-rolagem gutter" id="m-rolagem">
+    <div id="m-leitura">
+      <div class="m-cabeca">
+        <h2 class="m-titulo" id="m-titulo"></h2>
+        <p class="m-artista" id="m-artista"></p>
+        <div class="m-dados" id="m-dados"></div>
+      </div>
+      <div class="abas" role="tablist" id="m-abas">
+        <button class="aba" role="tab" data-aba="letra" aria-selected="true">Letra</button>
+        <button class="aba" role="tab" data-aba="cifra" aria-selected="false">Cifra</button>
+        <button class="aba" role="tab" data-aba="notas" aria-selected="false">Notas</button>
+      </div>
+      <div id="m-conteudo"></div>
+    </div>
+    <div id="m-form" hidden></div>
+  </div>
+  <div class="m-rodape" id="m-rodape">
+    <button class="nav" id="m-anterior">◀ Anterior</button>
+    <button class="tam" id="m-menor" aria-label="Diminuir letra">A−</button>
+    <button class="tam" id="m-maior" aria-label="Aumentar letra">A+</button>
+    <button class="nav" id="m-proxima">Próxima ▶</button>
+  </div>
+</section>
+
+<div id="barra" hidden>
+  <p id="barra-txt"></p>
+  <button id="btn-copiar" class="vazado">Copiar lista</button>
+  <button id="btn-publicar">Publicar pra todos</button>
+</div>
+
+<div id="modais"></div>
+<div id="toast" hidden></div>
+
+<script type="application/json" id="estado-inicial">{"versao":26,"exemplo":false,"show":{"nome":"Niver Jonas","data":"","local":""},"pessoas":[{"id":"leo","nome":"Leo","cor":"#3E6FA8"},{"id":"mano","nome":"Manô","cor":"#C4557F"},{"id":"dan","nome":"Daniel","cor":"#8A6141"}],"itens":[{"id":"s00","tipo":"bloco","titulo":"1º Bloco — Sertanejo","notas":""},{"id":"i01","tipo":"musica","titulo":"A Hora É Agora","artista":"Jorge & Mateus","cantores":["leo"],"tomOriginal":"Am","tomShow":"Am","linkCifra":"https://www.cifraclub.com.br/jorge-e-mateus/a-hora-e-agora/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am não confirmado, mas você toca em Am também — o cálculo dá zero, então não muda nada na prática. Ukulele-tabs sugere G/Em; conferir se quiser."},{"id":"i05","tipo":"musica","titulo":"Infiel","artista":"Marília Mendonça","cantores":["mano"],"tomOriginal":"Am","tomShow":"Fm","linkCifra":"https://www.cifraclub.com.br/marilia-mendonca/infiel/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am (confiança boa) — acordesweb (marca 'Tom: Original'), cifras.com.br e e-chords: os três abrem em Am."},{"id":"i04","tipo":"musica","titulo":"Chora Me Liga","artista":"João Bosco & Vinícius","cantores":["leo"],"tomOriginal":"C","tomShow":"","linkCifra":"https://www.cifraclub.com.br/joao-bosco-e-vinicius/chora-me-liga/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Nenhuma fonte declara o tom. C é dedução minha pelos acordes (C, G, Am, F). Confirmar antes de usar."},{"id":"dezpc","tipo":"musica","titulo":"10%","artista":"Marília Mendonça","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.google.com/search?q=cifra+10%25+Mar%C3%ADlia+Mendon%C3%A7a","linkVideo":"","cifra":"","letra":"","notas":"Tom ainda não definido. O link é busca, não endereço direto: não dá pra adivinhar o apelido do CifraClub para um título com '%'."},{"id":"i07","tipo":"musica","titulo":"Maus Bocados","artista":"Cristiano Araújo","cantores":["leo"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/cristiano-araujo/maus-bocados/","linkVideo":"","cifra":"","letra":"","notas":"Não achei o tom original em nenhuma fonte confiável."},{"id":"errog","tipo":"musica","titulo":"Erro Gostoso","artista":"Simone Mendes","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/simone-mendes/erro-gostoso/","linkVideo":"","cifra":"","letra":"","notas":"Tom ainda não definido. Uma listagem de transcrição paga indica F#, mas é fonte fraca e sem confirmação — conferir o tom no CifraClub."},{"id":"i03","tipo":"musica","titulo":"Suíte 14","artista":"Henrique & Diego","cantores":["leo"],"tomOriginal":"","tomShow":"C","linkCifra":"https://www.cifraclub.com.br/henrique-e-diego/suite-14/","linkVideo":"","cifra":"","letra":"","notas":"Tem segunda voz (anotação de 18/10)."},{"id":"s08","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s09","tipo":"bloco","titulo":"2º Bloco — Internacional","notas":""},{"id":"i15","tipo":"musica","titulo":"Back to Black","artista":"Amy Winehouse","cantores":["mano"],"tomOriginal":"Dm","tomShow":"D#m","linkCifra":"https://www.cifraclub.com.br/amy-winehouse/back-to-black/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Dm (confiança alta) — Musicnotes ('original published key: D minor'), Karaoke-Version e American Songwriter."},{"id":"i18","tipo":"musica","titulo":"Losing My Religion","artista":"R.E.M.","cantores":["leo"],"tomOriginal":"Am","tomShow":"Am","linkCifra":"https://www.cifraclub.com.br/rem/losing-my-religion/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Am (confiança boa) — o próprio CifraClub lista Am (visto no resultado de busca)."},{"id":"i21","tipo":"musica","titulo":"Every Breath You Take","artista":"The Police","cantores":["mano"],"tomOriginal":"A","tomShow":"B","linkCifra":"https://www.cifraclub.com.br/the-police/every-breath-you-take/","linkVideo":"","cifra":"","letra":"","notas":"Tom original A (confiança boa) — Hooktheory e análise da gravação. O 'Ab' dos sites de cifra é capotraste na 1ª casa."},{"id":"i17","tipo":"musica","titulo":"Lucky","artista":"Jason Mraz & Colbie Caillat","cantores":["mano","dan"],"tomOriginal":"C","tomShow":"C","linkCifra":"https://www.cifraclub.com.br/jason-mraz/lucky/","linkVideo":"","cifra":"","letra":"","notas":"Tom original C (confiança boa) — Ultimate Guitar ('Key: C, no capo') e Hooktheory."},{"id":"i23","tipo":"musica","titulo":"You're Still the One","artista":"Shania Twain","cantores":["mano"],"tomOriginal":"Eb","tomShow":"","linkCifra":"https://www.cifraclub.com.br/shania-twain/youre-still-the-one/","linkVideo":"","cifra":"","letra":"","notas":"Gravação em Eb. Na guitarra costuma-se tocar em D com capotraste na 1ª casa, que soa Eb. Confirmar."},{"id":"i19","tipo":"musica","titulo":"Halo","artista":"Beyoncé","cantores":["mano"],"tomOriginal":"A","tomShow":"","linkCifra":"https://www.cifraclub.com.br/beyonce/halo/","linkVideo":"","cifra":"","letra":"","notas":"No tom original. Tom original A (Musicnotes, várias edições concordam). Você anotou 'original', então é esse."},{"id":"i22","tipo":"musica","titulo":"Always","artista":"Bon Jovi","cantores":["leo"],"tomOriginal":"E","tomShow":"","linkCifra":"https://www.cifraclub.com.br/bon-jovi/always/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Fontes divergem: lead sheet da Musicnotes diz C#m, fontes de guitarra dizem E. Pus E. Confirmar."},{"id":"bmtl","tipo":"musica","titulo":"Bring Me to Life","artista":"Evanescence","cantores":["mano"],"tomOriginal":"Em","tomShow":"","linkCifra":"https://www.cifraclub.com.br/evanescence/bring-me-to-life/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Em (Musicnotes e Hooktheory concordam). Você canta no original. ⚠️ Tem a parte masculina gritada no refrão — combinar se fica com o Leo ou com o Daniel."},{"id":"i27","tipo":"musica","titulo":"Zombie","artista":"The Cranberries","cantores":["mano"],"tomOriginal":"Em","tomShow":"","linkCifra":"https://www.cifraclub.com.br/the-cranberries/zombie/","linkVideo":"","cifra":"","letra":"","notas":"Sem tom anotado — não apareceu nas mensagens. Tom original Em (maioria das fontes). Uma edição da Musicnotes diz Am. Confirmar."},{"id":"i25","tipo":"musica","titulo":"Lose Control","artista":"Teddy Swims","cantores":["mano"],"tomOriginal":"F#m","tomShow":"G#m","linkCifra":"https://www.cifraclub.com.br/teddy-swims/lose-control/","linkVideo":"","cifra":"","letra":"","notas":"Tom original F#m (confiança boa) — Hooktheory e Musicnotes ('Original Published Key: F# Minor')."},{"id":"s20","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s21","tipo":"bloco","titulo":"3º Bloco — Rock brasileiro","notas":""},{"id":"i16","tipo":"musica","titulo":"Do Seu Lado","artista":"Jota Quest","cantores":["leo"],"tomOriginal":"D","tomShow":"","linkCifra":"https://www.cifraclub.com.br/jota-quest/do-seu-lado/","linkVideo":"","cifra":"","letra":"","notas":"⚠️ Nenhuma fonte declara o tom. D é dedução minha pelos acordes (D, Am, G, C). Confirmar antes de usar."},{"id":"i20","tipo":"musica","titulo":"Malandragem","artista":"Cássia Eller","cantores":["leo"],"tomOriginal":"Dm","tomShow":"","linkCifra":"https://www.cifraclub.com.br/cassia-eller/malandragem/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Dm (karaokê + acordes Dm/C/Gm/Bb batem). Confiança média, confirmar."},{"id":"i26","tipo":"musica","titulo":"Carla","artista":"LS Jack","cantores":["leo"],"tomOriginal":"Bm","tomShow":"Bm","linkCifra":"https://www.cifraclub.com.br/ls-jack/carla/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Bm (confiança média) — transcrição do Vagalume feita em cima da gravação de estúdio; abre em Bm."},{"id":"i24","tipo":"musica","titulo":"Anna Júlia","artista":"Los Hermanos","cantores":["leo"],"tomOriginal":"Eb","tomShow":"E","linkCifra":"https://www.cifraclub.com.br/los-hermanos/anna-julia/","linkVideo":"","cifra":"","letra":"","notas":"Tom original Eb (confiança média) — várias fontes apontam a região de Mi bemol; a banda afina meio tom abaixo (Eb Ab Db Gb)."},{"id":"i28","tipo":"musica","titulo":"Meu Erro","artista":"Os Paralamas do Sucesso","cantores":["leo"],"tomOriginal":"A","tomShow":"","linkCifra":"https://www.cifraclub.com.br/paralamas-do-sucesso/meu-erro/","linkVideo":"","cifra":"","letra":"","notas":"Tom original A (LaCuerda e Ultimate Guitar concordam). Confirmar."},{"id":"i29","tipo":"musica","titulo":"Whisky a Go-Go","artista":"Roupa Nova","cantores":["leo"],"tomOriginal":"","tomShow":"E","linkCifra":"https://www.cifraclub.com.br/roupa-nova/whisky-a-go-go/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"s28","tipo":"pausa","titulo":"Pausa","notas":""},{"id":"s29","tipo":"bloco","titulo":"4º Bloco — Sertanejo pra fechar","notas":""},{"id":"i08","tipo":"musica","titulo":"Pássaro de Fogo","artista":"Paula Fernandes","cantores":["mano"],"tomOriginal":"","tomShow":"A","linkCifra":"https://www.cifraclub.com.br/paula-fernandes/passaro-de-fogo/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i10","tipo":"musica","titulo":"Nada Normal","artista":"Victor & Leo","cantores":["leo"],"tomOriginal":"","tomShow":"Bm","linkCifra":"https://www.cifraclub.com.br/victor-e-leo/nada-normal/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i09","tipo":"musica","titulo":"Desejo Imortal","artista":"Gusttavo Lima","cantores":["mano"],"tomOriginal":"","tomShow":"Em","linkCifra":"https://www.cifraclub.com.br/gusttavo-lima/desejo-imortal/","linkVideo":"","cifra":"","letra":"","notas":""},{"id":"i11","tipo":"musica","titulo":"Garçom","artista":"Reginaldo Rossi","cantores":["leo"],"tomOriginal":"","tomShow":"Em","linkCifra":"https://www.cifraclub.com.br/reginaldo-rossi/garcom/","linkVideo":"","cifra":"","letra":"","notas":"Tom original NÃO confirmado. O cifras.com.br lista Gm/Dm, a Roberta Miranda está em Dm/Am e o Otto em Bm. Divergência demais pra calcular semitons. Confira no CifraClub."},{"id":"i06","tipo":"musica","titulo":"Sendo Assim","artista":"Genival Santos","cantores":["mano"],"tomOriginal":"","tomShow":"","linkCifra":"https://www.cifraclub.com.br/genival-santos/sendo-assim/","linkVideo":"","cifra":"","letra":"","notas":"Só a 'Sendo Assim', sem o pot-pourri com 'Muito Estranho'. A versão é a do Genival Santos, o cantor original; você sobe o tom pra igualar ao da Marília Mendonça. Praticar."},{"id":"i12","tipo":"musica","titulo":"Boate Azul","artista":"Bruno & Marrone","cantores":["leo"],"tomOriginal":"","tomShow":"C#m","linkCifra":"https://www.cifraclub.com.br/bruno-e-marrone/boate-azul/","linkVideo":"","cifra":"","letra":"","notas":"Tom original NÃO confirmado. O e-chords sugere Fm, o cifras.com.br traz a versão do Edson e Hudson em F#m, e a intro mistura Fm e Cm. Como ela fecha o show, não arrisco mostrar um cálculo de semitons errado. Confira o 'Tom:' no CifraClub."}]}</script>
+
+<script>
+(function(){
+'use strict';
+var SHELL = document.body.innerHTML;
+var RESET = ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+function el(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+/* ===== estado ===== */
+var SEED = JSON.parse(el('estado-inicial').textContent);
+var CHAVE = 'ordem-do-show:v1';
+var estado = carregar();
+function clonar(o){return JSON.parse(JSON.stringify(o));}
+function carregar(){
+  try{var c=localStorage.getItem(CHAVE);if(c){var g=JSON.parse(c);
+    if(g&&g.base===SEED.versao&&g.estado)return g.estado;}}catch(e){}
+  return clonar(SEED);
+}
+function salvar(){
+  try{localStorage.setItem(CHAVE,JSON.stringify({base:SEED.versao,estado:estado}));}catch(e){}
+  atualizarBarra();
+}
+function sujo(){return JSON.stringify(estado)!==JSON.stringify(SEED);}
+function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
+
+/* ===== capacidade de publicar (D-01) ===== */
+var capArtifact=null, podePublicar=false;
+if(window.claude&&window.claude.use){
+  try{window.claude.use('artifact').then(function(a){capArtifact=a;podePublicar=!!a;atualizarBarra();},
+    function(){});}catch(e){}
+}
+function gerarDocumento(st){
+  var corpo = SHELL.replace(/(<script type="application\/json" id="estado-inicial">)[\s\S]*?(<\/script>)/,
+    function(_,a,b){return a+JSON.stringify(st).replace(/</g,'\\u003c')+b;});
+  if(corpo.indexOf('<title')===-1) corpo='<title>Nota 6 - Show</title>'+corpo;
+  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET+'</style></head><body>'+corpo+'</body></html>';
+}
+function publicar(){
+  if(!capArtifact){aviso('Publicar não está disponível aqui. Use Copiar lista.');return;}
+  var b=el('btn-publicar');b.disabled=true;b.textContent='Publicando…';
+  var novo=clonar(estado);novo.versao=(SEED.versao||0)+1;novo.exemplo=false;
+  capArtifact.publish(gerarDocumento(novo)).then(function(){
+    try{localStorage.removeItem(CHAVE);}catch(e){}
+    b.textContent='Publicado';
+  },function(e){
+    b.disabled=false;b.textContent='Publicar pra todos';
+    var c=e&&e.code;
+    if(c==='conflict')aviso('Alguém publicou antes. Recarregue a página e refaça.');
+    else if(c==='not_granted'||c==='not_writer'){podePublicar=false;atualizarBarra();
+      aviso('Você não tem permissão pra publicar. Use Copiar lista.');}
+    else aviso('Não deu pra publicar agora. Suas alterações continuam salvas aqui.');
+  });
+}
+function atualizarBarra(){
+  var b=el('barra');
+  if(!sujo()){b.hidden=true;return;}
+  b.hidden=false;
+  el('barra-txt').textContent = podePublicar
+    ? 'Alterações ainda não publicadas.'
+    : 'Suas alterações estão só neste aparelho.';
+  el('btn-publicar').hidden=!podePublicar;
+}
+
+/* ===== transposição (RE-01) ===== */
+var SEMI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,'B#':0,Cb:11};
+var SUS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+var BEM=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+var TONS=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+var NOMEPT={'C':'Dó','C#':'Dó#','D':'Ré','Eb':'Mi♭','E':'Mi','F':'Fá','F#':'Fá#','G':'Sol','Ab':'Lá♭','A':'Lá','Bb':'Si♭','B':'Si'};
+var RE_AC=/^([A-G](?:#|b)?)([^\/]*)(?:\/([A-G](?:#|b)?)(.*))?$/;
+var RE_SUF=/^(?:m|M|maj|min|dim|aug|sus|add|alt|º|°|\+|-|\d|#|b|\(|\)|,)*$/;
+function bemol(t){return ['F','Bb','Eb','Ab','Db','Gb'].indexOf(t)>=0;}
+function deslocar(n,s,b){var i=SEMI[n];if(i===undefined)return n;return (b?BEM:SUS)[((i+s)%12+12)%12];}
+function ehAcorde(t){
+  if(!t||t.length>12)return false;
+  var m=t.match(RE_AC);
+  if(!m||SEMI[m[1]]===undefined)return false;
+  return RE_SUF.test(m[2]||'');
+}
+function transporAcorde(t,s,b){
+  var m=t.match(RE_AC);if(!m||SEMI[m[1]]===undefined)return null;
+  var o=deslocar(m[1],s,b)+(m[2]||'');
+  if(m[3])o+='/'+deslocar(m[3],s,b)+(m[4]||'');
+  return o;
+}
+function linhaDeCifra(l){
+  var t=l.trim().split(/\s+/).filter(Boolean);
+  if(!t.length||t.length>12)return false;
+  var ok=0;for(var i=0;i<t.length;i++)if(ehAcorde(t[i]))ok++;
+  return ok/t.length>=0.7;
+}
+function transporLinha(l,s,b){
+  var out='',re=/\S+/g,m;
+  while((m=re.exec(l))){while(out.length<m.index)out+=' ';out+=(transporAcorde(m[0],s,b)||m[0]);}
+  return out;
+}
+function raiz(t){var m=String(t||'').match(/^([A-G](?:#|b)?)/);return m?m[1]:'';}
+function semitons(it){
+  if(!it.tomOriginal||!it.tomShow)return 0;
+  var a=SEMI[raiz(it.tomOriginal)],b=SEMI[raiz(it.tomShow)];
+  if(a===undefined||b===undefined)return 0;
+  var d=((b-a)%12+12)%12;
+  return d>6?d-12:d;
+}
+function transporTexto(txt,s,b){
+  if(!txt)return '';
+  if(!s)return txt;
+  var temColchete=/\[[A-G][^\]\n]{0,10}\]/.test(txt);
+  if(temColchete)return txt.replace(/\[([^\]\n]{1,12})\]/g,function(_,c){
+    var n=transporAcorde(c.trim(),s,b);return '['+(n||c)+']';});
+  return txt.split('\n').map(function(l){return linhaDeCifra(l)?transporLinha(l,s,b):l;}).join('\n');
+}
+function pintarCifra(txt){
+  return txt.split('\n').map(function(l){
+    if(!linhaDeCifra(l))return esc(l);
+    return esc(l).replace(/\S+/g,function(t){return '<b>'+t+'</b>';});
+  }).join('\n');
+}
+
+/* ===== leitor de colagem (D-05) ===== */
+var LIXO=/^(cifra\s*club|cifraclub|tom\s*:|capotraste|afina[çc][ãa]o|ver v[íi]deo|veja tamb[ée]m|imprimir|tocar|ouvir|aumentar|diminuir|transpor|v[íi]deo aula|\s*\d+\s*)$/i;
+function analisar(txt){
+  var r={tom:null,cifra:'',letra:'',linhasAcorde:0,reconheceu:false};
+  if(!txt||!txt.trim())return r;
+  var linhas=txt.replace(/\r/g,'').split('\n');
+  for(var i=0;i<Math.min(linhas.length,30);i++){
+    var m=linhas[i].match(/\btom\s*:?\s*([A-G](?:#|b)?)m?\b/i);
+    if(m&&SEMI[m[1]]!==undefined){r.tom=m[1];break;}
+  }
+  var limpas=linhas.filter(function(l){return !LIXO.test(l.trim());});
+  var letra=[];
+  for(var j=0;j<limpas.length;j++){
+    if(linhaDeCifra(limpas[j]))r.linhasAcorde++;else letra.push(limpas[j]);
+  }
+  r.reconheceu=r.linhasAcorde>0;
+  r.cifra=limpas.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  r.letra=letra.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return r;
+}
+
+/* ===== colagem de letras em lote ===== */
+function normalizar(s){
+  return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .toLowerCase().replace(/[^a-z0-9%]+/g,' ').trim();
+}
+function analisarLote(txt){
+  var mapa={};
+  estado.itens.forEach(function(it,idx){
+    if(it.tipo==='musica'){var n=normalizar(it.titulo); if(n)mapa[n]=idx;}
+  });
+  var atual=null, blocos=[];
+  (txt||'').replace(/\r/g,'').split('\n').forEach(function(l){
+    var n=normalizar(l);
+    if(n && mapa[n]!==undefined){
+      if(atual)blocos.push(atual);
+      atual={idx:mapa[n], titulo:estado.itens[mapa[n]].titulo, linhas:[]};
+    } else if(atual) atual.linhas.push(l);
+  });
+  if(atual)blocos.push(atual);
+  return blocos.map(function(b){
+    b.letra=b.linhas.join('\n').replace(/^\n+|\n+$/g,'').replace(/\n{3,}/g,'\n\n');
+    return b;
+  }).filter(function(b){return b.letra.trim();});
+}
+function modalLetras(){
+  var titulos=estado.itens.filter(function(i){return i.tipo==='musica';})
+    .map(function(i){return i.titulo;});
+  abrirModal('Colar várias letras',
+    '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Cole tudo de uma vez. Antes de cada letra, '+
+    'ponha <strong>o nome da música sozinho numa linha</strong>, exatamente como está na lista. '+
+    'Acento e maiúscula não importam.</p>'+
+    '<div class="aviso" style="font-family:var(--t-mono);font-size:11.5px;white-space:pre-wrap">'+
+    esc(titulos.slice(0,3).join('\n(letra)\n\n')+'\n(letra)')+'</div>'+
+    '<div class="campo" style="margin-top:11px"><label for="L-txt">Texto</label>'+
+    '<textarea id="L-txt" placeholder="Cole aqui…" style="min-height:160px"></textarea></div>'+
+    '<div class="form-acoes" style="margin-top:0"><button class="b-cancelar" id="L-cancelar">Cancelar</button>'+
+    '<button class="b-salvar" id="L-analisar">Analisar</button></div><div id="L-previa"></div>',
+  function(m){
+    el('L-cancelar').onclick=function(){m.remove();};
+    el('L-analisar').onclick=function(){
+      var blocos=analisarLote(el('L-txt').value), pv=el('L-previa');
+      if(!blocos.length){
+        pv.innerHTML='<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
+          'Confira se cada letra vem depois do título sozinho numa linha.</div>';return;}
+      var jaTem=blocos.filter(function(b){return estado.itens[b.idx].letra;}).length;
+      var h='<div class="aviso">Achei letra para <strong>'+blocos.length+'</strong> música'+
+        (blocos.length===1?'':'s')+':<br>'+esc(blocos.map(function(b){return b.titulo;}).join(' · '))+'</div>';
+      if(jaTem)h+='<div class="aviso cuidado">'+jaTem+' já tinha letra. Usar vai <strong>substituir</strong>.</div>';
+      h+='<div class="form-acoes"><button class="b-cancelar" id="L-nao">Cancelar</button>'+
+         '<button class="b-salvar" id="L-sim">Usar nas '+blocos.length+'</button></div>';
+      pv.innerHTML=h;
+      el('L-nao').onclick=function(){m.remove();};
+      el('L-sim').onclick=function(){
+        blocos.forEach(function(b){estado.itens[b.idx].letra=b.letra;});
+        salvar();m.remove();renderLista();aviso(blocos.length+' letras coladas neste aparelho.');
+      };
+    };
+  });
+}
+
+/* ===== voz na letra (RE-02) ===== */
+function blocosVoz(letra){
+  var mapa={};estado.pessoas.forEach(function(p){mapa[p.nome.trim().toLowerCase()]=p.cor;});
+  var out=[],at={nome:null,cor:null,linhas:[]};
+  (letra||'').split('\n').forEach(function(l){
+    var m=l.match(/^\s*([^:\n]{1,24}):\s*$/);
+    if(m){
+      if(at.linhas.length||at.nome)out.push(at);
+      var n=m[1].trim();
+      at={nome:n,cor:mapa[n.toLowerCase()]||null,linhas:[]};
+    }else at.linhas.push(l);
+  });
+  if(at.linhas.length||at.nome)out.push(at);
+  return out.filter(function(b){return b.nome||b.linhas.join('').trim();});
+}
+
+/* ===== lista ===== */
+var filtro=[], reordenando=false;
+function pessoa(id){for(var i=0;i<estado.pessoas.length;i++)if(estado.pessoas[i].id===id)return estado.pessoas[i];return null;}
+function musicas(){return estado.itens.filter(function(i){return i.tipo==='musica';});}
+
+function renderCabecalho(){
+  el('nome-show').textContent=estado.show.nome||'Nota 6 - Show';
+  var p=[];
+  if(estado.show.data)p.push(estado.show.data.split('-').reverse().join('/'));
+  if(estado.show.local)p.push(estado.show.local);
+  p.push(musicas().length+' música'+(musicas().length===1?'':'s'));
+  el('sub-show').textContent=p.join(' · ');
+}
+function renderChips(){
+  var c=el('chips');c.innerHTML='';
+  estado.pessoas.forEach(function(p){
+    var b=document.createElement('button');
+    b.className='chip';b.setAttribute('aria-pressed',filtro.indexOf(p.id)>=0?'true':'false');
+    b.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
+    b.onclick=function(){
+      var i=filtro.indexOf(p.id);if(i>=0)filtro.splice(i,1);else filtro.push(p.id);
+      renderChips();renderLista();
+    };
+    c.appendChild(b);
+  });
+}
+function renderLista(){
+  var busca=(el('busca').value||'').trim().toLowerCase();
+  var ol=el('lista');ol.innerHTML='';
+  var n=0,vistos=0;
+  estado.itens.forEach(function(it,idx){
+    if(it.tipo==='musica')n++;
+    var num=it.tipo==='musica'?n:null;
+    if(busca&&((it.titulo||'')+' '+(it.artista||'')).toLowerCase().indexOf(busca)<0)return;
+    if(filtro.length){
+      if(it.tipo!=='musica')return;
+      if(!(it.cantores||[]).some(function(c){return filtro.indexOf(c)>=0;}))return;
+    }
+    vistos++;
+    ol.appendChild(it.tipo==='musica'?linhaMusica(it,idx,num):
+                   it.tipo==='bloco'?linhaBloco(it,idx):linhaPausa(it,idx));
+  });
+  if(!vistos){
+    var li=document.createElement('li');li.className='vazio';
+    li.textContent = estado.itens.length===0
+      ? 'Nenhuma música ainda. Toque em + Música aqui embaixo.'
+      : (busca?'Nada com esse nome.':'Ninguém canta nada com esse filtro.');
+    ol.appendChild(li);
+  }
+  renderCabecalho();
+}
+function botoesOrdem(idx){
+  var d=document.createElement('div');d.className='ord';
+  function b(txt,lab,fn,off){
+    var x=document.createElement('button');x.textContent=txt;x.setAttribute('aria-label',lab);
+    x.disabled=off;x.onclick=function(ev){ev.stopPropagation();fn();};return x;}
+  d.appendChild(b('↑','Subir',function(){mover(idx,-1);},idx===0));
+  d.appendChild(b('↓','Descer',function(){mover(idx,1);},idx===estado.itens.length-1));
+  return d;
+}
+function mover(i,d){
+  var j=i+d;if(j<0||j>=estado.itens.length)return;
+  var t=estado.itens[i];estado.itens[i]=estado.itens[j];estado.itens[j]=t;
+  salvar();renderLista();
+}
+function linhaMusica(it,idx,num){
+  var li=document.createElement('li');
+  var row=document.createElement('div');row.className='item';
+  var nd=document.createElement('div');nd.className='num';nd.textContent=num;row.appendChild(nd);
+  var corpo=document.createElement('button');corpo.className='item-corpo';corpo.style.cssText='text-align:left;padding:0';
+  var s=semitons(it);
+  var tom='';
+  if(it.tomOriginal&&it.tomShow&&s!==0)
+    tom='<span class="tom">'+esc(it.tomOriginal)+' → '+esc(it.tomShow)+'</span>';
+  else if(it.tomShow||it.tomOriginal)
+    tom='<span class="tom">'+esc(it.tomShow||it.tomOriginal)+'</span>';
+  var pontos=(it.cantores||[]).map(function(c){var p=pessoa(c);
+    return p?'<span class="ponto" style="background:'+esc(p.cor)+'" title="'+esc(p.nome)+'"></span>':'';}).join('');
+  var marcas=[];
+  if(it.cifra)marcas.push('cifra');
+  if(it.letra)marcas.push('letra');
+  if(it.linkVideo)marcas.push('vídeo');
+  corpo.innerHTML='<div class="item-titulo">'+esc(it.titulo||'Sem título')+'</div>'+
+    '<div class="item-meta">'+(pontos?'<span class="pontos">'+pontos+'</span>':'')+
+    (it.artista?'<span>'+esc(it.artista)+'</span>':'')+tom+
+    (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+
+    (it.notas?'<svg class="ic-nota" viewBox="0 0 16 16" role="img" aria-label="tem anotação">'+
+      '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'')+'</div>';
+  corpo.onclick=function(){abrirMusica(idx);};
+  row.appendChild(corpo);
+  if(reordenando)row.appendChild(botoesOrdem(idx));
+  li.appendChild(row);return li;
+}
+function linhaPausa(it,idx){
+  var li=document.createElement('li');
+  var row=document.createElement('div');row.className='pausa';
+  var b=document.createElement('button');b.className='pausa-txt';b.style.cssText='padding:0';
+  b.textContent='⏸ '+(it.titulo||'Pausa');
+  b.onclick=function(){abrirMusica(idx);};
+  row.appendChild(b);
+  var r=document.createElement('span');r.className='pausa-risco';row.appendChild(r);
+  if(reordenando)row.appendChild(botoesOrdem(idx));
+  li.appendChild(row);return li;
+}
+
+function linhaBloco(it,idx){
+  var li=document.createElement('li');
+  var row=document.createElement('div');row.className='bloco';
+  var b=document.createElement('button');b.className='bloco-txt';
+  b.textContent=it.titulo||'Bloco';
+  b.onclick=function(){abrirMusica(idx);};
+  row.appendChild(b);
+  if(reordenando)row.appendChild(botoesOrdem(idx));
+  li.appendChild(row);return li;
+}
+
+/* ===== tela música ===== */
+var atualIdx=-1, abaAtual='letra', tamanho=21, tipoForm=null;
+try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
+var wake=null;
+function telaAcesa(on){
+  try{
+    if(on&&'wakeLock' in navigator&&!wake){
+      navigator.wakeLock.request('screen').then(function(w){wake=w;w.addEventListener('release',function(){wake=null;});},function(){});
+    }else if(!on&&wake){wake.release();wake=null;}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&!el('tela-musica').hidden)telaAcesa(true);
+});
+function abrirMusica(idx){
+  atualIdx=idx;abaAtual='letra';
+  el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
+  el('m-form').hidden=true;el('m-leitura').hidden=false;
+  document.body.style.overflow='hidden';
+  telaAcesa(true);renderMusica();
+}
+function fecharMusica(){
+  el('tela-musica').hidden=true;el('rodape-lista').hidden=false;
+  document.body.style.overflow='';
+  telaAcesa(false);renderLista();
+}
+function renderMusica(){
+  var it=estado.itens[atualIdx];if(!it){fecharMusica();return;}
+  var ms=musicas();
+  var pos=it.tipo==='musica'?ms.indexOf(it)+1:null;
+  el('m-contador').textContent=pos?pos+' / '+ms.length:(it.tipo==='bloco'?'Bloco':'Pausa');
+  el('m-titulo').textContent=it.titulo||'Sem título';
+  el('m-artista').textContent=it.artista||'';
+  el('m-artista').hidden=!it.artista;
+  var d=el('m-dados');d.innerHTML='';
+  if(it.tipo==='musica'){
+    var s=semitons(it);
+    var t=document.createElement('span');t.className='m-tom';
+    if(it.tomOriginal&&it.tomShow&&s!==0)
+      t.textContent='Tom: '+it.tomOriginal+' → '+it.tomShow+' ('+(s>0?'+':'')+s+')';
+    else if(it.tomShow||it.tomOriginal)t.textContent='Tom: '+(it.tomShow||it.tomOriginal);
+    else t.textContent='Tom não definido';
+    d.appendChild(t);
+    (it.cantores||[]).forEach(function(c){
+      var p=pessoa(c);if(!p)return;
+      var e=document.createElement('span');e.className='m-link';
+      e.style.borderColor=p.cor;
+      e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
+      d.appendChild(e);
+    });
+    d.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
+    if(it.linkCifra)d.appendChild(linkExterno(it.linkCifra,'CifraClub ↗'));
+    if(it.linkVideo)d.appendChild(linkExterno(it.linkVideo,'Ver vídeo ↗'));
+  }
+  el('m-abas').hidden=it.tipo!=='musica';
+  renderAbas();renderConteudo();
+  var i=ms.indexOf(it);
+  el('m-anterior').disabled=atualIdx<=0;
+  el('m-proxima').disabled=atualIdx>=estado.itens.length-1;
+  el('m-rolagem').scrollTop=0;
+}
+function linkExterno(href,txt){
+  var a=document.createElement('a');a.className='m-link';a.href=href;
+  a.target='_blank';a.rel='noopener noreferrer';a.textContent=txt;return a;
+}
+function renderAbas(){
+  Array.prototype.forEach.call(el('m-abas').children,function(b){
+    b.setAttribute('aria-selected',b.dataset.aba===abaAtual?'true':'false');});
+}
+function buscaCifra(it){
+  return 'https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
+}
+function vazioComLink(it,texto){
+  var h='<p class="sem" style="padding-bottom:14px">'+texto+'</p>';
+  if(it.linkCifra){
+    h+='<a class="m-link" href="'+esc(it.linkCifra)+'" target="_blank" rel="noopener noreferrer" '+
+       'style="display:flex;justify-content:center;min-height:54px;font-size:15px;'+
+       'border-color:var(--brasa);color:var(--brasa)">Abrir letra e cifra no site ↗</a>';
+  }
+  var busca='https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
+  h+='<p class="sem" style="padding-top:14px;font-size:13px">Não abriu? '+
+     '<a href="'+busca+'" target="_blank" rel="noopener noreferrer" style="color:var(--brasa)">buscar a cifra</a>.'+
+     '<br><br>Pra aparecer aqui em letra grande, copie o texto no site e use '+
+     '<strong>Editar → Colar cifra</strong>.</p>';
+  return h;
+}
+function renderConteudo(){
+  var it=estado.itens[atualIdx],c=el('m-conteudo');c.innerHTML='';
+  if(it.tipo!=='musica'){
+    c.innerHTML='<p class="sem">'+(it.tipo==='bloco'?'Título de bloco.':'Pausa no show.')+
+      (it.notas?'<br><br>'+esc(it.notas):'')+'</p>';return;
+  }
+  if(abaAtual==='letra'){
+    if(!it.letra){c.innerHTML=vazioComLink(it,'A letra ainda não está guardada aqui.');return;}
+    blocosVoz(it.letra).forEach(function(b){
+      var d=document.createElement('div');d.className='letra-bloco';
+      if(b.cor)d.style.borderLeftColor=b.cor;
+      var h='';
+      if(b.nome)h+='<div class="letra-voz" style="color:'+esc(b.cor||'var(--palco-tinta2)')+'">'+esc(b.nome)+'</div>';
+      h+='<p class="letra-txt" style="--tam:'+tamanho+'px">'+esc(b.linhas.join('\n').replace(/^\n+|\n+$/g,''))+'</p>';
+      d.innerHTML=h;c.appendChild(d);
+    });
+  }else if(abaAtual==='cifra'){
+    if(!it.cifra){
+      var avisoTom = it.tomShow||it.tomOriginal
+        ? ' No site, transponha para <strong>'+esc(it.tomShow||it.tomOriginal)+'</strong>.' : '';
+      c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+avisoTom);return;}
+    var s=semitons(it);
+    var txt=transporTexto(it.cifra,s,bemol(raiz(it.tomShow)));
+    c.innerHTML='<pre class="cifra-txt" style="--tam:'+tamanho+'px">'+pintarCifra(txt)+'</pre>'+
+      (s!==0?'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show ('+esc(it.tomShow)+').</p>':'');
+  }else{
+    c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
+      :'<p class="sem">Sem anotações.</p>';
+  }
+}
+function irPara(d){
+  var j=atualIdx+d;
+  if(j<0||j>=estado.itens.length)return;
+  atualIdx=j;el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
+}
+
+/* ===== formulário ===== */
+var DATALIST=(function(){
+  var ts=['C','Cm','C#','C#m','Db','D','Dm','D#','D#m','Eb','Ebm','E','Em','F','Fm','F#','F#m',
+          'G','Gm','G#','G#m','Ab','Abm','A','Am','Bb','Bbm','B','Bm'];
+  return '<datalist id="lista-tons">'+ts.map(function(t){
+    return '<option value="'+t+'"></option>';}).join('')+'</datalist>';
+})();
+function abrirForm(){
+  var it=estado.itens[atualIdx];
+  el('m-leitura').hidden=true;el('m-form').hidden=false;
+  var f=el('m-form');f.className='form';
+  if(it.tipo!=='musica'){
+    tipoForm=it.tipo;
+    f.innerHTML='<div class="campo"><label>O que é esta linha</label><div class="marcadores">'+
+      '<button class="marcador" type="button" id="f-tp">⏸ Pausa</button>'+
+      '<button class="marcador" type="button" id="f-tb">▸ Título de bloco</button></div>'+
+      '<p class="ajuda">Pausa é um intervalo. Bloco é o título de uma parte do show.</p></div>'+
+      '<div class="campo"><label for="f-titulo">Texto</label>'+
+      '<input id="f-titulo" value="'+esc(it.titulo)+'"></div>'+
+      '<div class="campo"><label for="f-notas">Anotações</label>'+
+      '<textarea id="f-notas" class="letra">'+esc(it.notas||'')+'</textarea></div>'+
+      '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
+      '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
+      '<button class="b-excluir" id="f-excluir">Excluir</button>';
+    var tp=el('f-tp'),tb=el('f-tb');
+    var pintTipo=function(){
+      tp.setAttribute('aria-pressed',tipoForm==='pausa'?'true':'false');
+      tb.setAttribute('aria-pressed',tipoForm==='bloco'?'true':'false');
+      tb.style.color=tipoForm==='bloco'?'var(--brasa)':'';
+    };
+    tp.onclick=function(){tipoForm='pausa';pintTipo();};
+    tb.onclick=function(){tipoForm='bloco';pintTipo();};
+    pintTipo();
+  }else{
+    f.innerHTML=
+      '<div class="campo"><label for="f-titulo">Música</label><input id="f-titulo" value="'+esc(it.titulo)+'"></div>'+
+      '<div class="campo"><label for="f-artista">Artista</label><input id="f-artista" value="'+esc(it.artista||'')+'"></div>'+
+      '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div></div>'+
+      '<div class="dois"><div class="campo"><label for="f-tom1">Tom original</label>'+
+      '<input id="f-tom1" list="lista-tons" autocapitalize="off" placeholder="ex.: G" value="'+esc(it.tomOriginal||'')+'"></div>'+
+      '<div class="campo"><label for="f-tom2">Tom no show</label>'+
+      '<input id="f-tom2" list="lista-tons" autocapitalize="off" placeholder="ex.: Am" value="'+esc(it.tomShow||'')+'"></div></div>'+DATALIST+
+      '<div class="campo"><label for="f-linkc">Link da cifra</label>'+
+      '<input id="f-linkc" type="url" inputmode="url" placeholder="https://..." value="'+esc(it.linkCifra||'')+'"></div>'+
+      '<div class="campo"><label for="f-linkv">Link do vídeo</label>'+
+      '<input id="f-linkv" type="url" inputmode="url" placeholder="https://youtube.com/..." value="'+esc(it.linkVideo||'')+'">'+
+      '<p class="ajuda">Abre o vídeo no YouTube, em aba nova. O player não roda dentro da página.</p></div>'+
+      '<div class="campo"><label for="f-cifra">Cifra</label>'+
+      '<button class="m-btn" id="f-colar" style="width:100%;margin-bottom:7px">📋 Colar cifra de um site</button>'+
+      '<textarea id="f-cifra">'+esc(it.cifra||'')+'</textarea>'+
+      '<p class="ajuda">Acordes acima da letra. A transposição usa isto.</p></div>'+
+      '<div class="campo"><label for="f-letra">Letra</label>'+
+      '<textarea id="f-letra" class="letra">'+esc(it.letra||'')+'</textarea>'+
+      '<p class="ajuda">Uma linha com só o nome e dois pontos (ex.: <strong>Pai:</strong>) troca a voz dali pra frente.</p></div>'+
+      '<div class="campo"><label for="f-notas">Anotações</label>'+
+      '<textarea id="f-notas" class="letra" style="min-height:80px">'+esc(it.notas||'')+'</textarea></div>'+
+      '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
+      '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
+      '<button class="b-excluir" id="f-excluir">Excluir música</button>';
+    var mc=el('f-cantores');
+    estado.pessoas.forEach(function(p){
+      var b=document.createElement('button');b.className='marcador';b.type='button';
+      var on=(it.cantores||[]).indexOf(p.id)>=0;
+      b.setAttribute('aria-pressed',on?'true':'false');
+      if(on)b.style.color=p.cor;
+      b.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
+      b.onclick=function(){
+        var v=b.getAttribute('aria-pressed')==='true';
+        b.setAttribute('aria-pressed',v?'false':'true');
+        b.style.color=v?'':p.cor;
+      };
+      mc.appendChild(b);
+    });
+    el('f-colar').onclick=modalColar;
+  }
+  el('f-cancelar').onclick=function(){el('m-form').hidden=true;el('m-leitura').hidden=false;};
+  el('f-salvar').onclick=salvarForm;
+  var ex=el('f-excluir'),armado=false,tmr=null;
+  ex.onclick=function(){
+    if(!armado){armado=true;ex.classList.add('confirma');ex.textContent='Tocar de novo pra excluir';
+      tmr=setTimeout(function(){armado=false;ex.classList.remove('confirma');
+        ex.textContent=estado.itens[atualIdx].tipo==='musica'?'Excluir música':'Excluir';},4000);
+      return;}
+    clearTimeout(tmr);
+    estado.itens.splice(atualIdx,1);salvar();fecharMusica();aviso('Excluído.');
+  };
+  el('m-rolagem').scrollTop=0;
+}
+function salvarForm(){
+  var it=estado.itens[atualIdx];
+  it.titulo=el('f-titulo').value.trim();
+  it.notas=el('f-notas').value;
+  if(it.tipo==='musica'){
+    it.artista=el('f-artista').value.trim();
+    it.tomOriginal=el('f-tom1').value.trim();
+    it.tomShow=el('f-tom2').value.trim();
+    it.linkCifra=el('f-linkc').value.trim();
+    it.linkVideo=el('f-linkv').value.trim();
+    it.cifra=el('f-cifra').value;
+    it.letra=el('f-letra').value;
+    it.cantores=[];
+    Array.prototype.forEach.call(el('f-cantores').children,function(b,i){
+      if(b.getAttribute('aria-pressed')==='true')it.cantores.push(estado.pessoas[i].id);
+    });
+  }else if(tipoForm){it.tipo=tipoForm;}
+  salvar();el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo neste aparelho.');
+}
+
+/* ===== modais ===== */
+function abrirModal(titulo,corpoHTML,montar){
+  var m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div class="modal-caixa"><div class="modal-topo gutter"><h2>'+esc(titulo)+'</h2>'+
+    '<button class="icone-btn" data-fechar aria-label="Fechar">✕</button></div>'+
+    '<div class="modal-corpo gutter">'+corpoHTML+'</div></div>';
+  el('modais').appendChild(m);
+  m.querySelector('[data-fechar]').onclick=function(){m.remove();};
+  m.onclick=function(e){if(e.target===m)m.remove();};
+  if(montar)montar(m);
+  return m;
+}
+function modalColar(){
+  var it=estado.itens[atualIdx];
+  var m=abrirModal('Colar cifra',
+    '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Copie o <strong>texto</strong> da cifra no site e cole aqui. '+
+    'Colar o link não funciona — a página não consegue ler endereços de fora.</p>'+
+    '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto copiado</label>'+
+    '<textarea id="c-txt" placeholder="Cole aqui…" style="min-height:140px"></textarea></div>'+
+    '<div class="form-acoes" style="margin-top:0"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="c-analisar">Analisar</button></div>'+
+    '<div id="c-previa"></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    el('c-analisar').onclick=function(){
+      var r=analisar(el('c-txt').value);
+      var p=el('c-previa');
+      if(!el('c-txt').value.trim()){p.innerHTML='<div class="aviso">Cole algum texto primeiro.</div>';return;}
+      var h='';
+      if(!r.reconheceu){
+        h+='<div class="aviso cuidado"><strong>Não consegui separar os acordes da letra.</strong><br>'+
+          'Vou pôr o texto inteiro na aba Cifra, sem separar — dá pra ajustar à mão depois.</div>';
+      }else{
+        h+='<div class="aviso">Achei <strong>'+r.linhasAcorde+'</strong> linha'+(r.linhasAcorde===1?'':'s')+
+          ' de acordes.'+(r.tom?' Tom lido: <strong>'+esc(r.tom)+'</strong> (sugerido — confira).':
+          ' Não achei o tom no texto.')+'<br><strong>Confira antes de usar.</strong></div>';
+      }
+      h+='<div class="previa"><div class="previa-cab">Vai pra aba Cifra</div>'+
+        '<pre class="previa-corpo">'+esc(r.cifra||'(vazio)')+'</pre></div>';
+      if(r.reconheceu)
+        h+='<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
+          '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
+      if(it.cifra||it.letra)
+        h+='<div class="aviso cuidado">Esta música já tem conteúdo. Usar vai <strong>substituir</strong>.</div>';
+      h+='<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">Cancelar</button>'+
+        '<button class="b-salvar" id="c-usar">Usar</button></div>';
+      p.innerHTML=h;
+      el('c-cancelar').onclick=function(){m.remove();};
+      el('c-usar').onclick=function(){
+        it._backup={cifra:it.cifra,letra:it.letra,tomOriginal:it.tomOriginal};
+        it.cifra=r.cifra;
+        if(r.reconheceu&&r.letra)it.letra=r.letra;
+        if(r.tom)it.tomOriginal=r.tom;
+        salvar();m.remove();abrirForm();aviso('Importado. Dá pra desfazer no botão Desfazer importação.');
+      };
+    };
+  });
+}
+function modalAjustes(){
+  abrirModal('Ajustes',
+    '<div class="campo"><label for="a-nome">Nome do show</label><input id="a-nome" value="'+esc(estado.show.nome||'')+'"></div>'+
+    '<div class="dois"><div class="campo"><label for="a-data">Data</label><input id="a-data" type="date" value="'+esc(estado.show.data||'')+'"></div>'+
+    '<div class="campo"><label for="a-local">Local</label><input id="a-local" value="'+esc(estado.show.local||'')+'"></div></div>'+
+    '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
+    '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button></div>'+
+    '<div class="campo"><label>Letras</label>'+
+    '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
+    '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" id="a-copiar">Copiar lista</button>'+
+    '<button class="b-salvar" id="a-salvar">Salvar</button></div>'+
+    (estado.exemplo?'<button class="b-excluir" id="a-limpar">Apagar os exemplos e começar do zero</button>':''),
+  function(m){
+    var PAL=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
+    var temp=clonar(estado.pessoas);
+    function pint(){
+      var c=el('a-pessoas');c.innerHTML='';
+      temp.forEach(function(p,i){
+        var d=document.createElement('div');d.className='pessoa-linha';
+        d.innerHTML='<input type="text" value="'+esc(p.nome)+'" aria-label="Nome">'+
+          '<button class="icone-btn" aria-label="Remover">✕</button>';
+        d.querySelector('input').oninput=function(e){temp[i].nome=e.target.value;};
+        d.querySelector('button').onclick=function(){temp.splice(i,1);pint();};
+        c.appendChild(d);
+        var cs=document.createElement('div');cs.className='cores';cs.style.marginBottom='13px';
+        PAL.forEach(function(cor){
+          var b=document.createElement('button');b.className='cor-opt';b.style.background=cor;
+          b.setAttribute('aria-pressed',cor===p.cor?'true':'false');
+          b.setAttribute('aria-label','Cor '+cor);
+          b.onclick=function(){temp[i].cor=cor;pint();};
+          cs.appendChild(b);
+        });
+        c.appendChild(cs);
+      });
+    }
+    pint();
+    el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
+    el('a-letras').onclick=function(){m.remove();modalLetras();};
+    el('a-copiar').onclick=function(){copiarLista();};
+    el('a-salvar').onclick=function(){
+      estado.show.nome=el('a-nome').value.trim()||'Nota 6 - Show';
+      estado.show.data=el('a-data').value;
+      estado.show.local=el('a-local').value.trim();
+      estado.pessoas=temp.filter(function(p){return p.nome.trim();});
+      var ids=estado.pessoas.map(function(p){return p.id;});
+      estado.itens.forEach(function(it){
+        if(it.cantores)it.cantores=it.cantores.filter(function(c){return ids.indexOf(c)>=0;});});
+      filtro=filtro.filter(function(f){return ids.indexOf(f)>=0;});
+      salvar();m.remove();renderChips();renderLista();aviso('Ajustes salvos.');
+    };
+    if(el('a-limpar'))el('a-limpar').onclick=function(){
+      estado.itens=[];estado.exemplo=false;salvar();m.remove();renderLista();aviso('Exemplos apagados.');
+    };
+  });
+}
+function textoDaLista(){
+  var l=[(estado.show.nome||'Nota 6 - Show').toUpperCase()];
+  if(estado.show.data)l.push(estado.show.data.split('-').reverse().join('/'));
+  l.push('');
+  var n=0;
+  estado.itens.forEach(function(it){
+    if(it.tipo==='pausa'){l.push('— '+(it.titulo||'Pausa')+' —');return;}
+    n++;
+    var p=[n+'. '+(it.titulo||'Sem título')];
+    if(it.artista)p.push('— '+it.artista);
+    if(it.tomOriginal&&it.tomShow&&it.tomOriginal!==it.tomShow)p.push('('+it.tomOriginal+'→'+it.tomShow+')');
+    else if(it.tomShow||it.tomOriginal)p.push('('+(it.tomShow||it.tomOriginal)+')');
+    var c=(it.cantores||[]).map(function(x){var q=pessoa(x);return q?q.nome:'';}).filter(Boolean);
+    if(c.length)p.push('· '+c.join(', '));
+    l.push(p.join(' '));
+  });
+  return l.join('\n');
+}
+function copiarLista(){
+  var t=textoDaLista();
+  try{
+    navigator.clipboard.writeText(t).then(function(){aviso('Lista copiada. Cole no WhatsApp.');},
+      function(){mostrarTexto(t);});
+  }catch(e){mostrarTexto(t);}
+}
+function mostrarTexto(t){
+  abrirModal('Copiar lista','<p class="ajuda" style="color:var(--tinta2)">Selecione e copie:</p>'+
+    '<div class="campo"><textarea class="letra" style="min-height:230px">'+esc(t)+'</textarea></div>',
+    function(m){var ta=m.querySelector('textarea');ta.focus();ta.select();});
+}
+var tToast=null;
+function aviso(txt){
+  var t=el('toast');t.textContent=txt;t.hidden=false;
+  clearTimeout(tToast);tToast=setTimeout(function(){t.hidden=true;},3400);
+}
+
+/* ===== ações ===== */
+function adicionar(tipo){
+  var it = tipo==='pausa'
+    ? {id:novoId(),tipo:'pausa',titulo:'Pausa',notas:''}
+    : {id:novoId(),tipo:'musica',titulo:'',artista:'',cantores:[],tomOriginal:'G',tomShow:'G',
+       linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
+  estado.itens.push(it);salvar();renderLista();
+  abrirMusica(estado.itens.length-1);abrirForm();
+  setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
+}
+el('btn-musica').onclick=function(){adicionar('musica');};
+el('btn-pausa').onclick=function(){adicionar('pausa');};
+el('btn-ajustes').onclick=modalAjustes;
+el('btn-copiar').onclick=copiarLista;
+el('btn-publicar').onclick=publicar;
+el('btn-reordenar').onclick=function(){
+  reordenando=!reordenando;
+  el('btn-reordenar').textContent=reordenando?'Pronto ✓':'Reordenar';
+  el('btn-reordenar').classList.toggle('forte',reordenando);
+  renderLista();
+};
+el('btn-palco').onclick=function(){
+  var i=estado.itens.findIndex(function(x){return x.tipo==='musica';});
+  if(i<0){aviso('Adicione uma música primeiro.');return;}
+  abrirMusica(i);
+};
+el('busca').oninput=renderLista;
+el('m-voltar').onclick=fecharMusica;
+el('m-editar').onclick=function(){
+  if(el('m-form').hidden)abrirForm();
+  else{el('m-form').hidden=true;el('m-leitura').hidden=false;}
+};
+el('m-anterior').onclick=function(){irPara(-1);};
+el('m-proxima').onclick=function(){irPara(1);};
+el('m-menor').onclick=function(){tamanho=Math.max(14,tamanho-2);guardarTam();renderConteudo();};
+el('m-maior').onclick=function(){tamanho=Math.min(42,tamanho+2);guardarTam();renderConteudo();};
+function guardarTam(){try{localStorage.setItem(CHAVE+':tam',String(tamanho));}catch(e){}}
+Array.prototype.forEach.call(el('m-abas').children,function(b){
+  b.onclick=function(){abaAtual=b.dataset.aba;renderAbas();renderConteudo();};});
+
+/* arrastar pro lado (RF-17) */
+var x0=null,y0=null;
+var zona=el('tela-musica');
+zona.addEventListener('touchstart',function(e){
+  if(!el('m-form').hidden)return;
+  x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+zona.addEventListener('touchend',function(e){
+  if(x0===null)return;
+  var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0;
+  x0=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)irPara(dx<0?1:-1);
+},{passive:true});
+document.addEventListener('keydown',function(e){
+  if(el('tela-musica').hidden||!el('m-form').hidden)return;
+  if(e.key==='ArrowRight')irPara(1);
+  else if(e.key==='ArrowLeft')irPara(-1);
+  else if(e.key==='Escape')fecharMusica();
+});
+
+renderChips();renderLista();atualizarBarra();
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,114 @@
+# Arquitetura do Nota 6 - Show
+Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
+
+## O que é
+- Um arquivo só, `index.html`, com HTML, CSS e JavaScript, sem biblioteca e sem etapa de montagem.
+- Está publicado no Vercel (serviço de hospedagem de sites) e a banda abre pelo link, sem login. Informação de Manoela em 22/12/2026.
+- O `CLAUDE.md` ainda diz que o app é publicado como artefato do Claude: pendente de validação (Manoela aprova a correção).
+- Como o arquivo sobe para o Vercel: pendente de validação (Manoela). Não há ferramenta do Vercel neste computador nem configuração na pasta.
+
+## Mapa do repositório
+- `index.html` — o app inteiro.
+- `index-v26.html` — cópia da versão 26, de antes da Fase 1. Não é publicada; sai quando a fase fechar.
+- `CLAUDE.md` — regras do projeto.
+- `.claude/skills/` — as skills.
+- `docs/produto/` — visão e fases.
+- `docs/funcionalidades/fase-<n>/` — um documento por funcionalidade e, ao lado, o plano técnico (`<nn>-<nome>-plano.md`).
+- `docs/tecnico/arquitetura.md` — este arquivo.
+- `docs/memoria/` — decisões e aprendizados (ainda não existe).
+
+## Partes do index.html
+Os comentários de seção do arquivo servem de índice.
+- CSS: variáveis no `:root`, depois blocos "TELA LISTA", "TELA MÚSICA", "FORMULÁRIO", "MODAIS" e "BARRA DE PUBLICAÇÃO".
+- HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#barra`, `#modais`, `#toast`.
+- `<script id="estado-inicial">` — os dados do show, em JSON.
+- `estado` — carrega, salva e compara o estado (`carregar`, `salvar`, `sujo`, `novoId`).
+- `capacidade de publicar` — `gerarDocumento`, `publicar`, `atualizarBarra`. Só funciona dentro do Claude.
+- `transposição` — `semitons`, `transporAcorde`, `transporLinha`, `transporTexto`, `linhaDeCifra`, `pintarCifra`.
+- `leitor de colagem` — `analisar` separa cifra e letra de um texto colado.
+- `colagem de letras em lote` — `normalizar`, `analisarLote`, `modalLetras`.
+- `voz na letra` — `blocosVoz` pinta as partes de cada cantor.
+- `lista` — `renderCabecalho`, `renderChips`, `renderLista`, `linhaMusica`, `linhaPausa`, `linhaBloco`, `mover`.
+- `tela música` — `abrirMusica`, `fecharMusica`, `renderMusica`, `renderConteudo`, `irPara`, `telaAcesa`.
+- `formulário` — `abrirForm`, `salvarForm`.
+- `modais` — `abrirModal`, `modalColar`, `modalAjustes`, `copiarLista`, `aviso`.
+- `ações` — liga os botões, o arrastar para o lado e as setas do teclado.
+
+## Dados do show
+
+### Como é hoje (versão 26)
+- Um objeto: `versao`, `exemplo`, `show` (`nome`, `data`, `local`), `pessoas` (`id`, `nome`, `cor`) e `itens`.
+- Cada item tem `id`, `tipo` (`musica`, `bloco` ou `pausa`), `titulo` e `notas`. A música tem também `artista`, `cantores` (lista de ids), `tomOriginal`, `tomShow`, `linkCifra`, `linkVideo`, `cifra` e `letra`.
+- A versão 26 tem 29 músicas, 4 blocos e 3 pausas. `show.data` está vazia. `cifra` e `letra` estão vazias em todas as músicas.
+
+### Como fica na Fase 1
+Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dados do Google), numa árvore com a raiz `nota6`:
+
+```
+nota6/
+  pessoas/<id>          { nome, cor, ordem }
+  generos/<id>          "<nome do gênero>"
+  musicas/<id>          { titulo, artista, genero, cantores: { <idPessoa>: true },
+                          tomOriginal, tomShow, situacao, treino: { <idPessoa>: true }, relevancia,
+                          linkCifra, linkVideo, cifra, letra, notas }
+  shows/<id>            { nome, data, local, criadoEm }
+  itens/<idShow>/<id>   { tipo, ordem, musica }            (música)
+                        { tipo, ordem, titulo, notas }     (bloco ou pausa)
+```
+
+- `genero` guarda o nome do gênero em texto; vazio é `""`.
+- `situacao` é `treino`, `ensaio` ou `pronta`; os nomes que o músico vê ("Treino individual", "Ensaio", "Pronta") ficam no código. `treino` guarda quem já marcou o treino individual.
+- `pessoas` são os integrantes da banda; "quem canta" é escolhido entre eles.
+- `relevancia` é 1, 2 ou 3; sem valor, o campo não existe.
+- `data` é `aaaa-mm-dd` ou `""`. `criadoEm` é o momento da criação, em milissegundos.
+- `ordem` é um número com casas decimais. Mover um item grava só a `ordem` dele, com a média das ordens dos dois vizinhos novos.
+- `cantores` é um mapa, e não uma lista, para que dois aparelhos possam marcar cantores diferentes sem um apagar o outro.
+- O banco não guarda lista vazia nem campo sem valor. O código trata campo ausente como vazio.
+- Dentro do app, o código monta um `estado` com o mesmo desenho de hoje (`show`, `pessoas`, `itens`) para o show aberto, e as telas continuam lendo dele.
+
+## Como o estado é salvo e publicado
+
+### Como é hoje
+- O estado inicial vem do bloco `estado-inicial`. O que cada pessoa altera fica no `localStorage` (memória do navegador) do aparelho dela, na chave `ordem-do-show:v1`, e só vale enquanto a `versao` do arquivo for a mesma.
+- "Publicar pra todos" não funciona no Vercel. Uma alteração só chega à banda quando o arquivo é publicado de novo.
+
+### Como fica na Fase 1
+- Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `nota6.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
+- Gravar: `fetch` com `PATCH`, enviando só os campos alterados. Quando a gravação toca mais de um lugar, um `PATCH` na raiz com os caminhos nas chaves (`"musicas/<id>/tomShow"`), porque um objeto dentro de outro no `PATCH` apaga os campos vizinhos.
+- Conflito: vale a última gravação de cada campo.
+- Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `nota6-show:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
+- Preferências de cada aparelho ficam no `localStorage`: `nota6-show:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `nota6-show:v2:menu` (menu aberto ou recolhido).
+- A chave antiga `ordem-do-show:v1` não é lida nem apagada. A chave `ordem-do-show:v1:tam` (tamanho da letra) continua valendo.
+- O banco é aberto, sem login: quem souber o endereço pode ler e alterar. Risco aceito por Manoela em 22/12/2026.
+
+## Padrões do código
+- JavaScript puro com `var` e `function`, dentro da função que envolve todo o script.
+- Nomes em português, em camelCase — `transporAcorde`, `renderLista`.
+- Seções com divisória — `/* ===== transposição ===== */`.
+- Todo texto que vem de fora passa por `esc()` antes de virar HTML.
+- Cores, fontes e área de toque vêm das variáveis do `:root` — `var(--brasa)`, `var(--toque)`. O tema é claro e fixo.
+- Telas inteiras são `section` com `hidden`; janelas por cima usam `abrirModal`; avisos curtos usam `aviso()`.
+- Os códigos `D-01`, `D-04`, `D-05`, `RE-01`, `RE-02`, `RE-05` e `RF-17` nos comentários apontam documentos que não estão no repositório: pendente de validação (Manoela).
+- O comentário "palco, sempre escura" no CSS está desatualizado: o tema é claro.
+
+## Verificações
+Aprovado por Manoela em 22/12/2026:
+- Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `nota6Verificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
+- Roteiro no navegador — passos numerados no plano, feitos em largura de celular (390 px) e de computador (1280 px) — prova telas e fluxos.
+- Roteiro com dois aparelhos — para tudo o que depende do banco — prova que a mudança de um aparece no outro.
+- Alternativa descartada por enquanto: ferramenta de teste automático, que exigiria arquivos e instalação novos.
+
+## Git e GitHub
+- GitHub, com uma branch por entrega e pull request; nada direto na principal. Decisão de Manoela em 22/12/2026, no lugar do GitLab.
+- A pasta ainda não é um repositório; criar é de Manoela.
+- Enquanto não houver Git, a versão anterior do app é o `index-v26.html`.
+
+## Decisões
+- **Banco de dados: Firebase Realtime Database, sem biblioteca** (22/12/2026): os dados ficam no Firebase, lidos por `EventSource` e gravados por `fetch`. Por quê: funciona sem login, sem biblioteca, é grátis sem cartão e não pausa por falta de uso. Alternativas: banco do artefato do Claude (o app não é artefato e exigiria login); Supabase (o plano grátis pausa depois de 1 semana sem uso); continuar com os dados no arquivo (não entrega "todos veem na hora"). Fontes: firebase.google.com/docs/database/rest/retrieve-data, firebase.google.com/docs/database/rest/save-data, firebase.google.com/pricing, supabase.com/pricing, lidas em 22/12/2026. Não confirmado na documentação: leitura e gravação direto do navegador; a entrega 1 começa por esse teste.
+- **Banco aberto, sem login** (22/12/2026): qualquer pessoa com o endereço altera. Por quê: a banda abre pelo link e Manoela não quer cadastro. Alternativa: login, descartada por ela.
+- **Sem plano B para 27/12** (22/12/2026): não haverá segundo link com o app antigo. Por quê: Manoela considera que ficar sem o app no show não impede o show.
+- **Modo palco** (22/12/2026): é só quando se entra pelo botão "▶ Palco"; voltar à lista encerra.
+- **Menu lateral** (22/12/2026; o "lado a lado no computador" continua na fase, ao lado do menu): o menu de baixo passa para a lateral esquerda no computador (a partir de 720 px) e continua embaixo no celular; é um `nav` só, reposicionado por CSS. Por quê: no celular o polegar alcança embaixo; no computador sobra largura. Alternativa: lateral também no celular, descartada porque tira largura da letra e da cifra. Decisão de produto de Manoela, desenho delegado ao architect; ainda sem documento de funcionalidade.
+- **Identificação sem senha** (22/12/2026): cada pessoa escolhe o próprio nome uma vez por aparelho. Por quê: o app precisa saber quem marca o treino e mostrar as pendências de cada um, e isso cabe no prazo. Alternativa: nome e senha pelo login do Firebase, que também fecharia o banco; fica para depois de 27/12, se Manoela quiser.
+- **Três modos** (22/12/2026): Palco, Lista e Organizar; o app abre na Lista; o Palco mostra só as músicas prontas. Detalhe no plano 06.
+- **Hospedagem**: o Vercel fica até 27/12. Trocar de lugar é decisão de Manoela, para depois do show.
