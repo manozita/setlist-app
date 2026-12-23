@@ -465,7 +465,8 @@ button.treino-linha.eu{border-color:var(--tinta)}
 /* os espaços desta tela saem de uma escala só: 4, 8, 12, 16 e 24 px */
 .org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-block:16px 12px}
 /* ações da área, em cima da tabela: "+ Músicas", "+ Pausa", "+ Bloco", o filtro "fora das regras" e, no celular, "Filtrar" */
-.org-acoes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+/* no celular as ações ficam numa grade de três colunas iguais; no computador, numa fileira (bloco @media no fim) */
+.org-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;margin-bottom:12px}
 .org-acoes .forte{flex:1 1 auto;background:var(--brasa);color:var(--cartao);border-color:var(--brasa);font-weight:700}
 .org-acoes [aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca)}
 /* texto que só o leitor de tela lê (o nome da coluna "Tirar") */
@@ -482,10 +483,15 @@ button.treino-linha.eu{border-color:var(--tinta)}
   -webkit-appearance:none;appearance:none;text-overflow:ellipsis;
   background-image:linear-gradient(45deg,transparent 50%,var(--tinta2) 50%),linear-gradient(135deg,var(--tinta2) 50%,transparent 50%);
   background-position:calc(100% - 21px) 50%,calc(100% - 16px) 50%;background-size:5px 5px;background-repeat:no-repeat}
-.org-contagem{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;background:var(--cartao);
-  border:1px solid var(--linha);border-radius:10px;padding:12px 16px;font-size:13.5px;margin-bottom:12px}
-.org-contagem span{display:inline-flex;align-items:center;gap:4px}
-.org-contagem strong{font-variant-numeric:tabular-nums}
+/* contagem em colunas iguais: o nome em cima (rótulo) e o número embaixo, grande (proposta visual de 23/12/2026) */
+.org-contagem{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));gap:8px 4px;padding:10px 0;margin-bottom:12px;
+  border-block:1px solid var(--linha-forte);font-size:12px;font-weight:600;color:var(--tinta2)}
+/* cada coluna: o ponto e o nome na primeira linha, o número embaixo, ocupando as duas colunas da grade */
+.org-contagem>span{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:2px 4px}
+.org-contagem>span .ponto{width:8px;height:8px}
+.org-contagem>span strong{grid-column:1 / -1;text-align:center}
+.org-contagem strong{font-family:var(--t-display);font-size:22px;font-weight:700;line-height:1;color:var(--tinta);
+  font-variant-numeric:tabular-nums}
 /* a caixa ocupa a largura da área, alinhada com a faixa de contagem. A tabela enche a caixa e nunca fica mais estreita
    que a soma das colunas (htmlDaTabela): as colunas estreitas têm largura fixa e a sobra vai toda para "Música" */
 .org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px}
@@ -516,6 +522,9 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .mais{font-size:12.5px;font-weight:600;color:var(--tinta2)}
 .cel-titulo{font-family:var(--t-display);font-size:19px;font-weight:600;text-transform:uppercase;line-height:1.1}
 .cel-tom{font-family:var(--t-mono);font-weight:600}
+/* o tom do show na cor do tom, na tabela e no cartão; o original fica em tinta */
+.cel[data-campo="tomShow"]{font-family:var(--t-mono);font-weight:600;color:var(--tom)}
+.org-campo[data-campo="tomShow"] .cel-tom{color:var(--tom)}
 .cel-num{flex:0 0 auto;width:auto;min-width:var(--toque);justify-content:center;font-family:var(--t-display);font-size:20px;
   font-weight:600;color:var(--tinta2)}
 .cel-ordem,.cel-musica{display:flex;align-items:center}
@@ -549,23 +558,32 @@ button.treino-linha.eu{border-color:var(--tinta)}
 tr.alvo-cima>*{box-shadow:inset 0 2px 0 var(--brasa)}
 tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .org-cartoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
-.org-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:8px}
-.org-cartao.linha-bloco,.org-cartao.linha-pausa{background:var(--papel)}
+.org-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:4px 12px 0}
+.org-cartao.linha-bloco,.org-cartao.linha-pausa{background:none;border:0;padding-inline:0}
 .org-cartao-topo{display:flex;align-items:center;gap:8px}
 .org-cartao-topo .cel{flex:1}
-.org-cartao-topo .cel-num{flex:0 0 var(--toque);width:var(--toque);padding:0;border:1px solid var(--linha);border-radius:10px;
-  background:var(--papel)}
+.org-cartao-topo .cel-num{flex:0 0 var(--toque);width:var(--toque);padding:0;color:var(--tinta)}
 .org-cartao-topo .cel-num .cel-txt{text-align:center}
 .org-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-/* no cartão curto do celular cada campo é um botão com borda; o nome da música é texto, e "Mais" abre o resto */
-.org-cartao .org-campo,.mais-campos .org-campo{border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
+/* no cartão curto do celular os campos são colunas iguais, separadas por um fio, sem caixa dentro da caixa (proposta
+   visual de 23/12/2026); na janela "Mais" cada campo continua um botão com borda */
+.mais-campos .org-campo{border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
+.org-cartao .org-campos{gap:0;margin-top:4px;border-top:1px solid var(--linha)}
+.org-cartao .org-campo{border-radius:0;padding:8px}
+.org-cartao .org-campo:first-child{padding-left:0}
+.org-cartao .org-campo+.org-campo{border-left:1px solid var(--linha)}
+.org-cartao .org-campo .rot{font-size:12px;font-weight:600;letter-spacing:.08em}
+.org-campo .cantor .circ{width:24px;height:24px;font-size:12px}
 .org-cartao .org-campo>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .org-cartao .org-campo .rot{white-space:nowrap}
 /* o selo da situação não é cortado no cartão: num celular estreito "Treino · 0 de 5" não cabe numa linha e quebra
    dentro do selo, que fica na largura do campo */
 .org-cartao .org-campo[data-campo="situacao"]>span:last-child{white-space:normal}
-.org-cartao .org-campo .sit{white-space:normal;max-width:100%}
-.org-cartao .org-campos{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.1fr)}
+.org-cartao .org-campo .sit{white-space:normal;max-width:100%;padding:0;border:0;background:none;border-radius:0;font-size:15px;
+  font-weight:600;color:var(--tinta)}
+.org-cartao .org-campo .sit-ensaio{color:var(--brasa)}
+.org-cartao .org-campo .sit-pronta{color:var(--ok)}
+.org-cartao .org-campos{grid-template-columns:repeat(3,minmax(0,1fr))}
 .nome-cartao{flex:1;min-width:0;padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mais-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* "Tirar" e "Apagar": um toque, com "Desfazer" no aviso. Botão de texto, com a área de toque inteira */
@@ -710,6 +728,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .org-filtros,.filtros-abertos .org-filtros{display:flex;flex-wrap:wrap}
   .org-filtros select{width:auto}
   #o-filtrar{display:none}
+  .org-acoes{display:flex;flex-wrap:wrap}
+  /* no computador a contagem é uma faixa compacta, à esquerda */
+  .org-contagem{grid-template-columns:repeat(auto-fit,72px);justify-content:start}
   .org-acoes .forte{flex:0 0 auto}
   /* em "Todas as músicas" a fileira de ações só tem o "Filtrar" do celular e a fila "Cifras" */
   .area-musicas .org-acoes>:not(#o-cifras){display:none}
@@ -4291,12 +4312,13 @@ var comTabela=window.matchMedia('(min-width:1000px)');
 // a de "Música" é a mínima dela, e a tabela larga dá a ela tudo o que sobra (htmlDaTabela). A tabela cabe inteira em
 // 1280 px com o menu aberto; de 1000 px até a largura em que cabe, ela rola para o lado dentro da própria caixa
 // (ajustarCaixaOrg), e a página nunca rola para o lado.
-// "Tom do show" tem a largura em que "G#m" cabe no campo de edição, ao lado da seta das sugestões.
+// Os nomes têm uma palavra (proposta visual de 23/12/2026): "Tom" é o tom do show e "Original" o da gravação.
+// "Tom" tem a largura em que "G#m" cabe no campo de edição, ao lado da seta das sugestões.
 var COLUNAS_SETLIST=[['ordem','Ordem',58],['titulo','Música',192],['artista','Artista',104],['genero','Gênero',92],
-  ['cantores','Quem canta',112],['tomOriginal','Tom original',80],['tomShow','Tom do show',74],['situacao','Situação',124],
+  ['cantores','Cantor',112],['tomOriginal','Original',80],['tomShow','Tom',74],['situacao','Status',124],
   ['relevancia','Relevância',96],['tirar','Tirar do setlist',58]];
 var COLUNAS_BANCO=[['titulo','Música',196],['artista','Artista',104],['genero','Gênero',92],
-  ['cantores','Quem canta',112],['tomOriginal','Tom original',80],['tomShow','Tom do show',74],['situacao','Situação',124],
+  ['cantores','Cantor',112],['tomOriginal','Original',80],['tomShow','Tom',74],['situacao','Status',124],
   ['relevancia','Relevância',96],['shows','Setlists',112]];
 // largura reservada para o "+n" das etiquetas que não cabem e o vão entre etiquetas, em px (iguais aos do CSS)
 var LARGURA_MAIS=26, VAO_ETIQUETAS=4;
@@ -4538,8 +4560,9 @@ function valorDaCelula(l,campo){
   var vago='<span class="vago">'+(comTabela.matches?'—':'vazio')+'</span>';
   // quem canta e setlists podem ter várias etiquetas: "varios" avisa quem desenha a célula
   if(campo==='cantores'){
+    // na tabela, o círculo com a inicial (o nome inteiro está no title e no aria-label do botão); no cartão, círculo e nome
     return {cru:'',texto:l.cantoresTexto,varios:true,html:l.cantores.map(function(c){var p=pessoa(c);
-      return p?'<span class="cantor"><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</span>':'';
+      return p?'<span class="cantor">'+circulosDeCantor([c])+(comTabela.matches?'':esc(p.nome))+'</span>':'';
     }).join('')||vago};
   }
   if(campo==='shows'){
@@ -4553,7 +4576,8 @@ function valorDaCelula(l,campo){
   if(campo==='ordem')return {cru:String(l.posicao),texto:String(l.posicao),html:esc(l.posicao)};
   var v=String(l[campo]==null?'':l[campo]);
   if(campo==='relevancia')return {cru:v,texto:v,html:v?'<span class="etq rel-'+esc(v)+'">'+esc(v)+'</span>':vago};
-  if(campo==='genero')return {cru:v,texto:v,html:v?'<span class="etq">'+esc(v)+'</span>':vago};
+  // o gênero é texto simples, sem etiqueta (proposta visual de 23/12/2026: nada de caixa dentro da caixa)
+  if(campo==='genero')return {cru:v,texto:v,html:v?esc(v):vago};
   // a célula de tom mostra só o tom; o nome por extenso vai no title e no nome para o leitor de tela.
   // O que não é um tom ("S#") ganha a marca de atenção, e o title e o leitor de tela dizem o que fazer
   if(campo==='tomOriginal'||campo==='tomShow'){
@@ -4569,7 +4593,7 @@ var MARCA_TOM_ATENCAO='<span class="tom-atencao" title="'+TXT_TOM_ATENCAO+'" ari
 function colunasDaArea(){
   return modoAtual==='musicas'?COLUNAS_BANCO:COLUNAS_SETLIST;
 }
-// função nomeDaColuna: devolve o nome que o músico vê de um campo ("tomShow" é "Tom do show").
+// função nomeDaColuna: devolve o nome que o músico vê de um campo ("tomShow" é "Tom").
 function nomeDaColuna(campo){
   var todas=COLUNAS_SETLIST.concat(COLUNAS_BANCO);
   for(var i=0;i<todas.length;i++)if(todas[i][0]===campo)return todas[i][1];
@@ -4597,7 +4621,7 @@ function botaoCurto(l,campo){
   var texto=v.texto||(campo==='tomShow'?'sem tom':'vazio');
   if(campo==='cantores'){
     var primeiro=pessoa(l.cantores[0]);
-    html=primeiro?'<span class="cantor"><span class="ponto" style="background:'+esc(primeiro.cor)+'"></span>'+esc(primeiro.nome)+'</span>'+
+    html=primeiro?'<span class="cantor">'+circulosDeCantor([l.cantores[0]])+esc(primeiro.nome)+'</span>'+
       (l.cantores.length>1?' <span class="etq">+'+(l.cantores.length-1)+'</span>':''):'<span class="vago">vazio</span>';
   }
   if(campo==='tomShow'){
@@ -4840,7 +4864,8 @@ function pintarOrganizar(){
   // fila "Falta cifra": as músicas do setlist no Organizar, as do banco em "Todas as músicas"
   var semCifra=arvore&&(banco||show)?musicasSemCifra(arvore,banco?null:show).length:0;
   el('o-cifras').hidden=!arvore||(!banco&&!show);
-  el('o-cifras').textContent='Cifras'+(semCifra?' · faltam '+semCifra:'');
+  // só "Cifras", sem a contagem (texto de Manoela na proposta visual de 23/12/2026)
+  el('o-cifras').textContent='Cifras';
   el('o-fora').hidden=!fora;
   el('o-fora').textContent=fora+' fora das regras';
   el('o-fora').setAttribute('aria-pressed',filtrosOrg.soFora?'true':'false');
