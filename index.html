@@ -3057,6 +3057,421 @@ function modalLetras(musicas){
   });
 }
 
+/* ===== importar PDF ===== */
+// O PDF de cifra (o do Cifra Club, feito pelo "imprimir" do navegador) vira o mesmo texto que a pessoa teria colado, e
+// daí em diante vale tudo o que o leitor de colagem já faz (plano 09 da Fase 2). O PDF é lido pela pdf.js, a única
+// biblioteca do app (decisão de Manoela, 23/12/2026): baixada do jsDelivr só quando alguém toca em "Importar PDF",
+// numa versão travada, e usada só se a impressão digital (SHA-256) de cada arquivo for a escrita aqui. Atualizar a
+// versão é uma tarefa com impressões digitais novas.
+var LEITOR_PDF={versao:'6.5.438',base:'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/',
+  arquivos:{'pdf.min.mjs':'OohAKILPo+fnLCybUUn1Lw+IuvHFtiqhGkGr28IHJEA=',
+    'pdf.worker.min.mjs':'HmTIJA5Uc17FkTs3rNUTR0d5nLjGuzd3xwrbwBIy0qo='}};
+// limites de uma importação: PDFs por vez e tamanho de cada arquivo (5 MB)
+var MAX_PDFS=30,MAX_BYTES_PDF=5*1024*1024;
+// espera máxima por arquivo da biblioteca e pelo worker (o programa que lê o PDF em paralelo), em milissegundos
+var ESPERA_LEITOR_PDF=20000;
+// leitorDePdf: a promessa da biblioteca pronta ({lib, worker}), guardada para as próximas importações da sessão
+var leitorDePdf=null;
+
+// função baixarConferido: recebe o nome de um arquivo da biblioteca e devolve uma promessa do conteúdo dele, só se a
+// impressão digital bater. Rejeita com 'sem-rede' (o pedido falhou ou passou da espera), 'integridade' (impressão
+// digital diferente) ou 'navegador' (o aparelho não sabe calcular a impressão digital).
+function baixarConferido(nome){
+  var controle=typeof AbortController==='function'?new AbortController():null;
+  var espera=setTimeout(function(){if(controle)controle.abort();},ESPERA_LEITOR_PDF);
+  // cache 'force-cache': com a versão no endereço o arquivo nunca muda, e o navegador pode usar o que já guardou
+  return fetch(LEITOR_PDF.base+nome,{cache:'force-cache',signal:controle?controle.signal:undefined}).then(function(r){
+    if(!r.ok)throw 'sem-rede';
+    return r.arrayBuffer();
+  }).then(function(conteudo){
+    clearTimeout(espera);
+    if(!window.crypto||!crypto.subtle)throw 'navegador';
+    return crypto.subtle.digest('SHA-256',conteudo).then(function(h){
+      var bytes=new Uint8Array(h),bin='';
+      for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+      if(btoa(bin)!==LEITOR_PDF.arquivos[nome])throw 'integridade';
+      return conteudo;
+    });
+  },function(e){
+    clearTimeout(espera);
+    throw e==='sem-rede'?e:'sem-rede';
+  });
+}
+// função carregarLeitorDePdf: devolve uma promessa da biblioteca pronta, {lib, worker}. Na primeira vez baixa e
+// confere os dois arquivos, cria um endereço blob: (uma cópia na memória) para cada um, importa a biblioteca e cria o
+// worker; nas outras, devolve a mesma promessa. Em falha rejeita com 'sem-rede', 'integridade' ou 'navegador' e
+// esquece a promessa, para a próxima tentativa tentar de novo.
+function carregarLeitorDePdf(){
+  if(leitorDePdf)return leitorDePdf;
+  leitorDePdf=Promise.all([baixarConferido('pdf.min.mjs'),baixarConferido('pdf.worker.min.mjs')]).then(function(arqs){
+    var endLib=URL.createObjectURL(new Blob([arqs[0]],{type:'text/javascript'}));
+    var endWorker=URL.createObjectURL(new Blob([arqs[1]],{type:'text/javascript'}));
+    return import(endLib).then(function(lib){
+      // o worker é passado pronto: assim a biblioteca não baixa um worker por conta própria, sem conferência
+      var pdfWorker=new lib.PDFWorker({port:new Worker(endWorker,{type:'module'})});
+      // aparelho sem worker de módulo não avisa o erro: a espera decide
+      return new Promise(function(ok,falha){
+        var espera=setTimeout(function(){falha('navegador');},ESPERA_LEITOR_PDF);
+        pdfWorker.promise.then(function(){clearTimeout(espera);ok({lib:lib,worker:pdfWorker});},
+          function(){clearTimeout(espera);falha('navegador');});
+      });
+    });
+  }).catch(function(e){
+    leitorDePdf=null;
+    throw e==='sem-rede'||e==='integridade'?e:'navegador';
+  });
+  return leitorDePdf;
+}
+// função pedacosDaPagina: recebe os pedaços de texto que a biblioteca devolveu para uma página (getTextContent().items),
+// a altura da página e o número dela, e devolve [{texto, x, y, largura, altura, fonte, pagina}], com y medido de cima
+// para baixo. É a única função que conhece o formato da biblioteca. Pedaço só de espaços sai: a biblioteca põe um
+// entre as palavras, com a largura do vão e altura 0, e a posição de cada palavra já diz onde ficam os espaços.
+function pedacosDaPagina(itens,alturaDaPagina,numeroDaPagina){
+  var lista=[];
+  (itens||[]).forEach(function(i){
+    if(!i||typeof i.str!=='string'||!i.str.trim()||!i.transform)return;
+    var t=i.transform;
+    lista.push({texto:i.str,x:t[4],y:alturaDaPagina-t[5],largura:i.width,
+      altura:Math.hypot(t[2],t[3])||i.height||0,fonte:i.fontName,pagina:numeroDaPagina});
+  });
+  return lista;
+}
+// função textoDoPdf: recebe os pedaços de todas as páginas (pedacosDaPagina) e devolve {titulo, artista, texto}: o
+// título e o artista do alto da primeira página e o texto como a pessoa teria colado ("Tom: G", linha vazia, a
+// cifra). A cifra é escrita em letra de largura fixa: cada pedaço vai para a coluna (x − margem) / largura de uma
+// letra, e assim o acorde fica em cima da mesma letra em que estava no PDF.
+function textoDoPdf(pedacos){
+  var r={titulo:'',artista:'',texto:''};
+  var ps=(pedacos||[]).filter(function(p){return p&&String(p.texto||'').trim();});
+  if(!ps.length)return r;
+  // 1. linhas: pela página e pela altura na página; um pedaço entra na linha de cima se estiver quase na mesma altura
+  ps=ps.slice().sort(function(a,b){return (a.pagina||1)-(b.pagina||1)||a.y-b.y||a.x-b.x;});
+  var linhas=[];
+  ps.forEach(function(p){
+    var u=linhas[linhas.length-1];
+    if(u&&u.pagina===(p.pagina||1)&&Math.abs(p.y-u.y)<0.4*(p.altura||0))u.pedacos.push(p);
+    else linhas.push({pagina:p.pagina||1,y:p.y,pedacos:[p]});
+  });
+  linhas.forEach(function(l){l.pedacos.sort(function(a,b){return a.x-b.x;});});
+  // 2. fonte da cifra: a de largura fixa (todo pedaço de 2 letras ou mais com a mesma largura por letra, até 3% de
+  // diferença) com mais letras. As outras fontes com essa mesma largura por letra em todos os pedaços (a dos acordes,
+  // em negrito, cujos acordes podem ter uma letra só) contam como da cifra também.
+  var fontes={};
+  ps.forEach(function(p){
+    var f=fontes[p.fonte]=fontes[p.fonte]||{letras:0,longos:[],todos:[]},n=p.texto.length,razao=p.largura/n;
+    f.letras+=n;f.todos.push(razao);
+    if(n>=2)f.longos.push(razao);
+  });
+  // função perto: diz se duas larguras de letra são iguais, com até 3% de diferença.
+  function perto(a,b){return Math.abs(a-b)<=0.03*b;}
+  var principal=null,w=0;
+  Object.keys(fontes).forEach(function(k){
+    var f=fontes[k];
+    if(!f.longos.length)return;
+    var m=f.longos.slice().sort(function(a,b){return a-b;})[Math.floor((f.longos.length-1)/2)];
+    if(!(m>0)||!f.longos.every(function(x){return perto(x,m);}))return;
+    if(!principal||f.letras>fontes[principal].letras){principal=k;w=m;}
+  });
+  var daCifra={};
+  if(principal)Object.keys(fontes).forEach(function(k){
+    if(fontes[k].todos.every(function(x){return perto(x,w);}))daCifra[k]=true;
+  });
+  // passo: a distância mais comum entre duas linhas seguidas da mesma página (na dúvida, a menor)
+  function passoDe(ls){
+    var conta={},melhor=0;
+    for(var i=1;i<ls.length;i++){
+      if(ls[i].pagina!==ls[i-1].pagina)continue;
+      var d=Math.round((ls[i].y-ls[i-1].y)*100)/100;
+      if(d>0)conta[d]=(conta[d]||0)+1;
+    }
+    Object.keys(conta).forEach(function(d){
+      d=Number(d);
+      if(!melhor||conta[d]>conta[melhor]||(conta[d]===conta[melhor]&&d<melhor))melhor=d;
+    });
+    return melhor;
+  }
+  // linhas em branco entre duas linhas: uma a cada passo a mais (no máximo duas); na troca de página, nenhuma
+  function juntarLinhas(ls,textos,p){
+    var saida=[];
+    ls.forEach(function(l,i){
+      if(i&&p&&l.pagina===ls[i-1].pagina){
+        var vazias=Math.min(2,Math.max(0,Math.round((l.y-ls[i-1].y)/p)-1));
+        for(var k=0;k<vazias;k++)saida.push('');
+      }
+      saida.push(textos[i]);
+    });
+    return saida.join('\n');
+  }
+  // texto de uma linha de fonte comum: os pedaços na ordem, com um espaço onde há um vão entre eles
+  function textoCorrido(l){
+    var t='',fim=null;
+    l.pedacos.forEach(function(p){
+      if(fim!==null&&p.x-fim>0.1*(p.altura||0)&&!/\s$/.test(t)&&!/^\s/.test(p.texto))t+=' ';
+      t+=p.texto;fim=p.x+(p.largura||0);
+    });
+    return t.replace(/\s+/g,' ').trim();
+  }
+  // PDF sem letra de largura fixa (de outro site, por exemplo): o texto vai linha a linha, e quem decide se é cifra
+  // ou letra é o leitor de colagem
+  if(!principal){
+    r.texto=juntarLinhas(linhas,linhas.map(textoCorrido),passoDe(linhas));
+    return r;
+  }
+  function temCifra(l){return l.pedacos.some(function(p){return daCifra[p.fonte];});}
+  // 3. margem: onde a maior parte das linhas da cifra começa (na dúvida, a mais à esquerda). Os nomes dos desenhos
+  // dos acordes do fim podem começar mais à esquerda e não podem mudar a coluna das outras linhas.
+  var inicios={},margem=null;
+  linhas.forEach(function(l){
+    var p=l.pedacos.filter(function(x){return daCifra[x.fonte];})[0];
+    if(!p)return;
+    var x=Math.round(p.x*10)/10;
+    inicios[x]=(inicios[x]||0)+1;
+  });
+  Object.keys(inicios).forEach(function(x){
+    x=Number(x);
+    if(margem===null||inicios[x]>inicios[margem]||(inicios[x]===inicios[margem]&&x<margem))margem=x;
+  });
+  // 4. cabeçalho: as linhas antes da primeira com a fonte da cifra. O título é a de letra maior e o artista, a de
+  // letra logo menor, se vier logo depois; das outras só ficam tom, afinação e capotraste ("Composição de" sai)
+  var primeira=0;
+  while(primeira<linhas.length&&!temCifra(linhas[primeira]))primeira++;
+  var cab=linhas.slice(0,primeira),corpo=linhas.slice(primeira);
+  // função alturaDa: devolve a altura da letra de uma linha (a do maior pedaço).
+  function alturaDa(l){return Math.max.apply(null,l.pedacos.map(function(p){return p.altura||0;}));}
+  var iTitulo=-1,iArtista=-1;
+  cab.forEach(function(l,i){if(iTitulo<0||alturaDa(l)>alturaDa(cab[iTitulo]))iTitulo=i;});
+  if(iTitulo>=0){
+    r.titulo=textoCorrido(cab[iTitulo]);
+    var segunda=0;
+    cab.forEach(function(l,i){if(i!==iTitulo)segunda=Math.max(segunda,alturaDa(l));});
+    if(cab[iTitulo+1]&&segunda>0&&alturaDa(cab[iTitulo+1])===segunda&&segunda<alturaDa(cab[iTitulo]))iArtista=iTitulo+1;
+    if(iArtista>=0)r.artista=textoCorrido(cab[iArtista]);
+  }
+  var linhasDoCab=[];
+  cab.forEach(function(l,i){
+    if(i===iTitulo||i===iArtista)return;
+    var t=textoCorrido(l);
+    if(/^(?:tom|afina[çc][ãa]o|capos?traste)(?![a-zà-ÿ])/i.test(t))linhasDoCab.push(t);
+  });
+  // 5. corpo: só os pedaços da fonte da cifra contam; linha sem nenhum (número de página, data, endereço,
+  // cabeçalho do navegador) sai inteira
+  corpo=corpo.map(function(l){
+    return {pagina:l.pagina,y:l.y,pedacos:l.pedacos.filter(function(p){return daCifra[p.fonte];})};
+  }).filter(function(l){return l.pedacos.length;});
+  var passo=passoDe(corpo);
+  // função erroDaColuna: devolve quanto o pedaço está fora de uma coluna inteira (0 a 0,5).
+  function erroDaColuna(p){var c=(p.x-margem)/w;return Math.abs(c-Math.round(c));}
+  // 7. desenhos dos acordes do fim: do fim para o começo, sai a linha só de acordes que tem nome fora das colunas ou
+  // está longe da linha de cima (mais de 2,3 passos). Olha os pedaços como vieram, antes do filtro de colunas, senão
+  // o filtro tiraria só parte da linha e deixaria o resto como uma linha de acordes tocada no fim.
+  while(corpo.length){
+    var u=corpo[corpo.length-1],ant=corpo[corpo.length-2];
+    if(!u.pedacos.every(function(p){return ehAcorde(p.texto.trim());}))break;
+    var fora=u.pedacos.some(function(p){return erroDaColuna(p)>=0.1;});
+    var longe=!!(ant&&passo&&ant.pagina===u.pagina&&u.y-ant.y>2.3*passo);
+    if(!fora&&!longe)break;
+    corpo.pop();
+  }
+  // 5 (cont.). cada pedaço vai para a sua coluna; fora das colunas (erro de 0,25 ou mais) não entra. Coluna ocupada:
+  // o pedaço entra um espaço depois do que já está escrito, como na transposição (acorde não gruda no vizinho)
+  var textos=[];
+  corpo=corpo.filter(function(l){
+    var t='';
+    l.pedacos.forEach(function(p){
+      if(erroDaColuna(p)>=0.25)return;
+      var c=Math.round((p.x-margem)/w);
+      t=t.replace(/\s+$/,'');
+      if(c<t.length)c=t.length+1;
+      while(t.length<c)t+=' ';
+      t+=p.texto;
+    });
+    t=t.replace(/\s+$/,'');
+    if(t)textos.push(t);
+    return !!t;
+  });
+  // 6 e 8. linhas em branco pelo passo; o texto é o cabeçalho que fica, uma linha vazia e a cifra
+  var texto=juntarLinhas(corpo,textos,passo);
+  r.texto=linhasDoCab.length?linhasDoCab.join('\n')+'\n\n'+texto:texto;
+  return r;
+}
+// função nomeDoPdf: recebe o nome guardado dentro do PDF e o nome do arquivo e devolve {titulo, artista}, para quando
+// o alto da página não tem título legível. O Cifra Club guarda "<artista> - <música> - Cifra Club"; sem o traço, o
+// nome inteiro é o título. Sem nome interno, vale o nome do arquivo sem ".pdf".
+function nomeDoPdf(nomeInterno,nomeDoArquivo){
+  var n=String(nomeInterno||'').trim()||String(nomeDoArquivo||'').replace(/\.pdf$/i,'').trim();
+  n=n.replace(/\s+-\s+cifra\s*club$/i,'').trim();
+  var i=n.indexOf(' - ');
+  return i>0?{titulo:n.slice(i+3).trim(),artista:n.slice(0,i).trim()}:{titulo:n,artista:''};
+}
+// função musicaDoPdf: recebe o que foi lido do PDF ({titulo, artista}) e as músicas onde procurar (musicasDaArea) e
+// devolve {item} (a música achada), {repetido: titulo} (o título casa com mais de uma e o artista não desempata) ou
+// {nenhuma: true}. Compara como "Colar várias": sem diferença de acento e maiúscula.
+function musicaDoPdf(lido,musicas){
+  var n=normalizar(lido&&lido.titulo),achadas=[];
+  if(!n)return {nenhuma:true};
+  (musicas||[]).forEach(function(m){
+    if(normalizar(m.titulo)===n&&!achadas.some(function(x){return x.musicaId===m.musicaId;}))achadas.push(m);
+  });
+  if(!achadas.length)return {nenhuma:true};
+  if(achadas.length===1)return {item:achadas[0]};
+  var a=normalizar(lido.artista);
+  var doArtista=a?achadas.filter(function(m){return normalizar(m.artista)===a;}):[];
+  return doArtista.length===1?{item:doArtista[0]}:{repetido:achadas[0].titulo};
+}
+// função destinoDoPdf: recebe o que foi lido do PDF, as músicas da área aberta e as do banco inteiro e devolve onde a
+// cifra vai: {item}, {repetido} ou {nova: true}. Procura primeiro na área aberta; sem nenhuma, no banco inteiro (a
+// música do banco que não está no setlist aberto recebe a cifra, em vez de ganhar uma cópia com o mesmo nome); sem
+// nenhuma no banco, a música é nova (decisão de Manoela, 23/12/2026).
+function destinoDoPdf(lido,daArea,doBanco){
+  var d=musicaDoPdf(lido,daArea);
+  if(!d.nenhuma)return d;
+  d=musicaDoPdf(lido,doBanco);
+  return d.nenhuma?{nova:true}:d;
+}
+// função linkDoPdf: recebe os endereços dos links do PDF e devolve o da cifra: o primeiro seguro (linkSeguro) com
+// mais de duas partes ("site/artista/música"; o do artista tem duas). Sem nenhum, vazio.
+function linkDoPdf(links){
+  var achado='';
+  (links||[]).some(function(u){
+    u=linkSeguro(u);
+    if(u&&u.replace(/^https?:\/\//i,'').split(/[?#]/)[0].split('/').filter(Boolean).length>2)achado=u;
+    return !!achado;
+  });
+  return achado;
+}
+// função caminhosDoLinkDoPdf: recebe a árvore e os blocos da importação e devolve o link da cifra de cada música que
+// existe e ainda está sem link. Link que a música já tem não muda.
+function caminhosDoLinkDoPdf(arv,blocos){
+  var c={};
+  (blocos||[]).forEach(function(b){
+    if(!b.link||!b.item||!musicaExiste(arv,b.item.musicaId))return;
+    if(!linkSeguro(b.link)||arv.musicas[b.item.musicaId].linkCifra)return;
+    c['musicas/'+b.item.musicaId+'/linkCifra']=linkSeguro(b.link);
+  });
+  return c;
+}
+// função caminhosDeMusicaDoPdf: recebe a árvore, o id da música nova, o que foi lido do PDF ({titulo, artista, link})
+// e a leitura do texto (analisar), e devolve o caminho que cria a música no banco, fora de qualquer setlist. O
+// registro é o de toda música nova (registroDeMusica: situação "treino", sem cantor, sem gênero, sem tom do show) com
+// o que "Colar cifra" gravaria nela. O tom original é o "Tom:" lido só quando ele é um dos 30 da lista. Vai tudo numa
+// chave só, musicas/<id>: o banco recusa, na mesma gravação, um caminho e outro dentro dele.
+function caminhosDeMusicaDoPdf(arv,id,lido,r){
+  var c={},base='musicas/'+id+'/';
+  var reg=registroDeMusica({titulo:lido.titulo,artista:lido.artista,tomOriginal:tomDaLista(r.tom)?r.tom:'',
+    linkCifra:linkSeguro(lido.link)});
+  var comEla={musicas:{}};comEla.musicas[id]=reg;
+  var daCifra=caminhosDeColarCifra(comEla,id,r,{tomCifra:r.tomCifra,capo:r.capo,trocarLetra:true,soLetra:!r.reconheceu});
+  Object.keys(daCifra).forEach(function(k){
+    var campo=k.slice(base.length);
+    // o tom original já seguiu a regra da lista; o banco não guarda campo sem valor
+    if(campo==='tomOriginal'||daCifra[k]===null)return;
+    reg[campo]=daCifra[k];
+  });
+  c['musicas/'+id]=reg;
+  return c;
+}
+// função blocoDoPdf: recebe o PDF lido ({arquivo, titulo, artista, texto, link}) e para onde ele vai ({item},
+// {repetido} ou {nova: true}) e devolve o bloco da importação, no formato dos blocos de "Colar várias" (analisarLote)
+// e com o link e a marca pdf: {item, titulo, letra, tipo, r, link, pdf} ou, para a música nova, {nova, chave, titulo,
+// lido, r, tipo, pdf}. Bloco de letra leva a letra que o leitor de colagem separou (sem "Tom:" e sem os espaços da frente).
+function blocoDoPdf(lido,destino){
+  var r=analisar(lido.texto),tipo=r.linhasAcorde>0?'cifra':'letra';
+  if(destino.repetido)return {repetido:destino.repetido,pdf:true};
+  if(destino.nova)return {nova:true,chave:'nova:'+normalizar(lido.titulo),titulo:lido.titulo,lido:lido,r:r,tipo:tipo,pdf:true};
+  return {item:destino.item,titulo:destino.item.titulo,letra:tipo==='cifra'?lido.texto:r.letra,tipo:tipo,r:r,
+    link:lido.link,pdf:true};
+}
+// função ultimosBlocos: recebe os blocos do texto colado e dos PDFs, na ordem, e devolve {blocos, dobrados}: um bloco
+// por música, o último (dois PDFs da mesma música nova contam como a mesma), e os títulos que vieram em dois PDFs ou
+// mais, para o aviso "vale o último". Nome repetido fica de fora.
+function ultimosBlocos(blocos){
+  var ultimo={},pdfs={},ordem=[],dobrados=[];
+  blocos.forEach(function(b){
+    if(b.repetido)return;
+    var k=b.nova?b.chave:'id:'+b.item.musicaId;
+    if(!tem(ultimo,k))ordem.push(k);
+    ultimo[k]=b;
+    if(b.pdf){
+      pdfs[k]=(pdfs[k]||0)+1;
+      if(pdfs[k]===2)dobrados.push(b.titulo);
+    }
+  });
+  return {blocos:ordem.map(function(k){return ultimo[k];}),dobrados:dobrados};
+}
+// função caminhosDaImportacao: recebe a árvore, os blocos (ultimosBlocos) e o id de cada música nova (pela chave) e
+// devolve tudo o que "Usar" grava, numa gravação só: o de "Colar várias" (caminhosDeLote), o link da cifra das músicas
+// sem link e as músicas novas.
+function caminhosDaImportacao(arv,blocos,ids){
+  var existentes=blocos.filter(function(b){return !b.nova;}),c=caminhosDeLote(arv,existentes);
+  var cl=caminhosDoLinkDoPdf(arv,existentes);
+  Object.keys(cl).forEach(function(k){c[k]=cl[k];});
+  blocos.forEach(function(b){
+    if(!b.nova||!ids[b.chave])return;
+    var cn=caminhosDeMusicaDoPdf(arv,ids[b.chave],b.lido,b.r);
+    Object.keys(cn).forEach(function(k){c[k]=cn[k];});
+  });
+  return c;
+}
+// função lerPdf: recebe um arquivo escolhido e a biblioteca pronta e devolve uma promessa de {arquivo, titulo,
+// artista, texto, link} ou, quando o PDF fica de fora, {arquivo, erro}: 'tipo' (não é PDF), 'grande' (mais de 5 MB, ou
+// texto acima do limite da colagem), 'senha', 'imagem' (sem texto) ou 'ilegivel'.
+function lerPdf(arquivo,leitor){
+  var nome=String(arquivo&&arquivo.name||'');
+  if(!arquivo||(arquivo.type!=='application/pdf'&&!/\.pdf$/i.test(nome)))return Promise.resolve({arquivo:nome,erro:'tipo'});
+  if(arquivo.size>MAX_BYTES_PDF)return Promise.resolve({arquivo:nome,erro:'grande'});
+  // tarefa: a abertura do PDF na biblioteca; destruí-la no fim libera a memória do PDF no worker
+  var tarefa=null,doc=null;
+  return arquivo.arrayBuffer().then(function(dados){
+    tarefa=leitor.lib.getDocument({data:new Uint8Array(dados),worker:leitor.worker,disableWorkerRendering:true});
+    return tarefa.promise;
+  }).then(function(d){
+    doc=d;
+    var pedacos=[],links=[],n=0;
+    // as páginas são lidas uma de cada vez, na ordem
+    function proxima(){
+      n++;
+      if(n>doc.numPages)return Promise.resolve();
+      return doc.getPage(n).then(function(pg){
+        return Promise.all([pg.getTextContent(),pg.getAnnotations()]).then(function(res){
+          pedacos=pedacos.concat(pedacosDaPagina(res[0].items,pg.view[3],n));
+          res[1].forEach(function(a){if(a&&a.subtype==='Link'&&a.url)links.push(a.url);});
+          return proxima();
+        });
+      });
+    }
+    return proxima().then(function(){return doc.getMetadata();}).then(function(meta){
+      if(!pedacos.length)return {arquivo:nome,erro:'imagem'};
+      var lido=textoDoPdf(pedacos);
+      if(!lido.texto.trim())return {arquivo:nome,erro:'imagem'};
+      if(lido.texto.length>LIMITE_DA_COLAGEM)return {arquivo:nome,erro:'grande'};
+      var reserva=nomeDoPdf(meta&&meta.info&&meta.info.Title,nome);
+      return {arquivo:nome,titulo:lido.titulo||reserva.titulo,artista:lido.artista||(lido.titulo?'':reserva.artista),
+        texto:lido.texto,link:linkDoPdf(links)};
+    });
+  }).then(function(res){
+    if(tarefa)tarefa.destroy();
+    return res;
+  },function(e){
+    if(tarefa)tarefa.destroy();
+    var tipo=e&&e.name;
+    return {arquivo:nome,erro:tipo==='PasswordException'?'senha':tipo==='InvalidPDFException'?'tipo':'ilegivel'};
+  });
+}
+// função lerPdfs: recebe os arquivos escolhidos e uma função aoAndar(n, total), chamada antes de cada um. Carrega a
+// biblioteca (a promessa rejeita com o motivo de carregarLeitorDePdf) e lê no máximo 30, um de cada vez. Devolve uma
+// promessa de {lidos, cortados}: cortados diz que havia mais de 30.
+function lerPdfs(arquivos,aoAndar){
+  var lista=Array.prototype.slice.call(arquivos||[]),usados=lista.slice(0,MAX_PDFS),lidos=[];
+  return carregarLeitorDePdf().then(function(leitor){
+    function proximo(i){
+      if(i>=usados.length)return Promise.resolve({lidos:lidos,cortados:lista.length>MAX_PDFS});
+      if(aoAndar)aoAndar(i+1,usados.length);
+      return lerPdf(usados[i],leitor).then(function(l){lidos.push(l);return proximo(i+1);});
+    }
+    return proximo(0);
+  });
+}
+
 /* ===== voz na letra (RE-02) ===== */
 // função marcaDeVoz: recebe uma linha e as pessoas da banda e devolve {nome, cor} quando a linha é só um nome e
 // dois-pontos ("Leo:"), que marca quem canta dali em diante; senão devolve null. A cor só vem quando o nome é de um
@@ -7049,6 +7464,134 @@ function verificar(){
   caso('lista de músicas do setlist e do banco para o lote',
     [musicasDaArea(exemplo(),'2026-11-07').map(function(m){return m.musicaId;}),musicasDaArea(exemplo(),null).map(function(m){return m.musicaId;})],
     [['i01','i05'],['i01','i05']]);
+  // ----- importar PDF (Fase 2, plano 09). Pedaços inventados, como a biblioteca devolve depois de pedacosDaPagina:
+  // margem 40, letra de 8 de largura, linhas a 20; fonte 'm' da cifra, 'b' dos acordes, 't' do título, 'c' do texto
+  // comum. Letra inventada ("la la la") -----
+  // função pd: devolve um pedaço de texto na posição dada; a largura é a de 8 por letra, a não ser que venha outra.
+  function pd(texto,x,y,fonte,largura,altura,pagina){
+    return {texto:texto,x:x,y:y,largura:largura===undefined?8*texto.length:largura,altura:altura||10,fonte:fonte,pagina:pagina||1};
+  }
+  var acordesGD=[pd('G',64,80,'b'),pd('D',88,80,'b')],letraLa=pd('la la la la',40,100,'m');
+  caso('PDF: cada acorde na coluna em que estava, em cima da mesma letra',textoDoPdf([letraLa].concat(acordesGD)),
+    {titulo:'',artista:'',texto:'   G  D\nla la la la'});
+  caso('PDF: os acordes depois da letra e fora da ordem dão o mesmo texto',
+    textoDoPdf([acordesGD[1],letraLa,acordesGD[0]]).texto,'   G  D\nla la la la');
+  caso('PDF: acorde na coluna 0 e letra com espaços na frente',
+    textoDoPdf([pd('   la la',40,100,'m'),pd('C',40,80,'b')]).texto,'C\n   la la');
+  caso('PDF: acorde que cairia em cima do anterior entra um espaço depois',
+    textoDoPdf([pd('F#m7',40,80,'b'),pd('G',64,80,'b'),letraLa]).texto,'F#m7 G\nla la la la');
+  a=textoDoPdf([pd('[Solo]',40,80,'m'),pd('C',96,80,'b'),pd('G',120,80,'b'),letraLa]).texto;
+  caso('PDF: título com acordes na mesma linha, lido e transposto como o texto colado',
+    [a,tipoDeLinha(a.split('\n')[0]),transporTexto(a,2,false)],
+    ['[Solo] C  G\nla la la la','acordes','[Solo] D  A\nla la la la']);
+  // cabeçalho do alto: título (letra maior), artista (logo menor, logo depois), "Composição de" (sai), "Tom:" com o
+  // valor num pedaço separado. As fontes do título e do texto comum têm larguras de letra diferentes
+  var cabPdf=[pd('Música Inventada',40,20,'t',170,28),pd('Banda Inventada',40,50,'t',120,20),
+    pd('Composição de: Fulano',40,70,'c',110,12),pd('Tom:',40,100,'c',26,12),pd('G',70,100,'c',9,12),
+    pd('Afinação:',40,116,'c',52,12),pd('E A D G B E',96,116,'c',64,12)];
+  a=textoDoPdf(cabPdf.concat([pd('G',40,140,'b'),pd('la la la la',40,160,'m'),pd('lá lá lê',40,180,'m')]));
+  caso('PDF: título, artista e cabeçalho; "Composição de" não entra',a,
+    {titulo:'Música Inventada',artista:'Banda Inventada',texto:'Tom: G\nAfinação: E A D G B E\n\nG\nla la la la\nlá lá lê'});
+  caso('PDF: o tom do cabeçalho é lido como no texto colado',[analisar(a.texto).tom,analisar(a.texto).cifra],['G','G\nla la la la\nlá lá lê']);
+  caso('PDF: linhas em branco pela distância (2 passos dão uma; 5 passos dão no máximo duas)',
+    textoDoPdf([pd('la',40,100,'m'),pd('lá',40,120,'m'),pd('lê',40,140,'m'),pd('li',40,180,'m'),pd('lo',40,280,'m')]).texto,
+    'la\nlá\nlê\n\nli\n\n\nlo');
+  caso('PDF: várias páginas viram uma cifra só, na ordem, sem linha a mais na troca',
+    textoDoPdf([pd('lê',40,60,'m',16,10,2),pd('li',40,80,'m',16,10,2),pd('la',40,760,'m',16,10,1),pd('lá',40,780,'m',16,10,1)]).texto,
+    'la\nlá\nlê\nli');
+  caso('PDF: número de página, endereço e pedaço fora das colunas não entram',
+    textoDoPdf([pd('la la',40,100,'m'),pd('lá lá',40,120,'m'),pd('la',43,140,'m'),pd('1/3',300,800,'c',15,8),
+      pd('https://exemplo.com/x',40,800,'c',90,8)]).texto,'la la\nlá lá');
+  // desenhos dos acordes do fim: G na coluna 4,375 e C na 16 (nas colunas), numa linha longe da última: sai inteira,
+  // com o C junto. A linha "G  D" logo depois da letra, nas colunas e no passo normal, fica
+  caso('PDF: os nomes dos desenhos dos acordes do fim não entram; a última linha de acordes fica',
+    textoDoPdf([pd('la la',40,260,'m'),pd('lá lá',40,280,'m'),pd('lê lê',40,300,'m'),pd('G',40,320,'b'),pd('D',64,320,'b'),
+      pd('G',75,370,'b'),pd('C',168,370,'b')]).texto,'la la\nlá lá\nlê lê\nG  D');
+  caso('PDF: desenhos dos acordes logo depois da letra, no passo normal, mas fora das colunas: saem',
+    textoDoPdf([pd('la la',40,260,'m'),pd('lá lá',40,280,'m'),pd('G',75,300,'b'),pd('C',168,300,'b')]).texto,'la la\nlá lá');
+  caso('PDF sem letra de largura fixa: o texto vai linha a linha, sem título',
+    textoDoPdf([pd('la la lê',40,100,'c',50),pd('lá',40,120,'c',20)]),{titulo:'',artista:'',texto:'la la lê\nlá'});
+  caso('PDF sem nenhum pedaço de texto: tudo vazio',[textoDoPdf([]),textoDoPdf([pd('   ',40,100,'m')])],
+    [{titulo:'',artista:'',texto:''},{titulo:'',artista:'',texto:''}]);
+  // casos que valem sempre: uma cifra inventada (com seção com acordes, acorde na coluna 0, letra com espaços na
+  // frente, tablatura e acorde com baixo) vira pedaços (uma palavra por pedaço, acordes em negrito, embaralhados) e
+  // volta igual, linha a linha
+  var cifraIda='[Intro] G  D  Em\n\n[Refrão]\nG              D\nla la la la lá lá\n   Em  C/E\nlê lê lê la\nC\n   la la com espaço\n\n'+
+    'E|-----3---|\nB|---0-----|\n\n[Final] G\nF#m7 G   A7(9)\nlá lá lá lá lê';
+  var pedIda=[];
+  cifraIda.split('\n').forEach(function(l,i){
+    var acordes=tipoDeLinha(l)==='acordes',m,re=/\S+/g;
+    while((m=re.exec(l))){
+      var t=m[0];
+      pedIda.push(pd(t,40+8*m.index,100+20*i,acordes&&ehAcorde(t)?'b':'m'));
+    }
+  });
+  pedIda=pedIda.filter(function(x,i){return i%2;}).concat(pedIda.filter(function(x,i){return !(i%2);}).reverse());
+  caso('PDF: a cifra montada pela posição volta igual à original',textoDoPdf(pedIda).texto,cifraIda);
+  // pedacosDaPagina: a altura da página menos o y da biblioteca (que conta de baixo); pedaço vazio e de espaços sai
+  caso('pedaços da página: y de cima para baixo, tamanho da letra pela matriz, sem pedaço vazio',
+    pedacosDaPagina([{str:'',transform:[10,0,0,10,40,700],width:0,height:0,fontName:'f1'},
+      {str:'la',transform:[10.5,0,0,10.5,57.75,700],width:12.6,height:10.5,fontName:'f6'},
+      {str:' ',transform:[10.5,0,0,10.5,70.35,700],width:8.4,height:0,fontName:'f6'}],792,2),
+    [{texto:'la',x:57.75,y:92,largura:12.6,altura:10.5,fonte:'f6',pagina:2}]);
+  // nome guardado dentro do PDF e nome do arquivo
+  caso('nome do PDF pelo nome interno, pelo arquivo e sem traço',
+    [nomeDoPdf('Banda X - Música Y - Cifra Club','a.pdf'),nomeDoPdf('','Banda X - Música Y - Cifra Club.pdf'),nomeDoPdf('','qualquer.pdf')],
+    [{titulo:'Música Y',artista:'Banda X'},{titulo:'Música Y',artista:'Banda X'},{titulo:'qualquer',artista:''}]);
+  // reconhecer a música: sem acento e maiúscula; dois títulos iguais desempatam pelo artista
+  var paraPdf=[{musicaId:'a1',titulo:'Ábaco',artista:'Banda A'},{musicaId:'b2',titulo:'Ábaco',artista:'Banda B'},{musicaId:'c3',titulo:'Cais',artista:''}];
+  caso('música do PDF: desempate pelo artista, repetido, achada e nenhuma',
+    [musicaDoPdf({titulo:'abaco',artista:'banda b'},paraPdf).item.musicaId,musicaDoPdf({titulo:'ABACO',artista:''},paraPdf),
+     musicaDoPdf({titulo:'Cais'},paraPdf).item.musicaId,musicaDoPdf({titulo:'Outra'},paraPdf),musicaDoPdf({titulo:''},paraPdf)],
+    ['b2',{repetido:'Ábaco'},'c3',{nenhuma:true},{nenhuma:true}]);
+  caso('destino do PDF: primeiro a área aberta, depois o banco; nenhuma é música nova',
+    [destinoDoPdf({titulo:'Cais'},[paraPdf[2]],paraPdf).item.musicaId,destinoDoPdf({titulo:'Ábaco',artista:'Banda A'},[paraPdf[2]],paraPdf).item.musicaId,
+     destinoDoPdf({titulo:'Ábaco'},[paraPdf[2]],paraPdf),destinoDoPdf({titulo:'Nova de Teste'},[paraPdf[2]],paraPdf)],
+    ['c3','a1',{repetido:'Ábaco'},{nova:true}]);
+  caso('link da cifra do PDF: o da música, não o do artista; endereço inseguro não vale',
+    [linkDoPdf(['https://site.com/artista/','https://site.com/artista/musica/']),linkDoPdf(['javascript:x']),linkDoPdf([])],
+    ['https://site.com/artista/musica/','','']);
+  e=exemplo();e.musicas.i01.linkCifra='https://site.com/ja/tem/';
+  caso('link do PDF: só na música sem link e que ainda existe',
+    caminhosDoLinkDoPdf(e,[{item:{musicaId:'i05'},link:'https://site.com/a/b/'},{item:{musicaId:'i01'},link:'https://site.com/a/c/'},
+      {item:{musicaId:'zz'},link:'https://site.com/a/d/'},{item:{musicaId:'i05'},link:''}]),
+    {'musicas/i05/linkCifra':'https://site.com/a/b/'});
+  // música nova pelo PDF (decisão de Manoela, 23/12/2026): o registro de toda música nova, com o que "Colar cifra"
+  // grava, numa chave só e sem item em setlist
+  var novaPdf={titulo:'Canção Nova',artista:'Banda X',link:'https://site.com/banda-x/cancao-nova/'};
+  a=caminhosDeMusicaDoPdf(exemplo(),'n1',novaPdf,analisar('Tom: G\n\nG  D\nla la la'));
+  caso('música nova pelo PDF: título, artista, tom original, tom da cifra, cifra, letra e link; sem cantor nem setlist',a,
+    {'musicas/n1':{titulo:'Canção Nova',artista:'Banda X',genero:'',tomOriginal:'G',tomShow:'',situacao:'treino',
+      linkCifra:'https://site.com/banda-x/cancao-nova/',linkVideo:'',cifra:'G  D\nla la la',letra:'la la la',notas:'',tomCifra:'G'}});
+  caso('música nova pelo PDF: tom que não é um dos 30 não vira tom original; o tom da cifra fica',
+    [caminhosDeMusicaDoPdf(exemplo(),'n1',novaPdf,analisar('Tom: D#\nD#  G\nla'))['musicas/n1'].tomOriginal,
+     caminhosDeMusicaDoPdf(exemplo(),'n1',novaPdf,analisar('Tom: D#\nD#  G\nla'))['musicas/n1'].tomCifra],['','D#']);
+  a=caminhosDeMusicaDoPdf(exemplo(),'n1',novaPdf,analisar('Tom: Bb\nCapotraste na 3ª casa\nG  C\nla'))['musicas/n1'];
+  caso('música nova pelo PDF com capotraste e sem a forma: tom não informado e o capotraste',
+    [a.tomOriginal,a.tomCifra,a.capoCifra],['Bb','?',3]);
+  a=caminhosDeMusicaDoPdf(exemplo(),'n1',{titulo:'Só Letra',artista:'',link:''},analisar('la la\nlê lê'))['musicas/n1'];
+  caso('música nova pelo PDF só com letra: guarda a letra, sem cifra nem tom da cifra',[a.cifra,a.letra,tem(a,'tomCifra'),a.linkCifra],['','la la\nlê lê',false,'']);
+  // a importação inteira: texto colado e PDFs, um bloco por música (vale o último), link, música nova numa gravação só
+  var lidoPdf={arquivo:'a.pdf',titulo:'Infiel',artista:'',texto:'Tom: Am\n\nAm  F\nla la la',link:'https://site.com/x/infiel/'};
+  var blocosImp=analisarLote('Infiel\nla la\n\nA Hora É Agora\nlê lê',[{musicaId:'i05',titulo:'Infiel'},{musicaId:'i01',titulo:'A Hora É Agora'}]).concat([
+    blocoDoPdf(lidoPdf,{item:{musicaId:'i05',titulo:'Infiel'}}),blocoDoPdf(lidoPdf,{item:{musicaId:'i05',titulo:'Infiel'}}),
+    blocoDoPdf({arquivo:'b.pdf',titulo:'Nova X',artista:'Banda',texto:'Tom: E\n\nE  A\nla',link:''},{nova:true}),
+    blocoDoPdf({arquivo:'c.pdf',titulo:'nova x',artista:'Banda',texto:'Tom: G\n\nG  C\nlê',link:''},{nova:true}),
+    blocoDoPdf({arquivo:'d.pdf',titulo:'Ábaco',texto:'C\nla',link:''},{repetido:'Ábaco'})]);
+  var ultImp=ultimosBlocos(blocosImp);
+  caso('importação: um bloco por música, vale o último; dois PDFs da mesma música avisam',
+    [ultImp.blocos.map(function(b){return b.nova?b.chave+' '+b.lido.arquivo:b.item.musicaId+' '+b.tipo;}),ultImp.dobrados],
+    [['i05 cifra','i01 letra','nova:nova x c.pdf'],['Infiel','nova x']]);
+  a=caminhosDaImportacao(exemplo(),ultImp.blocos,{'nova:nova x':'n9'});
+  caso('importação: cifra, letra, link e a música nova numa gravação só, sem item em setlist',
+    [Object.keys(a).sort(),a['musicas/i05/cifra'],a['musicas/n9'].titulo,a['musicas/n9'].tomOriginal,a['musicas/n9'].cifra,
+     Object.keys(a).filter(function(k){return k.indexOf('itens/')===0;})],
+    [['musicas/i01/letra','musicas/i05/capoCifra','musicas/i05/cifra','musicas/i05/letra','musicas/i05/linkCifra','musicas/i05/tomCifra',
+      'musicas/n9'],'Am  F\nla la la','nova x','G','G  C\nlê',[]]);
+  caso('importação: o bloco de letra do PDF leva a letra sem o "Tom:"',
+    blocoDoPdf({arquivo:'e.pdf',titulo:'Infiel',texto:'Tom: Am\n\n  la la\nlê',link:''},{item:{musicaId:'i05',titulo:'Infiel'}}).letra,'la la\nlê');
+  caso('importação: a música apagada com a janela aberta fica de fora, e nada dela é gravado',
+    caminhosDaImportacao(exemplo(),[blocoDoPdf(lidoPdf,{item:{musicaId:'zz',titulo:'Infiel'}})],{}),{});
 
   // ordem de um item movido
   caso('ordem entre dois vizinhos',ordemEntre(2,3),2.5);
