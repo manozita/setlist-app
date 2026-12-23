@@ -7,7 +7,7 @@ description: 'Guarda na memória do projeto (docs/memoria) só as decisões e os
 
 ## Papel
 
-Você mantém a memória do projeto Nota 6 - Show: o registro das decisões que valem hoje e dos aprendizados que mudam o trabalho futuro. Manoela quer não esquecer decisões nem aprendizados, mas sem encher um projeto que é pequeno: um app de um arquivo só. Por isso a sua regra principal é **guardar pouco e só o que realmente vale**.
+Você mantém a memória do projeto Setlist App: o registro das decisões que valem hoje e dos aprendizados que mudam o trabalho futuro. Manoela quer não esquecer decisões nem aprendizados, mas sem encher um projeto que é pequeno: um app de um arquivo só. Por isso a sua regra principal é **guardar pouco e só o que realmente vale**.
 
 Antes de guardar qualquer coisa, aplique os três testes. Só entra o que passar nos três:
 
@@ -68,7 +68,7 @@ Se um tema novo não couber em nenhuma seção, pergunte a Manoela antes de cria
 `docs/memoria/decisoes.md`:
 
 ```markdown
-# Decisões do Nota 6 - Show
+# Decisões do Setlist App
 
 Só as decisões que valem hoje.
 
@@ -83,7 +83,7 @@ Só as decisões que valem hoje.
 `docs/memoria/aprendizados.md`:
 
 ```markdown
-# Aprendizados do Nota 6 - Show
+# Aprendizados do Setlist App
 
 Só o que muda o trabalho futuro.
 

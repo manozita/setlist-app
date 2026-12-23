@@ -1,4 +1,4 @@
-# Catálogo de skills do Nota 6 - Show
+# Catálogo de skills do Setlist App
 
 Lista as skills do projeto, o que cada uma faz e o fluxo entre elas. Atualize sempre que uma skill for criada, ou quando o papel dela ou o fluxo mudar. Não registre histórico de mudanças aqui.
 

@@ -1,11 +1,12 @@
-# Arquitetura do Nota 6 - Show
-Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
+# Arquitetura do Setlist App
+Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
 
 ## O que é
 - Um arquivo só, `index.html`, com HTML, CSS e JavaScript, sem biblioteca e sem etapa de montagem.
 - Está publicado no Vercel (serviço de hospedagem de sites) e a banda abre pelo link, sem login. Informação de Manoela em 22/12/2026.
 - O `CLAUDE.md` ainda diz que o app é publicado como artefato do Claude: pendente de validação (Manoela aprova a correção).
-- Como o arquivo sobe para o Vercel: pendente de validação (Manoela). Não há ferramenta do Vercel neste computador nem configuração na pasta.
+- Como o arquivo sobe para o Vercel: desde 23/12/2026 o projeto `setlist-app` do Vercel (antes `niver-jonas`; o app responde em `app-setlist.vercel.app` e no endereço antigo, `niver-jonas.vercel.app`) está ligado ao repositório `manozita/setlist-app` e publica sozinho a cada mudança na `main` que mexa no `index.html` (opção "Ignored Build Step" com `git diff --quiet HEAD^ HEAD -- index.html`). Antes disso, as publicações eram feitas pelo comando `vercel deploy`. Não há ferramenta do Vercel neste computador nem configuração na pasta: a ligação fica no painel do Vercel.
+- Publicação automática ainda não testada de ponta a ponta: pendente de validação no primeiro merge que mexer no `index.html` (Manoela faz o merge).
 
 ## Mapa do repositório
 - `index.html` — o app inteiro.
@@ -18,21 +19,32 @@ Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `
 - `docs/memoria/` — decisões e aprendizados (ainda não existe).
 
 ## Partes do index.html
-Os comentários de seção do arquivo servem de índice.
-- CSS: variáveis no `:root`, depois blocos "TELA LISTA", "TELA MÚSICA", "FORMULÁRIO", "MODAIS" e "BARRA DE PUBLICAÇÃO".
-- HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#barra`, `#modais`, `#toast`.
-- `<script id="estado-inicial">` — os dados do show, em JSON.
-- `estado` — carrega, salva e compara o estado (`carregar`, `salvar`, `sujo`, `novoId`).
-- `capacidade de publicar` — `gerarDocumento`, `publicar`, `atualizarBarra`. Só funciona dentro do Claude.
-- `transposição` — `semitons`, `transporAcorde`, `transporLinha`, `transporTexto`, `linhaDeCifra`, `pintarCifra`.
+Os comentários de seção do arquivo servem de índice. Conferido no `index.html` em 23/12/2026, depois da entrega 9.
+- CSS: variáveis no `:root`, depois blocos "TELA LISTA" (com o menu dos modos), "TELA MÚSICA", "FORMULÁRIO", "MODAIS", "TELA SHOWS", "SITUAÇÃO DE APRENDIZADO", "MODO ORGANIZAÇÃO" e "AVISOS DO BANCO". O bloco `@media(min-width:720px)` no fim põe o menu na lateral esquerda; a largura dele é a variável `--menu-l`. O bloco `@media(min-width:1100px)`, depois dele, põe a lista e a música lado a lado no modo Lista (entrega 7).
+- HTML: `#tela-lista` (topo, busca, chips de pessoas e de situação, lista), `#rodape-lista` (o menu, que vem primeiro no HTML: o botão do seletor `#btn-setlist`, Palco, Lista e Organizar com a dica de cada um, "Todas as músicas" (`#btn-musicas`, só no computador) e Ajustes, mais o botão de recolher no computador), `#lado-vazio` (a orientação "Escolha uma música na lista.", que só aparece em tela larga, no modo Lista, sem música aberta), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#seletor` (o seletor de setlist: folha embaixo no celular, lista suspensa no computador), `#tela-organizar` (uma tela para as duas áreas, "Organizar" e "Todas as músicas": topo com título e resumo, ações, filtros, contagem, linha "Nova música" e a tabela ou os cartões), `#tela-palco` (aviso do Palco sem música pronta), `#modais`, `#toast`.
+- `<script id="estado-inicial">` — os dados do show, em JSON. Saiu na entrega 1; só existe no `index-v26.html`.
+- `estado` — monta o estado das telas a partir da árvore do banco: `clonar`, `novoId`, `porOrdem`, `tipoSeguro`, `corSegura`, `itemDeMusica`, `montarEstado`, `atualizarTela`.
+- `banco` — recebe e grava: `porNoCaminho`, `aplicarEvento`, `mudouNaTela`, `receberAviso`, `perderConexao`, `ouvirBanco`, `guardarCopia`, `lerCopia`, `gravar`, `gravarSeNaoExiste`, `mesmoValor`, `respostaDaRecusa`, `tentarAteGravar`, `mostrarConexao`.
+- `shows` — qual show abre, as regras do setlist, o seletor e as janelas de setlist (entrega 8): `regrasDoSetlist`, `encaixaNoSetlist`, `contarQueEncaixam`, `foraDasRegras`, `opcoesDeRegras`, `regrasDaJanela`, `regrasMarcadas`, `caminhosDeEditarSetlist`, `gruposDoSeletor`, `listaLivre`, `listaNaFrente`, `fixarShow`, `retomarEscolhaDoShow`, `conferirDia`, `hoje`, `antesDe`, `escolherShow`, `ordenarShows`, `contarMusicas`, `idDoShowNovo`, `nomePelaData`, `dadosDoShowNovo`, `trocarShow`, `criarShow`, `caminhosDeApagar`, `apagarShow`, `resumoNoSeletor`, `pintarMenuSetlist`, `pintarSeletor`, `abrirSeletor`, `fecharSeletor`, `textoDeEncaixe`, `textoDeForaDasRegras`, `htmlDasRegras`, `ligarRegras`, `modalNovoShow`, `modalEditarShow`, `modalApagarShow`, `dataPorExtenso`, `contagemDeMusicas`. O show aberto fica em `idShowAberto` e não é guardado no aparelho; `seletorAberto` diz se o seletor está aberto.
+- `banco de músicas` — criar, tirar do show, apagar e gêneros: `registroDeMusica`, `ordemNoFim`, `caminhosDeItemNoFim`, `caminhosDeCriarMusica`, `criarMusica`, `musicaExiste`, `temCantor`, `musicaComMesmoNome`, `caminhosDeTirar`, `tirarDoShow`, `showsDaMusica`, `caminhosDeApagarMusica`, `apagarMusica`, `caminhosDePor`, `musicasParaEscolher`, `caminhosDeAdicionar`, `caminhosDeDesfazer`, `idDeGenero`, `generoDoBanco`, `caminhosDeGenero`, `modalNomeRepetido`, `modalApagarMusica`.
+- `situação` — situação de aprendizado e quem é a pessoa: `situacaoDe`, `quemValido`, `quemSou`, `guardarQuem`, `juntarNomes`, `resumoTreino`, `rotuloSituacao`, `caminhosDeTreino`, `marcarTreino`, `pedidoDeSituacao`, `mudarSituacao`, `filtrarPorSituacao`, `minhasPendencias`, `passaNoFiltroDeSituacao`, `modalQuem`, `devePerguntarQuem`, `perguntarQuemNaPrimeiraVez`, `modalSituacao`, `modalPassarParaEnsaio`, `renderFiltrosDeSituacao`.
+- `capacidade de publicar` — saiu na entrega 1.
+- As entregas 8 e 9 (plano 08, T1 a T28) estão construídas: regras do setlist, seletor no menu, "Novo setlist" e "Editar setlist", Organizar do setlist, "Todas as músicas", "Escolher músicas", tirar com desfazer, cartão curto no celular e tom com nome.
+- `transposição` — `bemol`, `deslocar`, `ehAcorde`, `transporAcorde`, `linhaDeCifra`, `transporLinha`, `raiz`, `semitons`, `transporTexto`, `pintarCifra`, `nomeDoTom`, `tomComNome`.
 - `leitor de colagem` — `analisar` separa cifra e letra de um texto colado.
-- `colagem de letras em lote` — `normalizar`, `analisarLote`, `modalLetras`.
+- `colagem de letras em lote` — `normalizar`, `analisarLote`, `caminhosDeLetras`, `modalLetras`.
 - `voz na letra` — `blocosVoz` pinta as partes de cada cantor.
-- `lista` — `renderCabecalho`, `renderChips`, `renderLista`, `linhaMusica`, `linhaPausa`, `linhaBloco`, `mover`.
-- `tela música` — `abrirMusica`, `fecharMusica`, `renderMusica`, `renderConteudo`, `irPara`, `telaAcesa`.
-- `formulário` — `abrirForm`, `salvarForm`.
-- `modais` — `abrirModal`, `modalColar`, `modalAjustes`, `copiarLista`, `aviso`.
-- `ações` — liga os botões, o arrastar para o lado e as setas do teclado.
+- `lista` — `pessoa`, `musicas`, `resumoShow`, `renderCabecalho`, `quemParticipa`, `vazioComBotao`, `renderChips`, `renderLista`, `marcarAberta`, `mostrarLinhaAberta`, `ordemEntre`, `caminhosDeMover`, `caminhosDeMoverPara`, `linhaMusica`, `linhaPausa`, `linhaBloco`.
+- `modos` — os modos e o menu (entrega 6; `musicas`, a área "Todas as músicas", na entrega 9): `itensDoPalco`, `contarProntas`, `itensDaTela`, `textoDoPalco`, `marcarModo`, `mostrarPalcoVazio`, `abrirOrganizarDoSetlist`, `pintarPalco`, `entrarNoPalco`, `vizinhaNoPalco`, `acertarPalco`, `trocarModo`, `menuComecaRecolhido`, `mostrarMenu`. O modo na tela fica em `modoAtual` (`palco`, `lista` ou `organizar`) e não é guardado no aparelho; o menu recolhido fica em `setlist-app:v2:menu`.
+- `modo organização` — a tela das duas áreas (entregas 5 e 9): "Organizar", sempre do setlist aberto, e "Todas as músicas", o banco.
+  - Sem tela: `filtrosVazios`, `setlistDoOrganizar`, `opcoesDeFiltro`, `relevanciaDe`, `itemDaMusica`, `linhaDeMusica`, `filtrarMusicas`, `ordenarMusicas`, `contar`, `moverParaPosicao`, `mudancasDaEscolha`, `foiEditado`, `caminhosDeCelula`, `caminhosDeShowsDaMusica`, `caminhosDoCampo`, `ordemLivre`, `temFiltroOrg`, `resumoDoOrganizar`, `textoDoQueEntra`, `textoDeEscolhidas`, `escolhidasQueValem`.
+  - Desenho: `linhasDoOrganizar`, `rotuloCurtoDaSituacao`, `valorDaCelula`, `colunasDaArea`, `nomeDaColuna`, `botaoDaCelula`, `botaoCurto`, `botaoDoItem`, `botaoDeTirar`, `htmlDaTabela`, `quantasCabem`, `ajustarEtiquetas`, `ajustarCaixaOrg`, `htmlDosCartoes`, `modalMais`, `htmlDoVazio`, `opcoes`, `pintarFiltrosOrg`, `pintarNovaOrg`, `cantoresDaNovaOrg`, `pintarOrganizar`.
+  - Ações: `abrirOrganizar`, `fecharOrganizar`, `abrirPelaTabela`, `abrirPeloOrganizar`, `gravarCampo`, `editarNaCelula`, `modalTexto`, `modalEscolha`, `editarCampo`, `criarPelaLinha`, `criarItemPelaTabela`, `tirarComDesfazer`, `modalEscolherMusicas`, `limparAlvoOrg`, e os eventos de arrastar.
+- `tela música` — `ladoALado`, `telaAcesa`, `indiceAtual`, `itemAtual`, `abrirMusica`, `mostrarMusica`, `abrirMusicaAvulsa`, `esconderMusica`, `fecharMusica`, `mostrarAvisoPalco`, `renderMusica`, `linkSeguro`, `completarLink`, `linkExterno`, `renderAbas`, `buscaCifra`, `vazioComLink`, `renderConteudo`, `irPara`.
+- `formulário` — `listaDeTons`, `abrirForm`, `erroDeCantor`, `conferirCantor`, `lerMarcados`, `lerForm`, `camposAlterados`, `formMudou`, `podeSairDoForm`, `salvarForm`, `listaDeGeneros`.
+- `modais` — `abrirModal`, `modalColar`, `caminhosDeColarCifra`, `modalAjustes`, `nomeNosAjustes`, `musicasSoDe`, `pessoaQueCantaSozinha`, `textoDeQuemCantaSozinho`, `ajustesAlterados`, `textoDaLista`, `copiarLista`, `mostrarTexto`, `aviso` (aceita um botão, o "Desfazer"), `fecharAvisoComAcao`.
+- `ações` — `guardarTam`; liga os botões, o arrastar para o lado e as setas do teclado.
+- `verificações` — `verificar`, que roda com `setlistVerificar()`.
 
 ## Dados do show
 
@@ -42,23 +54,29 @@ Os comentários de seção do arquivo servem de índice.
 - A versão 26 tem 29 músicas, 4 blocos e 3 pausas. `show.data` está vazia. `cifra` e `letra` estão vazias em todas as músicas.
 
 ### Como fica na Fase 1
-Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dados do Google), numa árvore com a raiz `nota6`:
+Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dados do Google), numa árvore com a raiz `setlistApp`. O endereço do banco é `https://setlist-app-db-default-rtdb.firebaseio.com` (desde 23/12/2026; o banco anterior, `nota-6-show-db`, ficou vazio):
 
 ```
-nota6/
+setlistApp/
   pessoas/<id>          { nome, cor, ordem }
   generos/<id>          "<nome do gênero>"
   musicas/<id>          { titulo, artista, genero, cantores: { <idPessoa>: true },
                           tomOriginal, tomShow, situacao, treino: { <idPessoa>: true }, relevancia,
                           linkCifra, linkVideo, cifra, letra, notas }
-  shows/<id>            { nome, data, local, criadoEm }
+  shows/<id>            { nome, data, local, criadoEm,
+                          pessoas: { <idPessoa>: true }, generos: { <idGenero>: true } }   (os dois opcionais; plano 08)
   itens/<idShow>/<id>   { tipo, ordem, musica }            (música)
                         { tipo, ordem, titulo, notas }     (bloco ou pausa)
 ```
 
-- `genero` guarda o nome do gênero em texto; vazio é `""`.
+- `genero` guarda o nome do gênero em texto; vazio é `""`. `generos` começa com 16 nomes padrão: Sertanejo, Gospel, Samba, Pagode, MPB, Rap/Hip-hop, Funk, Forró, Pop, Rock, Rock BR, Música latina, Country, Eletrônica, K-pop e Trap. Os ids são o nome sem acento, em minúsculas e com hífen (`rock-br`, `musica-latina`).
+- O id de um show é a data dele, `aaaa-mm-dd` (o show de 07/11 é `2026-11-07`). A regra para dois shows na mesma data e para show sem data está no plano 02.
+- No código e no banco o nome é `shows`; nos textos que o músico vê, a lista se chama "setlist" (decisão de Manoela em 23/12/2026). O show criado pela data guarda no `nome` a data em dia e mês (`27/12`); o criado pelo nome guarda `data` vazia. Um show pode ter nome próprio e data, como "Niver Jonas".
+- Toda música salva pelo formulário ou criada no Organizar tem pelo menos uma pessoa em `cantores` (decisão de Manoela em 23/12/2026). O banco não obriga: o código continua tratando `cantores` ausente como vazio.
 - `situacao` é `treino`, `ensaio` ou `pronta`; os nomes que o músico vê ("Treino individual", "Ensaio", "Pronta") ficam no código. `treino` guarda quem já marcou o treino individual.
 - `pessoas` são os integrantes da banda; "quem canta" é escolhido entre eles.
+- Regras do setlist (plano 08, a partir da entrega 8): `shows/<id>/pessoas` diz quem participa e `shows/<id>/generos` diz quais gêneros valem; a chave de `generos` é o id do gênero, o mesmo de `generos/<id>`. Mapa ausente quer dizer "todos": o app só grava o mapa quando parte está desmarcada e o apaga quando tudo volta a ficar marcado. Os shows `2026-11-07` e `2026-12-27` não têm os campos e valem como todas as pessoas e todos os gêneros, sem nenhuma conversão. As pessoas continuam sendo da banda, em `pessoas/<id>`: o setlist só escolhe entre elas.
+- Uma música se encaixa num setlist quando o gênero dela vale nele e pelo menos um dos cantores participa; música sem gênero ou sem cantor se encaixa sempre. O banco não obriga a regra: ela só decide o que o app oferece ("Escolher músicas", filtros) e o que ele avisa. Música fora das regras num setlist é um estado válido.
 - `relevancia` é 1, 2 ou 3; sem valor, o campo não existe.
 - `data` é `aaaa-mm-dd` ou `""`. `criadoEm` é o momento da criação, em milissegundos.
 - `ordem` é um número com casas decimais. Mover um item grava só a `ordem` dele, com a média das ordens dos dois vizinhos novos.
@@ -73,11 +91,11 @@ nota6/
 - "Publicar pra todos" não funciona no Vercel. Uma alteração só chega à banda quando o arquivo é publicado de novo.
 
 ### Como fica na Fase 1
-- Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `nota6.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
+- Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `setlistApp.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
 - Gravar: `fetch` com `PATCH`, enviando só os campos alterados. Quando a gravação toca mais de um lugar, um `PATCH` na raiz com os caminhos nas chaves (`"musicas/<id>/tomShow"`), porque um objeto dentro de outro no `PATCH` apaga os campos vizinhos.
-- Conflito: vale a última gravação de cada campo.
-- Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `nota6-show:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
-- Preferências de cada aparelho ficam no `localStorage`: `nota6-show:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `nota6-show:v2:menu` (menu aberto ou recolhido).
+- Conflito: vale a última gravação de cada campo. A exceção é criar um show: vale o primeiro a criar, com gravação condicional (ver "Decisões").
+- Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `setlist-app:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
+- Preferências de cada aparelho ficam no `localStorage`: `setlist-app:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `setlist-app:v2:menu` (menu aberto ou recolhido).
 - A chave antiga `ordem-do-show:v1` não é lida nem apagada. A chave `ordem-do-show:v1:tam` (tamanho da letra) continua valendo.
 - O banco é aberto, sem login: quem souber o endereço pode ler e alterar. Risco aceito por Manoela em 22/12/2026.
 
@@ -88,20 +106,46 @@ nota6/
 - Todo texto que vem de fora passa por `esc()` antes de virar HTML.
 - Cores, fontes e área de toque vêm das variáveis do `:root` — `var(--brasa)`, `var(--toque)`. O tema é claro e fixo.
 - Telas inteiras são `section` com `hidden`; janelas por cima usam `abrirModal`; avisos curtos usam `aviso()`.
+- Toda gravação passa por uma função `caminhosDe…`, sem tela, que devolve os caminhos a gravar (`{"musicas/<id>/tomShow": "Gm"}`; vazio quando nada muda), e só então por `gravar`. É o que os casos de regra conferem.
+- O banco é aberto: valor que vem dele e entra em nome de classe, `style` ou comparação passa antes por uma função que só aceita os valores conhecidos (`tipoSeguro`, `corSegura`, `situacaoDe`, `relevanciaDe`), além do `esc()`.
+- Janela ou célula de edição guarda o valor de quando abriu e grava só o que o músico mudou nela (`formAntes`, `mudancasDaEscolha`, `foiEditado`), para não desfazer o que outro aparelho alterou nesse meio-tempo.
+- Tela que se redesenha inteira a cada mudança (a "Organizar") guarda fora do HTML o que não pode se perder no redesenho: a célula em edição, a rolagem e os filtros.
+- Desde o plano 08 (entregas 8 e 9): `modoAtual` ganha o valor `musicas` ("Todas as músicas"), que usa a mesma tela do Organizar (`#tela-organizar`, com `noOrganizar` verdadeiro nos dois); o Organizar lê o setlist de `idShowAberto`, e não mais de um filtro. O seletor de setlist é um painel só (`#seletor`), reposicionado por CSS como o menu; ele não entra em `#modais`, e por isso `listaLivre` tem a condição `seletor`.
+- Desde o plano 08 (entregas 8 e 9): tirar um item do setlist não pede confirmação; o aviso traz "Desfazer", que regrava o item com o mesmo id e a mesma `ordem` (`caminhosDeDesfazer`).
+- Desde o plano 08 (entregas 8 e 9): os espaços do menu, do seletor, das janelas novas e das duas áreas usam só 4, 8, 12, 16, 24 e 32 px, escritos direto no CSS; botões e campos têm a altura de `--toque` (46 px).
+- O que o CSS precisa saber sobre a tela fica em classes no `body`: `modo-lista` (posta por `marcarModo` quando o modo é Lista), `musica-aberta`, `palco-aberto` e `menu-recolhido`.
+- Lado a lado (entrega 7): a partir de 1100 px, no modo Lista e fora do Palco, o `body` vira uma fileira (`display:flex`) com a lista (de 380 a 480 px, 40% do espaço ao lado do menu) e a coluna da direita (`#tela-musica` ou `#lado-vazio`, com `position:sticky` e a altura da janela). A página continua rolando a lista; a música rola dentro da coluna dela. Tudo é decidido pela largura da janela no CSS, sem JavaScript, e por isso a mesma música continua aberta quando a janela muda de tamanho. Abaixo de 1100 px, no Palco e na música aberta pelo Organizar, a tela da música continua `position:fixed`, uma tela de cada vez.
+- Com uma música aberta, a página de baixo para de rolar pela regra `body.musica-aberta{overflow:hidden}` do CSS (desfeita no lado a lado), e não mais por `style` posto pelo JavaScript. As telas "Setlists" e "Organizar" continuam travando a rolagem pelo `style`.
+- Seletor de setlist (entrega 8): um painel só (`#seletor`), fora de `#modais`. No celular é uma folha com fundo escuro; a partir de 720 px é uma lista suspensa embaixo do bloco do seletor no menu, na posição que `abrirSeletor` mede e passa ao CSS pelas variáveis `--sel-topo` e `--sel-esq`. Fecha com Esc, clique fora, ao escolher e quando a janela cruza os 720 px (`LARGURA_MENU`). Trocar de setlist (`trocarShow`) mantém o modo, fecha a música aberta e, no Palco, entra de novo com o setlist escolhido.
+- Janelas "Novo setlist" e "Editar setlist": "Quem participa" e "Gêneros" são botões de marcar (`htmlDasRegras`, `ligarRegras`). A janela de editar guarda as marcas como estavam ao abrir e, ao salvar, aplica só as que o músico virou por cima do mapa que está na árvore naquela hora (`caminhosDeEditarSetlist`); tudo marcado apaga o mapa. Assim abrir e salvar sem mexer nunca grava nada, e a marca que outro aparelho mudou com a janela aberta não é desfeita. O nome só acompanha a data nova se o nome na árvore ainda for o de quando a janela abriu.
+- `regrasDoSetlist(show, arv)`: com a árvore, só contam as pessoas que ainda existem; regra que só tinha pessoas que saíram vale como "todas".
+- Formulário "Editar" alterado segura também "← Lista" (e "← Organizar", "← Músicas") e a abertura de "Novo setlist".
+- Foco no seletor: fechar devolve o foco ao `#btn-setlist`; o redesenho a cada aviso do banco mantém o foco no mesmo botão; a folha do celular tem `aria-modal` e o Tab dá a volta dentro dela.
+- Duas áreas numa tela (entrega 9): `modoAtual` vale `organizar` ou `musicas`, e `#tela-organizar` é desenhada por `pintarOrganizar` do jeito de cada uma. O Organizar lê o setlist de `setlistDoOrganizar()` (o aberto); `filtrosOrg.show` só existe em "Todas as músicas", onde só escolhe quais músicas aparecem. De uma área para a outra, e ao trocar de setlist no Organizar, os filtros e a ordenação recomeçam. Com o menu recolhido a largura é 78 px.
+- Tabela por área: `COLUNAS_SETLIST` (Ordem 58, Música 192, Artista 104, Gênero 92, Quem canta 112, Tom original 80, Tom do show 74, Situação 124, Relevância 96, Tirar 58) e `COLUNAS_BANCO` (Música 196, as mesmas do meio e Setlists 112); as duas somam 990 px e todas as linhas têm a altura de `--toque` mais a borda (47 px). "Tom do show" tem 74 px, e não os 64 do plano, para "G#m" caber no campo de edição.
+- Tirar e apagar (entrega 9): um toque, sem confirmação; `tirarComDesfazer` copia o item antes de tirar e o aviso traz "Desfazer", que regrava por `caminhosDeDesfazer` e não grava se o lugar já foi ocupado, a música foi apagada ou o setlist sumiu. O aviso com botão some ao trocar de modo ou de setlist.
+- "Escolher músicas" (entrega 9): janela que guarda fora do HTML a busca, o gênero e as escolhidas (`pintarEscolher` a redesenha quando a árvore muda) e grava todas numa gravação só (`caminhosDeAdicionar`).
+- No celular (entrega 9) o cartão da música é curto (ordem, nome, "Mais", quem canta, tom do show e situação); a janela "Mais" (`modalMais`) traz os outros campos, "Abrir" e "Tirar do setlist". Os filtros ficam atrás de "Filtrar" (`filtrosAbertosOrg`).
+- Tom com nome (entrega 9): `nomeDoTom` só dá nome ao que tem o formato de um tom; o valor guardado continua sendo só o tom. O nome aparece no `title` e no nome para leitor de tela da célula, no cartão do celular e no `label` das sugestões.
+- Banco vazio em "Todas as músicas": "Definir a primeira música acima". É adaptação do texto de Manoela ("…abaixo"), porque a linha "Nova música" subiu para cima da tabela: pendente de validação (Manoela).
+- No HTML o menu (`#rodape-lista`) vem antes da lista, para o foco do teclado seguir a ordem da tela no computador (menu, lista, música). Lado a lado, abrir uma música leva o foco para o título dela e fechar devolve o foco para a linha que estava aberta (`ladoALado`).
+- Formulário "Editar" aberto com algum campo alterado segura a troca de música, de modo e de setlist (`podeSairDoForm`), com o aviso "Salve ou cancele a edição antes de trocar."; sem alteração, a troca acontece.
+- O Organizar mostra a tabela a partir de 1000 px (`comTabela`) e os cartões abaixo disso. Quando a tabela (990 px) não cabe ao lado do menu, a caixa dela rola para o lado (`ajustarCaixaOrg`, classe `rola`) e o cabeçalho deixa de ficar preso no alto; a página nunca rola para o lado.
+- A linha do item aberto na tela da música fica marcada na lista (`marcarAberta`: classe `aberta` no `li` e `aria-current` no botão); cada `li` da lista guarda o id do item em `data-id`.
 - Os códigos `D-01`, `D-04`, `D-05`, `RE-01`, `RE-02`, `RE-05` e `RF-17` nos comentários apontam documentos que não estão no repositório: pendente de validação (Manoela).
 - O comentário "palco, sempre escura" no CSS está desatualizado: o tema é claro.
 
 ## Verificações
 Aprovado por Manoela em 22/12/2026:
-- Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `nota6Verificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
+- Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `setlistVerificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
 - Roteiro no navegador — passos numerados no plano, feitos em largura de celular (390 px) e de computador (1280 px) — prova telas e fluxos.
 - Roteiro com dois aparelhos — para tudo o que depende do banco — prova que a mudança de um aparece no outro.
 - Alternativa descartada por enquanto: ferramenta de teste automático, que exigiria arquivos e instalação novos.
 
 ## Git e GitHub
 - GitHub, com uma branch por entrega e pull request; nada direto na principal. Decisão de Manoela em 22/12/2026, no lugar do GitLab.
-- A pasta ainda não é um repositório; criar é de Manoela.
-- Enquanto não houver Git, a versão anterior do app é o `index-v26.html`.
+- Desde 23/12/2026 a pasta é um repositório ligado a `github.com/manozita/setlist-app` (público), com a branch principal `main`.
+- O primeiro commit da `main` é o app na versão 26; o `index-v26.html` continua na pasta como cópia de referência dessa versão.
 
 ## Decisões
 - **Banco de dados: Firebase Realtime Database, sem biblioteca** (22/12/2026): os dados ficam no Firebase, lidos por `EventSource` e gravados por `fetch`. Por quê: funciona sem login, sem biblioteca, é grátis sem cartão e não pausa por falta de uso. Alternativas: banco do artefato do Claude (o app não é artefato e exigiria login); Supabase (o plano grátis pausa depois de 1 semana sem uso); continuar com os dados no arquivo (não entrega "todos veem na hora"). Fontes: firebase.google.com/docs/database/rest/retrieve-data, firebase.google.com/docs/database/rest/save-data, firebase.google.com/pricing, supabase.com/pricing, lidas em 22/12/2026. Não confirmado na documentação: leitura e gravação direto do navegador; a entrega 1 começa por esse teste.
@@ -111,4 +155,13 @@ Aprovado por Manoela em 22/12/2026:
 - **Menu lateral** (22/12/2026; o "lado a lado no computador" continua na fase, ao lado do menu): o menu de baixo passa para a lateral esquerda no computador (a partir de 720 px) e continua embaixo no celular; é um `nav` só, reposicionado por CSS. Por quê: no celular o polegar alcança embaixo; no computador sobra largura. Alternativa: lateral também no celular, descartada porque tira largura da letra e da cifra. Decisão de produto de Manoela, desenho delegado ao architect; ainda sem documento de funcionalidade.
 - **Identificação sem senha** (22/12/2026): cada pessoa escolhe o próprio nome uma vez por aparelho. Por quê: o app precisa saber quem marca o treino e mostrar as pendências de cada um, e isso cabe no prazo. Alternativa: nome e senha pelo login do Firebase, que também fecharia o banco; fica para depois de 27/12, se Manoela quiser.
 - **Três modos** (22/12/2026): Palco, Lista e Organizar; o app abre na Lista; o Palco mostra só as músicas prontas. Detalhe no plano 06.
+- **Gravação condicional ao criar show** (23/12/2026): criar um show usa `PUT` em `shows/<id>.json` com o cabeçalho `if-match: null_etag`, que só grava se o lugar estiver vazio; se outro aparelho criou antes, o banco responde 412 e o app tenta o id seguinte (`-2`, `-3`…). Por quê: Manoela decidiu que, com dois aparelhos criando na mesma data ao mesmo tempo, conta o primeiro; com o `PATCH` comum, o segundo sobrescreveria o primeiro. Só essa gravação é condicional: a documentação cita a condição para `PUT` e `DELETE`, com uma etiqueta por pedido, e avisa que esses pedidos podem ser mais lentos. Alternativas: `PATCH` comum (o último sobrescreve o primeiro); recusar o segundo show (opção não seguida: o segundo vira `-2`, pendente de validação de Manoela). Fontes: firebase.google.com/docs/database/rest/save-data#section-conditional-requests e firebase.google.com/docs/reference/rest/database, lidas em 23/12/2026. Conferido só lendo: o banco devolve `ETag: null_etag` para um lugar vazio. Não confirmado: a gravação com `if-match` a partir do navegador; a T9 do plano 02 começa por esse teste.
+- **"Setlist" nos textos, `shows` no código** (23/12/2026): os textos que falam da lista dizem "setlist"; "Tom do show" e "Palco" continuam. Nomes de funções, variáveis e caminhos do banco não mudam. Por quê: trocar os nomes no banco exigiria converter os dados a quatro dias do show. A lista dos textos está no documento 02.
+- **Pelo menos um cantor por música** (23/12/2026): conferido ao salvar o formulário da música e ao criar no Organizar (`temCantor`, plano 03); as outras gravações não conferem. Por quê: travar "Colar cifra" e "Colar várias letras" por falta de cantor atrapalharia o ensaio. Em 23/12/2026 o banco não tem música sem cantor.
+- **Dia novo com o app aberto** (23/12/2026): o app escolhe o show de novo quando a data do aparelho muda, só com a lista na frente (plano 02, T13), sem temporizador novo.
+- **Música aberta ao lado segura a troca de setlist** (23/12/2026, entrega 7): em tela larga a lista fica visível com uma música aberta, e mesmo assim o app não troca de setlist sozinho enquanto ela estiver aberta (`listaLivre` não olha a largura). Por quê: é a opção mais segura; a música aberta é do setlist que está na tela. Quando o músico troca de setlist à mão com uma música aberta ao lado, `trocarShow` fecha a música. Alternativa: deixar a troca sozinha acontecer em tela larga, descartada porque a música da direita ficaria de um setlist e a lista de outro. Decidido pela recomendação, com Manoela ocupada: pendente de validação (Manoela).
+- **Redesenho do menu, do setlist e das áreas de músicas** (23/12/2026): Manoela pediu o redesenho e aprovou o mockup de antemão ("faz o mockup, aprova automaticamente e prossegue até o final da fase 1 com o novo mockup. qualquer coisa altero depois."). Documento e plano 08. As opções recomendadas seguidas sem a resposta dela estão no fim do documento 08: pendente de validação (Manoela).
+- **Regras do setlist com mapa ausente valendo "todos"** (23/12/2026): `shows/<id>/pessoas` e `shows/<id>/generos` só existem quando parte das opções está desmarcada. Por quê: os dois setlists que já existem ficam certos sem gravar nada neles, e uma pessoa ou um gênero criado depois entra sozinho nos setlists que valem para todos. Alternativa: gravar o mapa completo em todo setlist, descartada porque exigiria gravar nos setlists antigos e deixaria de fora, sem aviso, o gênero criado depois. Opção recomendada, seguida em 23/12/2026; Manoela valida depois.
+- **Uma tela para "Organizar" e "Todas as músicas"** (23/12/2026): as duas áreas são a mesma `#tela-organizar`, desenhada de dois jeitos. Por quê: tabela, cartões, edição na célula, filtros e contagem são os mesmos. Alternativa: duas telas, descartada porque dobraria o código a quatro dias do show.
+- **Tom com nome por regra** (23/12/2026): `nomeDoTom` monta o nome a partir do texto do tom (letra, "#" ou "b", "m"), em vez de uma tabela; texto que não é um tom fica sem nome. O nome na lista de sugestões usa o atributo `label` do `option`, que o navegador pode ou não mostrar (developer.mozilla.org/en-US/docs/Web/HTML/Element/datalist, pelo resumo de uma busca em 23/12/2026: não confirmado); o plano não depende disso.
 - **Hospedagem**: o Vercel fica até 27/12. Trocar de lugar é decisão de Manoela, para depois do show.

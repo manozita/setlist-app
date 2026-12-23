@@ -2,6 +2,10 @@
 
 App web com a ordem dos shows de uma banda (hoje, a banda Nota 6), feito para ler no celular enquanto toca.
 
+## Sobre o projeto
+
+É um projeto particular, feito para facilitar os mini shows que fazemos. O objetivo do app também era testar orquestrações e desenvolvimento feitos por IA, com o uso de agentes autônomos.
+
 ## O que ele faz
 
 - Mostra as músicas do show em blocos, com as pausas.

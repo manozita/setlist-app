@@ -1,4 +1,4 @@
-# Nota 6 - Show
+# Setlist App
 
 <!--
 Notas para quem mantém este arquivo (comentários HTML não entram no contexto do Claude):
@@ -8,7 +8,7 @@ Notas para quem mantém este arquivo (comentários HTML não entram no contexto 
 - Citar arquivos pelo caminho, sem @: com @ o arquivo carrega em toda conversa.
 - Revisar de tempos em tempos com /doctor (regras contraditórias ou desatualizadas).
 - Adaptado do CLAUDE.md do MACCS Finanças em 22/12/2026.
-- Pendente de validação (Manoela): criação do repositório no GitHub; como o app passa a guardar mais de um show; onde estão as decisões que o código cita por código (D-01, D-04, D-05, RE-01, RE-02, RE-05).
+- Pendente de validação (Manoela): como o app passa a guardar mais de um show; onde estão as decisões que o código cita por código (D-01, D-04, D-05, RE-01, RE-02, RE-05).
 -->
 
 App web com a ordem dos shows da banda Nota 6. É genérico, para vários shows: o repertório que está hoje no arquivo (show "Niver Jonas") é só o primeiro. Cada show tem músicas em blocos e pausas, quem canta, tom original e tom do show com a cifra transposta, letra, cifra, notas e um modo palco para ler no celular enquanto toca.
@@ -78,6 +78,7 @@ Valem para todo código do projeto. O `index.html` já tem um jeito próprio; si
 
 ## Git e GitHub
 
-- O projeto vai usar o GitHub (decisão de Manoela em 22/12/2026, no lugar do GitLab). A pasta ainda não é um repositório Git; não crie o repositório nem rode `git init` sem ela pedir.
-- Quando existir: nunca envie código direto para a branch principal; toda mudança entra por pull request. Criar branch, abrir pull request e fazer merge são de Manoela.
-- Publicar o app é um passo separado do merge, e também é dela.
+- O projeto usa o GitHub (decisão de Manoela em 22/12/2026, no lugar do GitLab). Desde 23/12/2026 a pasta é um repositório Git ligado a `github.com/manozita/setlist-app`, com a branch principal `main`. O repositório se chama `setlist-app`; a pasta continua `nota-6-show`.
+- O repositório é público: nada de senha, chave ou dado pessoal nos arquivos. Os commits deste projeto usam o e-mail anônimo do GitHub (configuração local do repositório); não troque.
+- Nunca envie código direto para a branch principal; toda mudança entra por pull request. Criar branch, abrir pull request e fazer merge são de Manoela.
+- O merge na `main` publica o app: desde 23/12/2026 o Vercel está ligado ao repositório e publica sozinho quando o `index.html` muda na `main` (decisão de Manoela). Por isso o merge continua sendo só dela, e nada vai para a `main` sem estar pronto para a banda ver.

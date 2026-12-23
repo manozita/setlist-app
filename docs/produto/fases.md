@@ -1,5 +1,5 @@
-# Fases do Nota 6 - Show
-Atualizado em 22/12/2026. Próximo show: 27/12/2026.
+# Fases do Setlist App
+Atualizado em 23/12/2026. Próximo show: 27/12/2026.
 
 ## Fase 1 — Vários shows e banco de músicas · Agora · até 27/12
 
@@ -21,6 +21,7 @@ Atualizado em 22/12/2026. Próximo show: 27/12/2026.
 - Situação de aprendizado: Treino individual, Ensaio e Pronta, com cada integrante marcando o próprio treino e o app sabendo quem é cada um, sem senha. Detalhe em `docs/funcionalidades/fase-1/07-situacao-de-aprendizado.md`.
 - Modos e menu: Palco (dia do show, só as prontas), Lista (ensaio) e Organizar (montar o repertório). Detalhe em `docs/funcionalidades/fase-1/06-modos-e-menu.md`.
 - No computador, lista do show e música aberta lado a lado, à direita do menu lateral.
+- Setlist no menu e todas as músicas (redesenho pedido por Manoela em 23/12/2026, com o mockup aprovado de antemão): o setlist é escolhido num seletor no menu, que substitui a tela "Setlists"; cada setlist diz quem participa e quais gêneros valem; "Organizar" passa a ser do setlist escolhido e "Todas as músicas" é o banco inteiro; "Escolher músicas", tirar com "Desfazer" e tom com nome ("Fm - Fá menor"). Em duas entregas, 8 e 9. Detalhe em `docs/funcionalidades/fase-1/08-setlist-no-menu-e-todas-as-musicas.md`. As opções recomendadas seguidas sem a resposta dela estão listadas no fim desse documento: pendente de validação (Manoela).
 
 ## Depois
 - Escrever a visão do app (`docs/produto/visao.md`).

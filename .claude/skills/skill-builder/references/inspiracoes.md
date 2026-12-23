@@ -165,7 +165,7 @@ Este arquivo mostra o que as skills e frameworks mais populares da web fazem em 
 - Testar comportamento, não implementação (Google).
 - Cobertura serve para achar lacunas, não como meta (Fowler). Mutation testing mede se o teste pega erro (Meta: quase metade dos testes "bons" pela cobertura não pegava).
 - Vícios dos testes feitos por IA: teste que calcula o esperado com o próprio código, teste sem conferência, simulação demais (Thoughtworks).
-- Cálculos: testes de regra que vale sempre (no Nota 6 - Show, subir e descer o mesmo número de semitons devolve a cifra original).
+- Cálculos: testes de regra que vale sempre (no Setlist App, subir e descer o mesmo número de semitons devolve a cifra original).
 
 ## 11. Revisor (reviewer)
 
@@ -175,7 +175,7 @@ Este arquivo mostra o que as skills e frameworks mais populares da web fazem em 
 
 ## 12. Git e entregas
 
-As fontes abaixo falam de GitHub, que é o que o Nota 6 - Show usa.
+As fontes abaixo falam de GitHub, que é o que o Setlist App usa.
 
 - CCPM: funcionalidade vira issue e tarefas viram sub-issues; commits citam a tarefa. Faz tudo sozinho, o oposto do que Manoela quer.
 - Spec Kit: tarefas com código, arquivos, dependência e marcação do que pode ser feito em paralelo.

@@ -57,7 +57,7 @@ Não se aplica.
 - Textos: "A lista foi atualizada." e o botão "Atualizar".
 
 ### Qualquer tela em que se altera algo
-- Textos: "Sem conexão. Conecte à internet para alterar." e "Não deu pra guardar agora. O que você digitou continua aqui."
+- Textos: "Sem conexão. Conecte à internet para alterar." e "Suas alterações não puderam ser salvas. O que você digitou continua aqui."
 
 ## Dúvidas em aberto
 - Alterações que estejam só no celular de alguém, sem publicar: confirmar com a banda antes da mudança (Manoela, Leo e Daniel).
