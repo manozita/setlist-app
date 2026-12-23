@@ -47,14 +47,18 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .sub-show{margin:3px 0 0;color:var(--tinta2);font-size:13px}
 .icone-btn{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
   display:grid;place-items:center;font-size:19px;border:1px solid var(--linha);background:var(--cartao)}
-.busca-caixa{margin-top:10px;position:relative}
-.busca-caixa input{width:100%;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
+.busca-caixa{margin-top:10px;position:relative;display:flex;gap:8px}
+.busca-caixa input{flex:1;min-width:0;width:100%;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
   background:var(--cartao);padding:0 14px}
 .chips{display:flex;gap:7px;overflow-x:auto;margin-top:9px;padding-bottom:3px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--linha);
   background:var(--cartao);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .chip[aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca);color:var(--tinta)}
+/* no celular os filtros de pessoa e de situação ficam atrás do botão "Filtrar", ao lado da busca, como no Organizar
+   (plano 06 da Fase 2); continuam valendo fechados. A partir de 720 px o botão some e as fileiras voltam (bloco @media) */
+#btn-filtrar-lista{flex:0 0 auto;white-space:nowrap}
+#topo-lista:not(.filtros-abertos) .chips{display:none}
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 
 #lista{list-style:none;margin:0;padding:8px 0 0}
@@ -148,6 +152,11 @@ body.musica-aberta{overflow:hidden}
 .m-cabeca{padding-block:15px 11px;border-bottom:1px solid var(--palco-linha)}
 .m-titulo{font-size:31px;line-height:1.04;text-transform:uppercase}
 .m-artista{color:var(--palco-tinta2);font-size:14px;margin-top:3px}
+/* linha do artista com a situação à direita (plano 05 da Fase 2): o artista é cortado com reticências e a situação
+   fica inteira. O botão tem a altura de toque, mas as margens negativas não deixam a linha crescer por causa dele */
+.m-artista-linha{display:flex;align-items:center;gap:8px;margin-top:3px;min-height:26px}
+.m-artista-linha .m-artista{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.m-sit{flex:0 0 auto;margin-left:auto;min-height:var(--toque);margin-block:-10px;padding:0;display:flex;align-items:center}
 .m-dados{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
 .m-tom{font-family:var(--t-mono);font-size:14px;font-weight:600;padding:5px 11px;border-radius:7px;
   background:var(--brasa-fraca);color:var(--brasa);white-space:nowrap}
@@ -332,7 +341,7 @@ body.seletor-aberto{overflow:hidden}
   background:var(--cartao);color:var(--tinta2);font-size:12px;font-weight:600;white-space:nowrap}
 .sit-ensaio{background:var(--brasa-fraca);color:var(--tinta);border-color:var(--brasa)}
 .sit-pronta{background:var(--ok);color:var(--cartao);border-color:var(--ok)}
-/* na tela da música o botão tem a altura dos vizinhos (.m-link), para não abrir uma fileira mais alta */
+/* botão de situação (hoje só os da janela "Situação"; na tela da música a situação fica em .m-sit) */
 button.sit{min-height:38px;padding:0 12px;border-radius:8px;font-size:13px}
 /* filtros de situação: segunda fileira de chips, com a área de toque inteira */
 .chip.alto{min-height:var(--toque);border-radius:calc(var(--toque) / 2)}
@@ -353,6 +362,10 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .situacoes{display:flex;flex-wrap:wrap;gap:8px}
 .situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700;justify-content:center}
 .situacoes button[aria-pressed="true"]{outline:2px solid var(--tinta);outline-offset:2px}
+/* "Pronta" com a música em Treino individual: desligada, sem a cor de Pronta e com a borda tracejada (plano 05) */
+.situacoes button[aria-disabled="true"]{background:var(--cartao);color:var(--tinta2);border-color:var(--linha);
+  border-style:dashed;cursor:not-allowed}
+.st-bloqueio{margin:8px 0 0;font-size:13px;color:var(--tinta2)}
 
 /* ---------- MODO ORGANIZAÇÃO ---------- */
 /* tela por cima da lista e por baixo da tela da música, com rolagem própria (é ela que segura o cabeçalho da tabela) */
@@ -564,6 +577,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .sel-corpo{padding:8px;gap:8px}
   /* a Lista ocupa o espaço ao lado do menu */
   #tela-lista{padding-bottom:24px}
+  /* no computador os filtros da Lista ficam sempre à vista, sem o botão "Filtrar" */
+  #btn-filtrar-lista{display:none}
+  #topo-lista:not(.filtros-abertos) .chips{display:flex}
   #tela-lista .gutter{padding-inline:40px}
   #tela-lista .faixa{margin-inline:-40px;padding-inline:40px}
   #tela-organizar,#tela-palco{left:var(--menu-l);padding-bottom:16px}
@@ -635,7 +651,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 </div>
 
 <div id="tela-lista" class="envelope">
-  <header class="topo gutter">
+  <header class="topo gutter" id="topo-lista">
     <div class="faixa" id="faixa-conexao" role="status" hidden>Sem conexão. Mostrando a última lista vista.</div>
     <div class="topo-linha">
       <div style="min-width:0">
@@ -645,6 +661,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     </div>
     <div class="busca-caixa">
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
+      <button class="texto-btn" id="btn-filtrar-lista" aria-expanded="false" aria-controls="chips chips-situacao">Filtrar</button>
     </div>
     <div class="chips" id="chips"></div>
     <div class="chips" id="chips-situacao"></div>
@@ -668,7 +685,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <div id="m-leitura">
       <div class="m-cabeca">
         <h2 class="m-titulo" id="m-titulo" tabindex="-1"></h2>
-        <p class="m-artista" id="m-artista"></p>
+        <div class="m-artista-linha" id="m-artista-linha">
+          <p class="m-artista" id="m-artista"></p>
+          <button class="m-sit" id="m-sit" hidden></button>
+        </div>
         <div class="m-dados" id="m-dados"></div>
       </div>
       <div class="abas" role="tablist" id="m-abas">
@@ -2279,8 +2299,12 @@ function modalSituacao(idMusica){
           : '<div class="'+classe+'">'+dentro+'</div>';
       }).join('')+'</div><div class="situacoes">'+
       ['treino','ensaio','pronta'].map(function(k){
-        return '<button class="sit sit-'+k+'" data-sit="'+k+'" aria-pressed="'+(k===sit?'true':'false')+'">'+NOME_SITUACAO[k]+'</button>';
-      }).join('')+'</div>';
+        // em Treino individual, "Pronta" aparece sem poder ser escolhida, com o motivo embaixo da fileira (plano 05)
+        var travada=k==='pronta'&&sit==='treino';
+        return '<button class="sit sit-'+k+'" data-sit="'+k+'" aria-pressed="'+(k===sit?'true':'false')+'"'+
+          (travada?' aria-disabled="true" aria-describedby="st-bloqueio"':'')+'>'+NOME_SITUACAO[k]+'</button>';
+      }).join('')+'</div>'+
+      (sit==='treino'?'<p class="st-bloqueio" id="st-bloqueio">'+esc(TXT_PRONTA_DEPOIS)+'</p>':'');
     // redesenhar troca os botões: o foco do teclado volta para o mesmo botão, se estava na janela
     var foco=m.contains(document.activeElement)?document.activeElement:null;
     // o id da pessoa vem do banco: o botão é achado comparando o valor, e não montando um seletor com ele
@@ -2298,6 +2322,9 @@ function modalSituacao(idMusica){
       b.onclick=function(){
         if(b.dataset.sit===sit)return;
         var r2=mudarSituacao(idMusica,b.dataset.sit,false);
+        // o botão desligado continua recebendo o toque (aria-disabled, e não disabled, para o foco e o leitor de tela
+        // chegarem nele): o toque não grava e repete o motivo
+        if(r2.bloqueio)aviso(r2.bloqueio);
         if(r2.pergunta)modalPassarParaEnsaio(idMusica,r2.pergunta);
       };
     });
@@ -3007,6 +3034,19 @@ function filtrosLigadosNaLista(pessoas,situacao){
 function textoDeFiltrar(n){
   return n?'Filtrar · '+n:'Filtrar';
 }
+// filtrosAbertosLista: no celular, os filtros da Lista estão à vista (botão "Filtrar"). Não é lembrado: o app abre
+// com eles fechados.
+var filtrosAbertosLista=false;
+// função pintarFiltrarLista: põe no botão "Filtrar" da Lista quantos filtros estão ligados e abre ou fecha as fileiras.
+// Sem ninguém na banda e sem música no setlist os filtros não aparecem, e o botão também não.
+function pintarFiltrarLista(){
+  var b=el('btn-filtrar-lista');
+  b.textContent=textoDeFiltrar(filtrosLigadosNaLista(filtro,filtroSituacao));
+  b.hidden=!estado.pessoas.length&&!estado.itens.length;
+  b.setAttribute('aria-expanded',filtrosAbertosLista?'true':'false');
+  el('topo-lista').classList.toggle('filtros-abertos',filtrosAbertosLista);
+}
+el('btn-filtrar-lista').onclick=function(){filtrosAbertosLista=!filtrosAbertosLista;pintarFiltrarLista();};
 function renderChips(){
   var c=el('chips');c.innerHTML='';
   // os filtros de pessoa mostram só quem participa do setlist aberto
@@ -3021,6 +3061,7 @@ function renderChips(){
     c.appendChild(b);
   });
   renderFiltrosDeSituacao();
+  pintarFiltrarLista();
 }
 function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
@@ -4536,6 +4577,17 @@ function renderMusica(manter){
   el('m-titulo').textContent=it.titulo||'Sem título';
   el('m-artista').textContent=it.artista||'';
   el('m-artista').hidden=!it.artista;
+  // a situação fica na linha do artista, em rótulo curto (o mesmo da tabela do Organizar). No palco não aparece:
+  // empurraria a letra, e gravar por ali soltaria as mudanças que o palco segura. Bloco e pausa não têm situação.
+  var bs=el('m-sit'),comSit=it.tipo==='musica'&&!!it.musicaId&&!noPalco;
+  bs.hidden=!comSit;
+  if(comSit){
+    bs.innerHTML='<span class="sit sit-'+esc(situacaoDe(it))+'">'+esc(rotuloCurtoDaSituacao(it))+'</span>';
+    bs.setAttribute('aria-label','Situação: '+rotuloSituacao(it,estado.pessoas));
+    bs.onclick=function(){modalSituacao(it.musicaId);};
+  }
+  // sem artista e sem situação, a linha inteira sai
+  el('m-artista-linha').hidden=!it.artista&&!comSit;
   var d=el('m-dados');d.innerHTML='';
   if(it.tipo==='musica'){
     var s=semitons(it);
@@ -4552,13 +4604,6 @@ function renderMusica(manter){
       e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
       d.appendChild(e);
     });
-    // no palco o botão não aparece: empurraria a letra, e gravar por ali soltaria as mudanças que o palco segura
-    if(it.musicaId&&!noPalco){
-      var bs=document.createElement('button');bs.className='sit sit-'+situacaoDe(it);
-      bs.textContent=rotuloSituacao(it,estado.pessoas);
-      bs.onclick=function(){modalSituacao(it.musicaId);};
-      d.appendChild(bs);
-    }
     d.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
     if(linkSeguro(it.linkCifra))d.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
     if(linkSeguro(it.linkVideo))d.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
@@ -7700,14 +7745,17 @@ function verificar(){
     arvore.musicas.i05.situacao='pronta';estado=montarEstado(arvore,idShowAberto);
     el('tela-musica').hidden=false;atualId='i05';
     noPalco=true;renderMusica(true);
-    caso('no palco não há botão de situação',el('m-dados').querySelectorAll('button.sit').length,0);
+    // a situação fica na linha do artista (plano 05 da Fase 2) e no Palco não aparece
+    caso('no palco não há botão de situação',[el('m-sit').hidden,el('tela-musica').querySelectorAll('.m-cabeca button.m-sit:not([hidden])').length],[true,0]);
     caso('no palco não há botão de editar',el('m-editar').hidden,true);
     // no Palco o contador e a navegação andam só nas prontas: "Infiel" é a única, mesmo sendo a 2ª música do setlist
     caso('no palco o contador conta só as prontas',el('m-contador').textContent,'1 / 1');
     // antes dela só há o bloco em que ela está, que aparece por ter música pronta; depois dela, nada
     caso('no palco a navegação anda só no que o palco mostra',[el('m-anterior').disabled,el('m-proxima').disabled],[false,true]);
     noPalco=false;renderMusica(true);
-    caso('fora do palco há o botão de situação',el('m-dados').querySelectorAll('button.sit').length,1);
+    caso('fora do palco a situação está na linha do artista, em rótulo curto',
+      [el('m-sit').hidden,el('m-sit').parentNode.id,el('m-sit').textContent,el('m-artista').textContent],[false,'m-artista-linha','Pronta','Marília Mendonça']);
+    caso('a fileira dos dados não tem mais o botão da situação',el('m-dados').querySelectorAll('button').length,0);
     caso('fora do palco há o botão de editar',el('m-editar').hidden,false);
     el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
     // "minhas pendências" de quem deixou de existir volta para todas as situações
