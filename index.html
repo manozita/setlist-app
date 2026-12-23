@@ -69,21 +69,57 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 #topo-lista:not(.filtros-abertos) .chips{display:none}
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 
-#lista{list-style:none;margin:0;padding:8px 0 0}
-.item{display:flex;align-items:stretch;gap:11px;width:100%;text-align:left;
-  min-height:var(--toque);padding:11px 0;border-bottom:1px solid var(--linha)}
-.num{font-family:var(--t-display);font-size:22px;font-weight:600;color:var(--tinta);
-  min-width:26px;text-align:right;font-variant-numeric:tabular-nums;flex:0 0 auto;line-height:1.15}
-.item-corpo{flex:1;min-width:0}
-.item-titulo{font-family:var(--t-display);font-size:21px;font-weight:600;line-height:1.14;
+#lista{list-style:none;margin:0;padding:0}
+/* Lista em colunas fixas (proposta visual aprovada por Manoela, 23/12/2026): número, música, tom, cantor e status ficam
+   sempre no mesmo lugar, com ou sem artista, e batem com o cabeçalho .lista-cab. Quem decide a largura é a própria
+   lista (container), não a janela: ao lado da música ela é estreita e usa as colunas do celular */
+#tela-lista{container-type:inline-size;container-name:lista}
+.lista-cab,.item{display:grid;grid-template-columns:28px minmax(0,1fr) 52px 52px 52px;column-gap:8px;align-items:center}
+/* o cabeçalho fica no topo preso da Lista, logo acima da linha que fecha o topo */
+.lista-cab{margin-top:12px;font-size:12px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2)}
+.lista-cab .c-num,.lista-cab .c-status{text-align:right}
+.lista-cab .c-cantor{text-align:center}
+.lista-cab .c-artista,.lista-cab .c-notas,.item-artista,.item-notas{display:none}
+.item{width:100%;min-height:58px;padding:8px 0;text-align:left;border-bottom:1px solid var(--linha)}
+.item-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.num{font-family:var(--t-display);font-size:22px;font-weight:600;color:var(--tinta);line-height:1;
+  font-variant-numeric:tabular-nums}
+.item-corpo{min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-titulo{font-family:var(--t-display);font-size:20px;font-weight:600;line-height:1.1;
   text-transform:uppercase;overflow-wrap:anywhere}
-.item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;
-  color:var(--tinta2);font-size:12.5px}
+.item-sub{font-size:14px;color:var(--tinta2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tom{font-family:var(--t-mono);font-size:13px;font-weight:600;color:var(--tom);white-space:nowrap}
-.marcas{display:flex;gap:4px;font-size:12px;color:var(--tinta2)}
-.ic-nota{width:13px;height:13px;flex:0 0 auto;fill:none;stroke:var(--tinta2);
+.tom-sem{color:var(--tinta2)}
+.marcas{font-size:12px;color:var(--tinta2)}
+.ic-nota{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:var(--tinta2);
   stroke-width:1.7;stroke-linecap:round}
-.pontos{display:flex;gap:3px;flex:0 0 auto}
+.item-cantor{display:flex;justify-content:center}
+.item-status{justify-self:end}
+/* círculo de quem canta: a inicial na cor da pessoa (--cor, posta no style); dois cantores se sobrepõem um pouco */
+.circ{display:inline-grid;place-items:center;flex:0 0 auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;
+  border:2px solid var(--cor);background:color-mix(in srgb,var(--cor) 15%,transparent);font-size:13px;font-weight:700;
+  color:var(--tinta);line-height:1}
+.circ+.circ{margin-left:-10px}
+/* coluna Status: no treino, quantos marcaram e um tracinho por pessoa; Ensaio e Pronta por extenso (Pronta com ✓,
+   para a cor não ser o único sinal) */
+.st{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:var(--t-mono);font-size:13px;font-weight:600;
+  white-space:nowrap;font-variant-numeric:tabular-nums}
+.tracos{display:flex;gap:2px}
+.tracos i{width:5px;height:4px;border-radius:2px;background:var(--linha)}
+.tracos i.feito{background:var(--tinta)}
+.st-ensaio,.st-pronta{font-family:var(--t-texto);font-size:12px;font-weight:700}
+.st-ensaio{color:var(--brasa)}
+.st-pronta{color:var(--ok)}
+@container lista (min-width:640px){
+  .lista-cab,.item{grid-template-columns:40px minmax(0,1fr) minmax(120px,200px) 88px 80px 72px 48px;column-gap:12px}
+  .lista-cab .c-artista,.lista-cab .c-notas{display:block}
+  .lista-cab .c-notas{text-align:center}
+  .item{min-height:48px;padding:4px 0}
+  .item-sub,.item-n .ic-nota{display:none}
+  .item-artista{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item-notas{display:flex;justify-content:center}
+}
 .pausa{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha);width:100%}
 .pausa-txt{font-family:var(--t-display);font-size:16px;font-weight:600;text-transform:uppercase;
   letter-spacing:.1em;color:var(--tinta);white-space:nowrap}
@@ -727,6 +763,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     </div>
     <div class="chips" id="chips"></div>
     <div class="chips" id="chips-situacao"></div>
+    <div class="lista-cab" id="lista-cab" aria-hidden="true" hidden><span class="c-num">Nº</span><span>Música</span><span class="c-artista">Artista</span><span>Tom</span><span class="c-cantor">Cantor</span><span class="c-status">Status</span><span class="c-notas">Notas</span></div>
   </header>
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
@@ -3781,6 +3818,7 @@ function renderLista(){
       : (busca?'Nada com esse nome.':(filtroSituacao!=='todas'?'Nenhuma música com esse filtro.':'Ninguém canta nada com esse filtro.'));
     if(li.textContent)ol.appendChild(li);
   }
+  el('lista-cab').hidden=!vistos;
   marcarAberta();
   renderCabecalho();
 }
@@ -3838,33 +3876,52 @@ function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
   c[base+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
   return c;
 }
+// função circulosDeCantor: recebe os ids de quem canta e devolve os círculos coloridos com a inicial de cada pessoa; o
+// nome inteiro fica no title e escondido para o leitor de tela. Serve à Lista, à tela da música e ao Organizar.
+function circulosDeCantor(ids){
+  return (ids||[]).map(function(c){var p=pessoa(c);
+    return p?'<span class="circ" style="--cor:'+esc(p.cor)+'" title="'+esc(p.nome)+'"><span class="so-leitor">'+esc(p.nome)+
+      '</span><span aria-hidden="true">'+esc((p.nome||'?').charAt(0))+'</span></span>':'';}).join('');
+}
+// função statusCurto: recebe uma música e as pessoas e devolve o HTML da coluna Status: no treino, quantos marcaram
+// ("2/5") e um tracinho por pessoa; em Ensaio e Pronta, o nome da situação (Pronta com ✓).
+function statusCurto(musica,pessoas){
+  var sit=situacaoDe(musica);
+  if(sit!=='treino')return '<span class="st st-'+sit+'">'+(sit==='pronta'?'✓ ':'')+esc(NOME_SITUACAO[sit])+'</span>';
+  var r=resumoTreino(musica,pessoas),t='';
+  for(var i=0;i<r.total;i++)t+='<i'+(i<r.marcaram?' class="feito"':'')+'></i>';
+  return '<span class="st st-treino" title="'+esc(rotuloSituacao(musica,pessoas))+'"><span class="so-leitor">'+
+    esc(NOME_SITUACAO.treino)+', </span>'+r.marcaram+'/'+r.total+'<span class="tracos" aria-hidden="true">'+t+'</span></span>';
+}
+// função tomCurto: recebe uma música e devolve o texto do tom para a coluna Tom ("Am→Fm" quando muda, só o tom quando
+// não muda, vazio sem tom).
+function tomCurto(it){
+  var s=semitons(it);
+  if(it.tomOriginal&&it.tomShow&&s!==0)return it.tomOriginal+'→'+it.tomShow;
+  return it.tomShow||it.tomOriginal||'';
+}
 function linhaMusica(it,num){
   var li=document.createElement('li');li.dataset.id=it.id;
-  var row=document.createElement('div');row.className='item';
-  var nd=document.createElement('div');nd.className='num';nd.textContent=num;row.appendChild(nd);
-  var corpo=document.createElement('button');corpo.className='item-corpo';corpo.style.cssText='text-align:left;padding:0';
-  var s=semitons(it);
-  var tom='';
-  if(it.tomOriginal&&it.tomShow&&s!==0)
-    tom='<span class="tom">'+esc(it.tomOriginal)+' → '+esc(it.tomShow)+'</span>';
-  else if(it.tomShow||it.tomOriginal)
-    tom='<span class="tom">'+esc(it.tomShow||it.tomOriginal)+'</span>';
-  var pontos=(it.cantores||[]).map(function(c){var p=pessoa(c);
-    return p?'<span class="ponto" style="background:'+esc(p.cor)+'" title="'+esc(p.nome)+'"></span>':'';}).join('');
+  var b=document.createElement('button');b.className='item';
+  var tom=tomCurto(it);
   var marcas=[];
   if(it.cifra)marcas.push('cifra');
   if(it.letra)marcas.push('letra');
   if(it.linkVideo)marcas.push('vídeo');
-  corpo.innerHTML='<div class="item-titulo">'+esc(it.titulo||'Sem título')+'</div>'+
-    '<div class="item-meta">'+(pontos?'<span class="pontos">'+pontos+'</span>':'')+
-    (it.artista?'<span>'+esc(it.artista)+'</span>':'')+tom+
-    (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+
-    '<span class="sit sit-'+esc(situacaoDe(it))+'">'+esc(rotuloSituacao(it,estado.pessoas))+'</span>'+
-    (it.notas?'<svg class="ic-nota" viewBox="0 0 16 16" role="img" aria-label="tem anotação">'+
-      '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'')+'</div>';
-  corpo.onclick=function(){abrirMusica(it.id);};
-  row.appendChild(corpo);
-  li.appendChild(row);return li;
+  var nota=it.notas?'<svg class="ic-nota" viewBox="0 0 16 16" role="img" aria-label="tem anotação">'+
+    '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'';
+  // uma coluna por atributo; o artista aparece embaixo do título no celular e em coluna própria na lista larga
+  b.innerHTML='<span class="item-n"><span class="num">'+num+'</span>'+nota+'</span>'+
+    '<span class="item-corpo"><span class="item-titulo">'+esc(it.titulo||'Sem título')+'</span>'+
+    (it.artista?'<span class="item-sub">'+esc(it.artista)+'</span>':'')+
+    (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+'</span>'+
+    '<span class="item-artista">'+esc(it.artista||'—')+'</span>'+
+    '<span class="item-tom">'+(tom?'<span class="tom">'+esc(tom)+'</span>':'<span class="tom tom-sem"><span aria-hidden="true">—</span><span class="so-leitor">sem tom</span></span>')+'</span>'+
+    '<span class="item-cantor">'+circulosDeCantor(it.cantores)+'</span>'+
+    '<span class="item-status">'+statusCurto(it,estado.pessoas)+'</span>'+
+    '<span class="item-notas">'+nota+'</span>';
+  b.onclick=function(){abrirMusica(it.id);};
+  li.appendChild(b);return li;
 }
 function linhaPausa(it){
   var li=document.createElement('li');li.dataset.id=it.id;
