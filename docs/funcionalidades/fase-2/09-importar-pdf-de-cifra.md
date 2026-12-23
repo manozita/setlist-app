@@ -1,5 +1,5 @@
 # Importar o PDF de cifra
-Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026
+Fase 2 — Cifra no app · Etapa: Construída (branch `fase-2`, entrega 6) · Atualizado em 23/12/2026
 
 Pedido de Manoela em 23/12/2026: "o colar várias juntas, vou te mostrar como deve ser. das cifras, temos um pdf exportavel com a cifra, e o mesmo deve poder ser importável." Ela mandou um PDF exportado do Cifra Club como exemplo. Planejado com ela ausente: as escolhas abaixo são a opção recomendada, seguida em 23/12/2026; Manoela valida depois. Sem mockup. Em 23/12/2026 Manoela decidiu: a pdf.js vem da internet (jsDelivr) só ao tocar em "Importar PDF", com versão travada e impressão digital conferida; o PDF de uma música que não está no banco cria a música (regra "Música nova", abaixo); os textos novos ficam como escritos.
 
@@ -83,7 +83,7 @@ Escritas pelo planejamento seguindo as regras do documento 02 e 03 (conferidas p
 ### Colar várias de uma vez
 - Mostra: além do que já tem, o botão "Importar PDF"; durante a leitura, "Lendo <n> de <total>…"; depois, uma linha por PDF: o nome do arquivo, a música reconhecida (ou "Música nova: <título>", ou "Nome repetido no banco"), a lista para trocar a música, o tom lido, cifra ou letra, e os avisos.
 - Permite: "Importar PDF" (vários arquivos); trocar a música de um PDF (ou deixar "Música nova"); tirar um PDF da lista; "Usar"; "Cancelar".
-- Textos: "Importar PDF", "Abrindo o leitor de PDF…", "Lendo <n> de <total>…", "Música nova: <título do PDF>", "Nome repetido no banco: <título do PDF>. Escolha a música:", "Guardar em", "Deixar de fora", "<n> música(s) nova(s) vão ser criadas, fora dos setlists.", "Dois PDFs para <música>: vale o último.", "Este PDF não tem texto para ler.", "PDF com senha: não dá para ler.", "Não é um PDF: <arquivo>.", "Arquivo grande demais: <arquivo>.", "Só os 30 primeiros PDFs foram lidos.", "Sem internet: o leitor de PDF não abriu. Cole o texto da cifra.", "Não deu para ler este PDF: <arquivo>."
+- Textos: "Importar PDF", "Abrindo o leitor de PDF…", "Lendo <n> de <total>…", "Música nova: <título do PDF>", "Nome repetido no banco: <título do PDF>. Escolha a música:", "Guardar em", "Deixar de fora", "1 música nova vai ser criada, fora dos setlists." (ou "<n> músicas novas vão ser criadas, fora dos setlists."), "Dois PDFs para <música>: vale o último.", "Este PDF não tem texto para ler.", "PDF com senha: não dá para ler.", "Não é um PDF: <arquivo>.", "Arquivo grande demais: <arquivo>.", "Só os 30 primeiros PDFs foram lidos.", "Sem internet: o leitor de PDF não abriu. Cole o texto da cifra.", "Não deu para ler este PDF: <arquivo>."
 
 ### Colar cifra (uma música)
 - Mostra: o botão "Importar PDF" ao lado de "Colar"; o aviso quando o título não bate.
@@ -96,4 +96,5 @@ Escritas pelo planejamento seguindo as regras do documento 02 e 03 (conferidas p
 - PDF de música que está no banco e não no setlist aberto recebe a cifra nessa música, em vez de criar outra com o mesmo nome: opção seguida na construção (23/12/2026), pendente de validação (Manoela).
 - Limites (5 MB por arquivo, 30 PDFs por vez): opção recomendada; Manoela valida no uso.
 - O que vem no PDF exportado pelo celular (se é igual ao do computador): pendente (Manoela ou alguém da banda testa com uma música).
-- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso). Os textos da "Música nova" ("Música nova: <título>", "Guardar em", "<n> música(s) nova(s) vão ser criadas, fora dos setlists.") foram escritos na construção: pendente de validação (Manoela, no uso).
+- Importar no celular de verdade (o seletor de arquivos, a biblioteca e o worker no navegador do celular): não testado na construção; pendente de validação (Manoela ou alguém da banda, roteiro "celular de verdade" do plano).
+- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso). Os textos da "Música nova" ("Música nova: <título>", "Guardar em", "1 música nova vai ser criada, fora dos setlists." (ou "<n> músicas novas vão ser criadas, fora dos setlists.")) foram escritos na construção: pendente de validação (Manoela, no uso).
