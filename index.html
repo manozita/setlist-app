@@ -2152,6 +2152,11 @@ function capoSeguro(v){
 // escrita, e transpor a partir do tom original poderia mostrar acordes errados. É um texto, e não null, porque o
 // banco apaga o campo gravado com null; e não começa com nota, para nenhuma conta de tom o ler como um tom.
 var TOM_CIFRA_NAO_INFORMADO='?';
+// função tomEscritoDaCifra: recebe a música e devolve o tom em que a cifra guardada está escrita: o tom da cifra e,
+// sem ele (cifra de antes da Fase 2), o tom original. É de onde a transposição sai e o que o aviso de tons mostra.
+function tomEscritoDaCifra(it){
+  return it.tomCifra||it.tomOriginal;
+}
 // função cifraParaTocar: recebe a música e devolve a cifra como deve aparecer: {texto, semitons, capo, aviso}.
 // A conta sai do tom em que a cifra está escrita (tomCifra; sem ele, o tom original, como antes) até o tom do show.
 // - tom da cifra não informado na colagem: o texto como foi guardado, com o capotraste da cifra, e aviso 'semTom';
@@ -2162,7 +2167,7 @@ var TOM_CIFRA_NAO_INFORMADO='?';
 // - nos outros casos: os acordes reais no tom do show, sem capotraste.
 // Sempre a partir do texto guardado, nunca de um texto já transposto.
 function cifraParaTocar(it){
-  var tomDe=it.tomCifra||it.tomOriginal,capo=capoSeguro(it.capoCifra);
+  var tomDe=tomEscritoDaCifra(it),capo=capoSeguro(it.capoCifra);
   var r={texto:it.cifra||'',semitons:0,capo:capo,aviso:''};
   if(it.tomCifra===TOM_CIFRA_NAO_INFORMADO){r.aviso='semTom';return r;}
   var a=SEMI[raiz(tomDe)],b=SEMI[raiz(it.tomShow)];
@@ -2217,7 +2222,9 @@ function quebrarAcordes(acordes,colunas){
 // Onde cortar, procurando da largura para trás:
 // 1. num espaço da letra em que a linha de acordes também tem espaço naquela coluna e na anterior;
 // 2. sem isso, num espaço da letra que não esteja no meio de um acorde;
-// 3. sem espaço que sirva (palavra maior que a largura), na largura; se ali há um acorde, no começo dele; e se o
+// 3. sem isso, logo depois de um espaço da letra (onde a palavra seguinte começa), fora do meio de um acorde: é o
+//    caso do acorde que passa por cima do espaço, e sem este passo a palavra que cabe na linha de baixo era partida;
+// 4. sem espaço que sirva (palavra maior que a largura), na largura; se ali há um acorde, no começo dele; e se o
 //    acorde sozinho é maior que a largura, no fim dele. Acorde nunca é partido.
 // Quando a letra acaba e sobram acordes, eles descem como linha só de acordes. Largura menor que 8 vale 8.
 function quebrarPar(acordes,letra,colunas){
@@ -2232,6 +2239,11 @@ function quebrarPar(acordes,letra,colunas){
   function ocupada(i){return i>=0&&i<a.length&&a.charAt(i)!==' ';}
   // diz se a letra tem espaço na coluna i (depois do fim da letra, toda coluna é espaço)
   function livre(i){return i>=l.length||l.charAt(i)===' ';}
+  // diz se algum acorde começa em cima dos espaços da letra que vêm logo antes da coluna k
+  function acordeNoVao(k){
+    for(var c=k-1;c>=0&&l.charAt(c)===' ';c--)if(ocupada(c)&&!ocupada(c-1))return true;
+    return false;
+  }
   while(a.length>colunas||l.length>colunas){
     if(!l){
       quebrarAcordes(a,colunas).forEach(function(linha){pedacos.push({acordes:linha,letra:''});});
@@ -2239,13 +2251,19 @@ function quebrarPar(acordes,letra,colunas){
     }
     // par que começa com recuo nas duas linhas: sem ele pode caber, e o primeiro pedaço nunca sai vazio
     if(!pedacos.length&&a&&a.charAt(0)===' '&&l.charAt(0)===' '){tirarRecuo();continue;}
-    var corte=0,folgado=0;
+    var corte=0,folgado=0,depois=0;
     for(var k=colunas;k>=1&&!corte;k--){
-      if(!livre(k)||(ocupada(k)&&ocupada(k-1)))continue;
+      if(ocupada(k)&&ocupada(k-1))continue;
+      if(!livre(k)){
+        // a palavra começa em k, logo depois de um espaço: o corte ali não a parte. O acorde que começa em cima dos
+        // espaços de antes da palavra é dela, e cortar depois dele o deixaria para trás: aí este corte não vale
+        if(!depois&&livre(k-1)&&!acordeNoVao(k))depois=k;
+        continue;
+      }
       if(!ocupada(k)&&!ocupada(k-1))corte=k;
       else if(!folgado)folgado=k;
     }
-    corte=corte||folgado;
+    corte=corte||folgado||depois;
     if(!corte){
       corte=colunas;
       if(ocupada(corte)&&ocupada(corte-1)){
@@ -2427,6 +2445,18 @@ function lerCabecalho(linhas){
   }
   return r;
 }
+// função semTabulacao: recebe uma linha do texto colado e devolve a linha com cada tabulação trocada por espaços até
+// a próxima coluna múltipla de 8, que é onde a tabulação para num texto de largura fixa. Assim as colunas ficam como
+// eram no site, e o acorde continua em cima da sílaba dele depois de transpor (a tabulação conta como uma letra só,
+// e a transposição acerta as colunas contando letras).
+function semTabulacao(l){
+  var out='';
+  String(l||'').split('\t').forEach(function(pedaco,i){
+    if(i)do{out+=' ';}while(out.length%8);
+    out+=pedaco;
+  });
+  return out;
+}
 // LIMITE_DA_COLAGEM: acima disto o texto não é uma cifra (a página inteira de um site, por exemplo) e não é analisado.
 var LIMITE_DA_COLAGEM=20000;
 // função analisar: recebe o texto colado e devolve o que o app leu: {tom, tomCifra, capo, confira, cifra, letra,
@@ -2435,12 +2465,13 @@ var LIMITE_DA_COLAGEM=20000;
 // o próprio tom); confira diz o que pedir para conferir: 'forma' (há tom e capotraste e o texto não diz a forma dos
 // acordes: o tom da cifra foi calculado), 'capo' (há capotraste e nenhum tom) ou 'conta' (o tom da cifra mais o
 // capotraste não dá o tom que soa). cifra é o texto sem o cabeçalho e as sobras do site, no desenho original; letra são as linhas de letra
-// e os títulos de seção, sem os espaços da frente. O app não corrige nada do que foi colado.
+// e os títulos de seção, sem os espaços da frente. O app não corrige nada do que foi colado; só as tabulações viram
+// espaços (semTabulacao), para as colunas ficarem como eram.
 function analisar(txt){
   var r={tom:null,tomCifra:null,capo:null,confira:'',cifra:'',letra:'',linhasAcorde:0,temTab:false,reconheceu:false,grande:false};
   if(!txt||!txt.trim())return r;
   if(txt.length>LIMITE_DA_COLAGEM){r.grande=true;return r;}
-  var linhas=txt.replace(/\r/g,'').split('\n');
+  var linhas=txt.replace(/\r/g,'').split('\n').map(semTabulacao);
   var cab=lerCabecalho(linhas);
   // sem a "forma dos acordes", o tom da cifra sai do tom que soa e do capotraste: com capotraste, o que está escrito
   // são as formas, e guardar o tom que soa faria a conta do capotraste sair errada
@@ -4043,13 +4074,14 @@ function ladoALado(){
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
 // A aba lembrada: cada aparelho guarda a última aba escolhida entre Letra e Cifra (quem toca quer sempre a Cifra,
-// quem canta, a Letra). Notas não é lembrada. abaDaSessao vale quando o aparelho não deixa guardar (modo privado).
+// quem canta, a Letra). Notas não é lembrada. abaDaSessao é a escolha feita com o app aberto: vale primeiro, para a
+// aba ser lembrada também quando o aparelho não deixa guardar (modo privado) ou está com a memória cheia (a gravação
+// falha e o valor antigo continua lá).
 var CHAVE_ABA=CHAVE2+':aba', abaDaSessao=null;
 // função abaGuardada: devolve a aba lembrada neste aparelho, 'letra' ou 'cifra'. Qualquer outro valor vale 'letra'.
 function abaGuardada(){
-  var v=null;
-  try{v=localStorage.getItem(CHAVE_ABA);}catch(e){}
-  if(v===null)v=abaDaSessao;
+  var v=abaDaSessao;
+  if(v===null)try{v=localStorage.getItem(CHAVE_ABA);}catch(e){}
   return v==='cifra'?'cifra':'letra';
 }
 // função guardarAba: recebe a aba escolhida e guarda no aparelho, só se for 'letra' ou 'cifra'.
@@ -4249,18 +4281,25 @@ function ligarColar(dentro,it){
   var b=dentro.querySelector('[data-colar]');
   if(b)b.onclick=function(){modalColar(it.musicaId);};
 }
-// função rodapeDaCifra: recebe a música, o resultado de cifraParaTocar e se a tela é o Palco, e devolve as linhas que
+// função temBlocoDeTab: recebe as partes da cifra (partesDaCifra) e diz se alguma é um bloco de tablatura. Cada bloco
+// já leva o aviso do tom da tablatura quando a cifra foi transposta; o texto corrido não tem blocos.
+function temBlocoDeTab(partes){
+  return (partes||[]).some(function(p){return p.tipo==='tab';});
+}
+// função rodapeDaCifra: recebe a música, o resultado de cifraParaTocar, se a tela é o Palco e se a tablatura já foi
+// avisada nos blocos dela (temBlocoDeTab), e devolve as linhas que
 // ficam embaixo da cifra: que os acordes já estão no tom do show, em que casa vai o capotraste, o pedido de conferir
 // quando um tom é maior e o outro é menor (a cifra não foi transposta), que a cifra está como foi colada quando o
 // tom dela não foi informado (no Palco não se edita, e por isso ali não manda escolher) e, com a cifra transposta,
-// que a tablatura continua no tom em que foi colada.
-function rodapeDaCifra(it,tocar,palco){
+// que a tablatura continua no tom em que foi colada (só quando os blocos de tablatura ainda não disseram isso).
+function rodapeDaCifra(it,tocar,palco,tabAvisada){
   var linhas=[];
   if(tocar.aviso==='semTom')linhas.push('Cifra como foi colada.'+(palco?'':' Escolha o tom da cifra para passar para o tom do show.'));
   if(tocar.semitons!==0)linhas.push('Acordes já no tom do show ('+esc(it.tomShow)+').');
   if(tocar.capo)linhas.push('Capotraste na '+esc(textoDoCapo(tocar.capo))+'.');
-  if(tocar.aviso==='modo')linhas.push('Confira o tom da cifra.');
-  if(tocar.semitons!==0&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
+  if(tocar.aviso==='modo')linhas.push('Tom da cifra ('+esc(tomEscritoDaCifra(it))+') e tom do show ('+esc(it.tomShow)+
+    ') não combinam: um é maior e o outro é menor. Confira.');
+  if(tocar.semitons!==0&&!tabAvisada&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
   return linhas.length?'<p class="sem" style="padding:4px 0 0">'+linhas.join('<br>')+'</p>':'';
 }
 // função avisoAntesDaCifra: recebe o mesmo que rodapeDaCifra e devolve as linhas dela para pôr também antes da
@@ -4381,7 +4420,7 @@ function renderConteudo(){
       ligarColar(c,it);return;}
     c.innerHTML=avisoAntesDaCifra(it,tocar,noPalco)+
       '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
-      rodapeDaCifra(it,tocar,noPalco);
+      rodapeDaCifra(it,tocar,noPalco,temBlocoDeTab(partes));
   }else{
     c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
       :'<p class="sem">Sem anotações.</p>';
@@ -5720,7 +5759,8 @@ function verificar(){
     var PARES=[['G        C','la la la la'],['C       G     Am','la la la la la la'],['C     F#m7','la la la la la'],
       ['Bbm  Eb   Bbm  Eb','la la la la la la'],['    Am7         D/F#        G','la la la la la la la la la la la la'],
       ['C   G   Am  F','la la'],['(Em  C#m7(b5))','la la'],['G  D/F#  Em7  C9  G  D/F#  Em7  C9  (2x)',''],
-      ['C           G/B         Am7         F           C           G     (2x)',vinte.join(' ')]];
+      ['C           G/B         Am7         F           C           G     (2x)',vinte.join(' ')],
+      ['   F#m7     C   Am7','lalala la lalala la la la'],['        C    G        Am','lalalala lala la lalala la la']];
     function palavras(t){return t.split(/\s+/).filter(Boolean);}
     function silabas(acordes,letra,antes){
       var out=[],re=/\S+/g,m;
@@ -5751,7 +5791,8 @@ function verificar(){
     var gAba=null,gSessao=abaDaSessao,leu=false;
     try{
       gAba=localStorage.getItem(CHAVE_ABA);leu=true;
-      var lidas=[];
+      // sem escolha feita com o app aberto, vale o que está guardado no aparelho
+      var lidas=[];abaDaSessao=null;
       ['notas','<lixo>','cifra','letra'].forEach(function(v){localStorage.setItem(CHAVE_ABA,v);lidas.push(abaGuardada());});
       localStorage.removeItem(CHAVE_ABA);abaDaSessao=null;lidas.push(abaGuardada());
       // sem nada guardado no aparelho (modo privado), vale a escolha feita com o app aberto
@@ -5761,6 +5802,9 @@ function verificar(){
       caso('guardar aba: Notas não é guardada',[localStorage.getItem(CHAVE_ABA),abaDaSessao],[null,'cifra']);
       guardarAba('letra');
       caso('guardar aba: Letra é guardada',[localStorage.getItem(CHAVE_ABA),abaDaSessao],['letra','letra']);
+      // aparelho com a memória cheia: a gravação falha e fica o valor antigo; vale a aba escolhida com o app aberto
+      localStorage.setItem(CHAVE_ABA,'letra');abaDaSessao='cifra';
+      caso('aba guardada: a escolha feita com o app aberto vale antes da guardada no aparelho',abaGuardada(),'cifra');
     }catch(e){
       // aparelho que nega a memória: os casos da aba guardada não rodam
     }finally{
@@ -5818,6 +5862,40 @@ function verificar(){
       ['',P+'Acordes já no tom do show (Fm).</p>']);
     it={cifra:'Am F C G',tomCifra:'Am',tomShow:''};
     caso('aviso no alto: sem tom do show e sem capotraste não há aviso',avisoAntesDaCifra(it,cifraParaTocar(it),false),'');
+
+    // um tom maior e o outro menor: o aviso diz os dois tons (texto do documento 03)
+    it={cifra:'G C D Em',tomCifra:'G',tomShow:'Em'};
+    caso('rodapé: tom da cifra maior e tom do show menor',rodapeDaCifra(it,cifraParaTocar(it),false),
+      P+'Tom da cifra (G) e tom do show (Em) não combinam: um é maior e o outro é menor. Confira.</p>');
+    caso('aviso no alto: tom maior e tom menor',avisoAntesDaCifra(it,cifraParaTocar(it),true),rodapeDaCifra(it,cifraParaTocar(it),true));
+    it={cifra:'Am F',tomOriginal:'Am',tomShow:'C<'};
+    caso('rodapé: cifra antiga vale o tom original, e os tons passam por esc()',rodapeDaCifra(it,cifraParaTocar(it),false),
+      P+'Tom da cifra (Am) e tom do show (C&lt;) não combinam: um é maior e o outro é menor. Confira.</p>');
+
+    // tablatura numa cifra transposta: desenhada em blocos, cada bloco de tablatura já avisa, e o rodapé não repete
+    it={cifra:'Am  F\nla la\nE|--3--|',tomCifra:'Am',tomShow:'Fm'};t=cifraParaTocar(it);
+    caso('rodapé: tablatura avisada nos blocos não se repete',rodapeDaCifra(it,t,false,true),P+'Acordes já no tom do show (Fm).</p>');
+    caso('rodapé: no texto corrido, sem blocos, o aviso da tablatura continua',rodapeDaCifra(it,t,false,false),
+      P+'Acordes já no tom do show (Fm).<br>Tem tablatura: fica na cifra, no tom em que foi colada.</p>');
+    caso('tablatura avisada: só quando a cifra é desenhada com bloco de tablatura',
+      [temBlocoDeTab(partesDaCifra('Am  F\nla la\nE|--3--|',[])),temBlocoDeTab(partesDaCifra('[Am]la la\nE|--3--|',[])),temBlocoDeTab(partesDaCifra('Am  F\nla la',[]))],
+      [true,false,false]);
+
+    // tabulação na colagem: cada uma vira espaços até a próxima coluna múltipla de 8, para o acorde continuar em cima
+    // da sílaba. "C" e a tabulação: G na coluna 8; "la la" (5 letras) e a tabulação: 3 espaços
+    caso('tabulação vira espaços até a coluna múltipla de 8',
+      [semTabulacao('C\tG'),semTabulacao('la la\tla'),semTabulacao('\tAm'),semTabulacao('lalalala\tla'),semTabulacao('C\t\tG'),semTabulacao('la la')],
+      ['C       G','la la   la','        Am','lalalala        la','C               G','la la']);
+    a=analisar('Tom: G\nC\tG\nla la\tla');
+    caso('colagem com tabulação guarda a cifra com espaços',[a.cifra,a.letra,a.linhasAcorde],['C       G\nla la   la','la la   la',1]);
+
+    // quebra do par: o corte logo depois de um espaço também vale. F#m7 nas colunas 5 a 8, por cima do espaço da
+    // coluna 8; em 10 colunas, o corte na coluna 9 deixa o acorde inteiro em cima e "lala" desce sem ser partida
+    caso('quebra do par: corte logo depois do espaço não parte a palavra que cabe embaixo',quebrarPar('     F#m7','lalalala lala',10),
+      [{acordes:'     F#m7',letra:'lalalala'},{acordes:'',letra:'lala'}]);
+    // o acorde que começa em cima do espaço (coluna 8) é da palavra seguinte, e desce com ela
+    caso('quebra do par: acorde em cima do espaço desce com a palavra seguinte',quebrarPar('        C','lalalala lala',10),
+      [{acordes:'',letra:'lalalala'},{acordes:'C',letra:' lala'}]);
 
     // arrastar para o lado: o toque que começa dentro de algo que rola para o lado (a tablatura) não troca de música
     if(typeof document!=='undefined'){

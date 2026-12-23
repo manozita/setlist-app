@@ -23,7 +23,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 - **Acordes.** Linha só de acordes, com ou sem marcas de repetição ("(2x)", "|"), é linha de acordes, com qualquer quantidade de acordes (uma introdução inteira numa linha só).
 - **Tablatura.** Linhas de tablatura ("E|--3--", uma por corda) ficam na cifra, juntas, e não entram na letra.
 - **Letra.** O que sobra é letra. A aba Letra recebe a letra e os títulos de seção, sem os espaços da frente.
-- O app nunca corrige a cifra: guarda o que foi colado, só sem o cabeçalho e as sobras do site.
+- O app nunca corrige a cifra: guarda o que foi colado, só sem o cabeçalho e as sobras do site. As tabulações viram espaços, mantendo as colunas, para o acorde continuar em cima da sílaba (revisão da entrega 3, pendente de validação de Manoela).
 
 ### O que é guardado
 - A cifra (acordes, letra, seções e tablatura, no desenho original), o tom da cifra e o capotraste da cifra.
@@ -63,7 +63,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 - Texto sem a linha "Tom": o app mostra "Não achei o tom no texto." e deixa escolher o tom da cifra na lista; sem escolher, a cifra é guardada como "tom não informado" e aparece sem transpor, também em "Colar várias".
 - Capotraste sem "forma dos acordes", com tom lido: o app entende que os acordes estão escritos no tom lido menos as casas do capotraste ("Tom: Bb" e capotraste na 3ª casa: formas de G), preenche "A cifra está escrita em" com esse tom, guarda o capotraste e pede "Confira o tom e o capotraste." Revisão da entrega 2, pendente de validação (Manoela). Capotraste sem tom nenhum: guarda o capotraste e pede "Confira o tom da cifra."
 - Conta que não fecha (tom que soa diferente de tom da cifra mais capotraste): o app mostra "Confira o tom e o capotraste." e deixa corrigir; não bloqueia.
-- Tom da cifra maior e tom do show menor (ou o contrário): o app não transpõe e avisa na aba Cifra (regra em "Regras musicais").
+- Tom da cifra maior e tom do show menor (ou o contrário): o app não transpõe e avisa na aba Cifra, com o texto do documento 03 (regra em "Regras musicais").
 - Letra com uma palavra que parece acorde ("E", "A", "Em" sozinhos numa linha): pode ser lida como acorde; a prévia mostra e a pessoa corrige no formulário. Conhecido e aceito.
 - Texto enorme (mais de 20 mil letras, o que não é uma cifra): o app recusa com aviso.
 - Sem internet: a janela abre, mas "Usar" mostra o aviso de conexão e o texto continua no campo.

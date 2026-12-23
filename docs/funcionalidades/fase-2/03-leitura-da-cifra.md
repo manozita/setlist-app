@@ -18,7 +18,7 @@ Para quem toca, no ensaio e no palco. Hoje a aba Cifra mostra o texto numa largu
 - Linha só de acordes (introdução, solo) que não cabe quebra entre dois acordes.
 - **Seções.** O título entre colchetes aparece destacado, sem os colchetes ("Refrão").
 - **Partes de cada cantor.** Uma linha só com o nome de um integrante e dois-pontos ("Leo:") marca que dali em diante canta aquela pessoa, com a cor dela, igual à aba Letra.
-- **Tablatura.** Fica num bloco próprio, que não quebra: se não couber, só esse bloco rola para o lado; arrastar a tablatura para o lado não troca de música (revisão da entrega 3, pendente de validação de Manoela). Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada.
+- **Tablatura.** Fica num bloco próprio, que não quebra: se não couber, só esse bloco rola para o lado; arrastar a tablatura para o lado não troca de música (revisão da entrega 3, pendente de validação de Manoela). Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada, e o rodapé não repete o aviso.
 - **Tom.** Os acordes aparecem no tom do show (regra da funcionalidade 02). O rodapé da aba diz o que vale: no tom do show, com capotraste, ou como foi colada. Quando há capotraste ou aviso (cifra como foi colada, tons que não combinam), as mesmas linhas aparecem também no alto da aba, antes da cifra, para o músico ver antes de começar a tocar. Revisão da entrega 3, pendente de validação (Manoela).
 - **Tamanho.** Os botões de aumentar e diminuir a letra valem também para a cifra, como hoje, e a quebra se refaz na hora. Girar o celular ou mudar a largura da janela também refaz.
 - **Aba lembrada.** Cada aparelho lembra a última aba escolhida (Letra ou Cifra) e abre as próximas músicas nela. Se a música não tem conteúdo nessa aba e tem na outra, abre na outra.
@@ -38,13 +38,14 @@ Para quem toca, no ensaio e no palco. Hoje a aba Cifra mostra o texto numa largu
 
 ## Situações especiais
 - Palavra sozinha maior que a tela (ou sequência de acordes sem espaço na letra): o par é cortado na largura, sem partir acorde.
+- Acorde que passa por cima do espaço entre duas palavras: o corte fica logo depois do espaço, com o acorde inteiro em cima, e a palavra seguinte desce inteira (revisão da entrega 3, pendente de validação de Manoela).
 - Letra mais curta que a linha de acordes (acordes sobrando no fim do verso): os acordes que sobram ficam no último pedaço e, se não couberem, descem como linha só de acordes.
 - Linha de acordes sem letra embaixo, seguida de linha vazia: é linha só de acordes.
 - Nome antes dos dois-pontos que não é integrante ("Todos:", "Coro:"): aparece como marca de parte, sem cor.
 - Música sem cifra: a tela de hoje, com o botão "Colar cifra" (funcionalidade 02).
 - Sem internet: a cifra guardada no aparelho abre igual.
 - Chega uma mudança de outro aparelho com a música aberta: fora do Palco a cifra se redesenha sem voltar ao topo; no Palco vale a regra de hoje (espera o "Atualizar").
-- Aparelho que não deixa guardar a aba (modo privado): a aba vale até fechar o app.
+- Aparelho que não deixa guardar a aba (modo privado ou memória cheia): a aba vale até fechar o app.
 
 ## O que fica de fora
 - Rolagem automática e virar página por pedal.
