@@ -2772,13 +2772,16 @@ function tipoDeLinha(l){
 // das partes dela, na ordem, para a aba Cifra desenhar:
 // - {tipo:'secao', texto}: o título entre colchetes, sem os colchetes ("Refrão");
 // - {tipo:'par', acordes, letra}: uma linha de acordes com a linha de letra logo abaixo;
-// - {tipo:'acordes', acordes}: linha de acordes sem letra embaixo (introdução, solo);
+// - {tipo:'acordes', acordes, frente}: linha de acordes sem letra embaixo (introdução, solo); frente é o título entre
+//   colchetes que vinha na frente dela ("[Intro]"), só quando havia um;
 // - {tipo:'letra', letra}: linha de letra sem acordes em cima;
 // - {tipo:'tab', linhas}: as linhas de tablatura seguidas, juntas;
 // - {tipo:'voz', nome, cor}: a linha "Nome:" (marcaDeVoz); cor só quando o nome é de um integrante;
 // - {tipo:'vazia'}: uma só para várias linhas vazias seguidas.
-// O título na frente de uma linha de acordes ("[Intro] G  D") vira uma parte 'secao' antes dela; quando há letra
-// embaixo, o lugar dele vira espaços, para os acordes continuarem na coluna em que estavam.
+// O título na frente de uma linha só de acordes ("[Intro] G  D") fica na mesma parte, em frente, para a aba desenhar
+// os dois numa linha, como no PDF do Cifra Club (plano 10 da Fase 2). Quando há letra embaixo, ele vira uma parte
+// 'secao' antes do par e o lugar dele vira espaços, para os acordes continuarem na coluna em que estavam: a quebra do
+// par corta nos espaços da linha de acordes, e um título com espaço ("[Primeira Parte]") seria partido no meio.
 // Cifra com acordes entre colchetes no meio da letra ("[C]la la") devolve uma parte só, {tipo:'corrido', texto}:
 // ali o acorde já está preso à sílaba e o texto pode quebrar sozinho.
 function partesDaCifra(txt,pessoas){
@@ -2796,15 +2799,19 @@ function partesDaCifra(txt,pessoas){
       if(ultima&&ultima.tipo==='tab')ultima.linhas.push(l);else partes.push({tipo:'tab',linhas:[l]});
       continue;}
     if(tipo==='acordes'){
-      // só o título entre colchetes vira seção; o rótulo com dois-pontos ("Intro: C G") fica na linha, como foi escrito
+      // só o título entre colchetes sai da linha; o rótulo com dois-pontos ("Intro: C G") fica nela, como foi escrito
       var frente=pedacosDaLinha(l).frente;
       if(!/^\s*\[/.test(frente))frente='';
       var resto=l.slice(frente.length);
-      if(frente)partes.push({tipo:'secao',texto:frente.trim().slice(1,-1).trim()});
       // só é par com a linha de letra logo abaixo; a marca de cantor ("Leo:") não é letra do par
       if(tipos[i+1]==='letra'&&!marcaDeVoz(linhas[i+1],pessoas)){
+        if(frente)partes.push({tipo:'secao',texto:frente.trim().slice(1,-1).trim()});
         partes.push({tipo:'par',acordes:frente.replace(/[^]/g,' ')+resto,letra:linhas[i+1]});i++;
-      }else partes.push({tipo:'acordes',acordes:resto.trim()});
+      }else{
+        var soAcordes={tipo:'acordes',acordes:resto.trim()};
+        if(frente)soAcordes.frente=frente.trim();
+        partes.push(soAcordes);
+      }
       continue;}
     // o que sobra é letra ou linha de cabeçalho que ficou numa cifra antiga: aparece como está
     var voz=tipo==='letra'?marcaDeVoz(l,pessoas):null;
@@ -4782,6 +4789,27 @@ function rodapeDaCifra(it,tocar,palco,tabAvisada){
 function avisoAntesDaCifra(it,tocar,palco){
   return tocar.capo||tocar.aviso?rodapeDaCifra(it,tocar,palco):'';
 }
+// função tomNaTela: recebe a música e o resultado de cifraParaTocar e devolve {tom, formas} para a linha "Tom:" do alto
+// da aba Cifra: o tom em que os acordes estão escritos na tela, sem conta para o músico. Segue os mesmos casos de
+// cifraParaTocar:
+// - tom da cifra não informado: não se sabe o tom, nem o das formas;
+// - cifra passada para o tom do show: o tom do show;
+// - com capotraste: formas é o tom em que os acordes estão escritos. O tom que soa só aparece quando a cifra ficou
+//   com o capotraste por ser o tom do show (o tom da cifra mais as casas do capotraste); sem tom do show, ou com
+//   tons que não combinam, o tom fica vazio ("não informado"), e não um tom que o músico não vai tocar;
+// - nos outros casos (sem tom do show, tons que não combinam, tom do show igual ao da cifra): o tom da cifra.
+// Vazio quer dizer "não informado".
+function tomNaTela(it,tocar){
+  if(tocar.aviso==='semTom')return {tom:'',formas:''};
+  if(tocar.semitons!==0)return {tom:it.tomShow,formas:''};
+  var escrito=tomEscritoDaCifra(it)||'';
+  if(tocar.capo){
+    var formas=SEMI[raiz(escrito)]===undefined?'':escrito;
+    var soa=formas&&SEMI[raiz(it.tomShow)]!==undefined&&!tocar.aviso&&(SEMI[raiz(escrito)]+tocar.capo)%12===SEMI[raiz(it.tomShow)];
+    return {tom:soa?it.tomShow:'',formas:formas};
+  }
+  return {tom:escrito,formas:''};
+}
 // colunasDesenhadas: a largura em colunas com que a aba Cifra foi desenhada pela última vez.
 var colunasDesenhadas=0, tRedesenho=null;
 // função colunasDaCifra: recebe se a cifra tem partes de cantor (que ficam num bloco com borda, mais estreito) e
@@ -6639,11 +6667,12 @@ function verificar(){
       [{nome:'Leo',cor:'#3E6FA8'},{nome:'leo',cor:'#3E6FA8'},{nome:'Coro',cor:''},null,null]);
     caso('marca de voz: cor que não é um código de cor não passa',marcaDeVoz('Leo:',[{id:'leo',nome:'Leo',cor:'red;position:fixed'}]),{nome:'Leo',cor:''});
     var TXT='[Intro] G  D\n\n[Refrão]\nG        C\nla la la la\nLeo:\nD\nla la\nE|--3--|\nB|--0--|';
+    // desde o plano 10 da Fase 2, o título na frente de uma linha só de acordes fica na mesma parte, como no PDF
     caso('partes da cifra',partesDaCifra(TXT,LEO),[
-      {tipo:'secao',texto:'Intro'},{tipo:'acordes',acordes:'G  D'},{tipo:'vazia'},{tipo:'secao',texto:'Refrão'},
+      {tipo:'acordes',acordes:'G  D',frente:'[Intro]'},{tipo:'vazia'},{tipo:'secao',texto:'Refrão'},
       {tipo:'par',acordes:'G        C',letra:'la la la la'},{tipo:'voz',nome:'Leo',cor:'#3E6FA8'},
       {tipo:'par',acordes:'D',letra:'la la'},{tipo:'tab',linhas:['E|--3--|','B|--0--|']}]);
-    caso('partes da cifra: nome que não é de integrante fica sem cor',partesDaCifra(TXT.replace('Leo:','Coro:'),LEO)[5],{tipo:'voz',nome:'Coro'});
+    caso('partes da cifra: nome que não é de integrante fica sem cor',partesDaCifra(TXT.replace('Leo:','Coro:'),LEO)[4],{tipo:'voz',nome:'Coro'});
     caso('partes da cifra: acordes entre colchetes viram texto corrido',partesDaCifra('[C]la la [G]la',LEO),[{tipo:'corrido',texto:'[C]la la [G]la'}]);
     caso('partes da cifra: várias linhas vazias viram uma, e letra sem acordes em cima é letra',
       partesDaCifra('la la\n\n\n   \nG  D\n\nla',LEO),
@@ -6657,6 +6686,38 @@ function verificar(){
     caso('partes da cifra: rótulo com acordes',partesDaCifra('Intro: C  G\n\nLeo: C     G\nla la la la\nLeo:\nla la',LEO),
       [{tipo:'acordes',acordes:'Intro: C  G'},{tipo:'vazia'},{tipo:'par',acordes:'Leo: C     G',letra:'la la la la'},
        {tipo:'voz',nome:'Leo',cor:'#3E6FA8'},{tipo:'letra',letra:'la la'}]);
+    // cifra com o visual do PDF (plano 10 da Fase 2): o título entre colchetes na frente de uma linha só de acordes fica
+    // na mesma parte ("[Intro] G D" numa linha); com letra embaixo, continua como antes (seção e par)
+    caso('partes da cifra: título com acordes numa linha só',partesDaCifra('[Intro] G  D',LEO),[{tipo:'acordes',acordes:'G  D',frente:'[Intro]'}]);
+    caso('partes da cifra: título com acordes e letra embaixo continua seção e par',partesDaCifra('[Intro] G  D\nla la la',LEO),
+      [{tipo:'secao',texto:'Intro'},{tipo:'par',acordes:'        G  D',letra:'la la la'}]);
+    caso('partes da cifra: rótulo com dois-pontos continua dentro dos acordes, sem frente',partesDaCifra('Intro: C G',LEO),[{tipo:'acordes',acordes:'Intro: C G'}]);
+    caso('partes da cifra: título sozinho continua seção',partesDaCifra('[Refrão]',LEO),[{tipo:'secao',texto:'Refrão'}]);
+    // de G para A são +2: G vira A e D vira E; o título fica igual
+    caso('partes da cifra: título com acordes depois de transpor',partesDaCifra(transporTexto('[Intro] G  D',2,false),LEO),
+      [{tipo:'acordes',acordes:'A  E',frente:'[Intro]'}]);
+    caso('partes da cifra: título com espaço na frente e com espaço dentro',partesDaCifra('  [Primeira Parte] G  D',LEO),
+      [{tipo:'acordes',acordes:'G  D',frente:'[Primeira Parte]'}]);
+
+    // tom no alto da aba Cifra (plano 10 da Fase 2): o tom em que os acordes estão na tela, o mesmo de cifraParaTocar
+    function tomTela(it){return tomNaTela(it,cifraParaTocar(it));}
+    caso('tom na tela: cifra em G e show em A mostra A',tomTela({cifra:'G',tomCifra:'G',tomShow:'A'}),{tom:'A',formas:''});
+    // formas de G com capotraste na 3ª: soa Bb (G, G#, A, Bb). O show em Bb usa a cifra como está, com o capotraste
+    caso('tom na tela: formas de G, capotraste na 3ª, show em Bb',tomTela({cifra:'G',tomCifra:'G',capoCifra:3,tomShow:'Bb'}),{tom:'Bb',formas:'G'});
+    caso('tom na tela: formas de G com capotraste e sem tom do show',tomTela({cifra:'G',tomCifra:'G',capoCifra:3,tomShow:''}),{tom:'',formas:'G'});
+    caso('tom na tela: tom da cifra não informado',tomTela({cifra:'G',tomCifra:'?',tomOriginal:'G',tomShow:'A'}),{tom:'',formas:''});
+    caso('tom na tela: tom da cifra não informado, com capotraste',tomTela({cifra:'G',tomCifra:'?',capoCifra:3,tomOriginal:'Bb',tomShow:'A'}),{tom:'',formas:''});
+    caso('tom na tela: cifra em G e show em Em (não combinam) mostra G',tomTela({cifra:'G',tomCifra:'G',tomShow:'Em'}),{tom:'G',formas:''});
+    caso('tom na tela: sem tom do show mostra o tom da cifra',tomTela({cifra:'G',tomCifra:'G',tomShow:''}),{tom:'G',formas:''});
+    caso('tom na tela: cifra antiga sem tom da cifra, original D e show em D',tomTela({cifra:'D',tomOriginal:'D',tomShow:'D'}),{tom:'D',formas:''});
+    caso('tom na tela: cifra antiga transposta mostra o tom do show',tomTela({cifra:'D',tomOriginal:'D',tomShow:'E'}),{tom:'E',formas:''});
+    caso('tom na tela: sem tom nenhum',tomTela({cifra:'D',tomShow:''}),{tom:'',formas:''});
+    // com capotraste e o show em outro tom, a cifra é passada para o tom do show sem capotraste: G para A são +2
+    caso('tom na tela: formas com capotraste e show em outro tom: acordes reais no tom do show',
+      tomTela({cifra:'G',tomCifra:'G',capoCifra:3,tomShow:'A'}),{tom:'A',formas:''});
+    // formas de G com capotraste na 3ª (soa Bb) e show em Em: não combinam, a cifra fica como está, com o capotraste;
+    // o tom que soa não é o do show, e por isso o app não diz o tom, só as formas
+    caso('tom na tela: formas com capotraste e tons que não combinam',tomTela({cifra:'G',tomCifra:'G',capoCifra:3,tomShow:'Em'}),{tom:'',formas:'G'});
 
     // quebra do par. Exemplo do documento 03: C na coluna 0, G na 8, Am na 14; em 12 colunas o corte é no espaço da coluna 11
     caso('quebra do par: exemplo do documento',quebrarPar('C       G     Am','la la la la la la',12),
