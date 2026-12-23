@@ -13,7 +13,7 @@ Leia este arquivo inteiro antes de escrever ou alterar qualquer skill. Ele resum
 7. Anti-padrões
 8. Skill, subagente, CLAUDE.md ou hook
 8c. Custo de tokens e velocidade
-9. Padrões do Nota 6 - Show
+9. Padrões do Setlist App
 10. Checklist final
 11. Fontes
 
@@ -144,7 +144,7 @@ Para uma skill que conversa com Manoela, o subagente descreve as perguntas que f
 - **Portões só onde importa:** aprovação para decisões e para o que não tem volta. Junte aprovações pequenas numa mensagem só, porque aprovar coisa demais vira clique automático.
 - **Medir:** `/usage`, `/context` e `/skill-doctor` mostram o gasto e as skills nunca usadas.
 
-## 9. Padrões do Nota 6 - Show
+## 9. Padrões do Setlist App
 
 Toda skill do projeto segue estes padrões, já combinados com Manoela:
 - **Dúvidas passam pelo `interviewer`; aprovação de um texto pronto é pedida direto.**
@@ -153,7 +153,7 @@ Toda skill do projeto segue estes padrões, já combinados com Manoela:
 - **Linguagem simples,** com os termos técnicos explicados entre parênteses. Quem usa o app são os músicos da banda, no palco: vale o termo que a banda usa (tom, cifra, bloco), não o de teoria musical nem o de programação.
 - **O que fazer quando uma entrada não existe** (primeira vez, arquivo faltando) fica escrito na skill.
 - **O repositório é a fonte da verdade.** O repertório (músicas, tons, letras, cifras) mora nos dados do app, dentro do `index.html`; as skills não o copiam para outros documentos.
-- **Proporcional ao tamanho do app.** O Nota 6 - Show é um arquivo só, usado pela banda em vários shows. Documento, teste ou etapa só entra quando evita um erro no palco ou uma dúvida real.
+- **Proporcional ao tamanho do app.** O Setlist App é um arquivo só, usado pela banda em vários shows. Documento, teste ou etapa só entra quando evita um erro no palco ou uma dúvida real.
 - **Letra e cifra vêm do que a banda cola no app.** Nenhuma skill escreve letra de música de memória, porque são obras com direito autoral e a IA erra versos.
 - **Decisões importantes vão para o `memory-keeper`,** uma linha cada.
 
@@ -170,7 +170,7 @@ Antes de entregar uma skill, confira:
 - [ ] Passagem para a próxima skill descrita.
 - [ ] Sem ênfase em maiúsculas desnecessária, sem contradições, sem o óbvio.
 - [ ] Menos de 500 linhas; material longo em `references/`.
-- [ ] Padrões do Nota 6 - Show (seção 9) aplicados.
+- [ ] Padrões do Setlist App (seção 9) aplicados.
 - [ ] O que fazer quando uma entrada não existe está escrito.
 - [ ] Inspirações citadas no comentário abaixo do frontmatter.
 - [ ] Teste leve com 3 cenários feito e mostrado a Manoela.

@@ -1,4 +1,4 @@
-# Fases do Nota 6 - Show
+# Fases do Setlist App
 Atualizado em 22/12/2026. Próximo show: 27/12/2026.
 
 ## Fase 1 — Vários shows e banco de músicas · Agora · até 27/12

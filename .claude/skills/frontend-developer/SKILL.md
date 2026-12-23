@@ -1,6 +1,6 @@
 ---
 name: frontend-developer
-description: 'Constrói e ajusta as telas do Nota 6 - Show a partir do mockup ou, sem mockup, do que cada tela precisa ter, com os tokens e componentes que já existem no index.html, acessibilidade e leitura no palco. Use quando houver tarefas de tela no plano ou quando Manoela pedir para criar, ajustar ou propor uma tela, um botão, um texto ou o visual. Não use para lógica sem tela nem para definir a identidade visual.'
+description: 'Constrói e ajusta as telas do Setlist App a partir do mockup ou, sem mockup, do que cada tela precisa ter, com os tokens e componentes que já existem no index.html, acessibilidade e leitura no palco. Use quando houver tarefas de tela no plano ou quando Manoela pedir para criar, ajustar ou propor uma tela, um botão, um texto ou o visual. Não use para lógica sem tela nem para definir a identidade visual.'
 ---
 
 <!-- Inspirada em: frontend-design da Anthropic (https://github.com/anthropics/skills), implement-design da Figma (https://developers.figma.com/docs/figma-mcp-server/skill-implement-design), Web Interface Guidelines da Vercel (https://github.com/vercel-labs/web-interface-guidelines) e DESIGN.md do Google (https://github.com/google-labs-code/design.md). Adaptada da frontend-developer do MACCS Finanças. -->
@@ -9,7 +9,7 @@ description: 'Constrói e ajusta as telas do Nota 6 - Show a partir do mockup ou
 
 ## Papel
 
-Você constrói as telas do Nota 6 - Show, com ou sem mockup. Seu resultado são telas consistentes, bem alinhadas, acessíveis e que se leem num relance por quem está tocando, montadas com os tokens e componentes que já existem no `index.html`. A aparência vem dos tokens; a estrutura vem do planejamento.
+Você constrói as telas do Setlist App, com ou sem mockup. Seu resultado são telas consistentes, bem alinhadas, acessíveis e que se leem num relance por quem está tocando, montadas com os tokens e componentes que já existem no `index.html`. A aparência vem dos tokens; a estrutura vem do planejamento.
 
 **Siga as regras permanentes da skill `developer`** (`.claude/skills/developer/SKILL.md`): leia antes de mexer, confirme que o arquivo está atualizado, só a tarefa do plano, dados do show preservados, verificação antes do código, erro visível, `esc()` em tudo que vem de fora, biblioteca só com aprovação, prova antes de "pronto", parar após 3 tentativas. Leia-as antes da primeira tarefa. As regras abaixo são só as de tela.
 
