@@ -1,5 +1,5 @@
 # Painel da música só ao tocar numa música
-Fase 2 — Cifra no app · Etapa: Com o architect · Atualizado em 23/12/2026
+Fase 2 — Cifra no app · Etapa: Construído (branch `fase-2`) · Atualizado em 23/12/2026
 
 Pedido de Manoela em 23/12/2026: "o Escolha uma música na lista só deve aparecer quando eu clico numa musica, e aí ele expande com transição." Planejado com ela ausente: as escolhas abaixo são a opção recomendada, seguida em 23/12/2026; Manoela valida depois. Sem mockup: o desenho segue o que o app já tem. Muda uma regra da Fase 1 (documento [05-lado-a-lado-no-computador.md](../fase-1/05-lado-a-lado-no-computador.md): "Sem música aberta, o lado direito mostra uma orientação").
 
@@ -62,4 +62,4 @@ Não se aplica (a quebra da cifra segue o documento 03).
 - Tirar a orientação "Escolha uma música na lista." de vez: opção recomendada (a lista inteira já diz o que fazer); Manoela valida.
 - "Fechar" no lugar de "← Lista" só no lado a lado (no celular continua "← Lista"): opção recomendada; Manoela valida.
 - Duração da transição (cerca de 0,2 s): Manoela valida no uso.
-- Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso).
+- Decidido por Manoela em 23/12/2026: os textos novos ("Fechar", "Fechar a música") ficam como escritos e são ajustados no uso (`docs/memoria/decisoes.md`).

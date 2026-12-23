@@ -94,8 +94,6 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 /* linha do item aberto na tela da música: só se vê em tela larga, com a lista ao lado da música (bloco @media no fim).
    Usa a mesma marca do modo atual no menu: fundo claro e borda forte */
 #lista li.aberta{background:var(--cartao);outline:2px solid var(--tinta);border-radius:8px;margin-inline:-8px;padding-inline:8px}
-/* orientação do lado direito sem música aberta: só existe em tela larga, no modo Lista */
-#lado-vazio{display:none}
 
 /* menu: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
    Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas.
@@ -632,14 +630,22 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   /* a página continua rolando a lista, mesmo com uma música aberta */
   body.modo-lista.musica-aberta:not(.palco-aberto){overflow:visible;overflow-x:hidden}
   .modo-lista:not(.palco-aberto) #tela-lista{flex:0 0 clamp(380px,40%,480px);min-width:0}
+  /* sem música aberta a lista ocupa todo o espaço ao lado do menu (plano 07 da Fase 2) */
+  .modo-lista:not(.palco-aberto):not(.musica-aberta) #tela-lista{flex:1 1 auto}
+  /* o lado da música cresce da borda direita ao abrir e encolhe até sumir ao fechar: a lista começa (ou termina)
+     ocupando tudo, e a música, com flex:1 1 0, fica com o que sobra. lado-entrando e lado-saindo são postas pelo
+     JavaScript (abrirLado e fecharMusica); a transição só existe com lado-movendo e com o movimento liberado */
+  .modo-lista.lado-entrando:not(.palco-aberto) #tela-lista,.modo-lista.lado-saindo:not(.palco-aberto) #tela-lista{flex-basis:100%}
   .modo-lista:not(.palco-aberto) #tela-lista .gutter{padding-inline:24px}
   .modo-lista:not(.palco-aberto) #tela-lista .faixa{margin-inline:-24px;padding-inline:24px}
   /* a coluna da direita fica parada na altura da janela enquanto a lista rola; a música rola dentro dela */
-  .modo-lista:not(.palco-aberto) #tela-musica,#lado-vazio{position:sticky;inset:auto;top:env(safe-area-inset-top,0px);
+  .modo-lista:not(.palco-aberto) #tela-musica{position:sticky;inset:auto;top:env(safe-area-inset-top,0px);
     flex:1 1 0;min-width:0;height:calc(100vh - env(safe-area-inset-top,0px));height:calc(100dvh - env(safe-area-inset-top,0px));
     border-left:1px solid var(--linha);background:var(--palco-fundo)}
   .modo-lista:not(.palco-aberto) #tela-musica .m-topo{padding-top:12px}
-  .modo-lista:not(.musica-aberta) #lado-vazio{display:grid;place-items:center;padding:24px}
+}
+@media(min-width:1100px) and (prefers-reduced-motion:no-preference){
+  .modo-lista.lado-movendo:not(.palco-aberto) #tela-lista{transition:flex-basis .2s ease-out}
 }
 </style>
 
@@ -695,8 +701,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </header>
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
-
-<div id="lado-vazio"><p class="vazio">Escolha uma música na lista.</p></div>
 
 <section id="tela-musica" hidden>
   <div class="m-topo gutter">
@@ -5095,6 +5099,52 @@ var LARGURA_LADO=window.matchMedia('(min-width:1100px)');
 function ladoALado(){
   return LARGURA_LADO.matches&&modoAtual==='lista'&&!noPalco&&!noOrganizar;
 }
+// função movimentoReduzido: diz se o aparelho pede menos movimento na tela (ajuste de acessibilidade do sistema).
+// É consultada a cada abertura e fechamento, porque o ajuste pode mudar com o app aberto.
+function movimentoReduzido(){
+  return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+// Transição do lado da música (plano 07 da Fase 2): lado a lado, a música não abre nem fecha de uma vez. A lista anima
+// a largura dela (CSS, classes lado-entrando, lado-saindo e lado-movendo no body). transicaoDoLado guarda a que está
+// em curso: {saindo, parar}; null quando nenhuma.
+var transicaoDoLado=null;
+// função esperarFimDoLado: recebe se o lado está saindo e o que fazer no fim, e espera a transição da lista terminar.
+// O fim é o transitionend da largura da lista ou, se o evento não vier (aba em segundo plano, transição interrompida),
+// 300 ms, um pouco mais que os 0,2 s do CSS. No fim tira as classes e confere a cifra, que só é quebrada na largura final.
+function esperarFimDoLado(saindo,depois){
+  // a espera anterior acaba aqui; as classes ficam, porque quem chamou já pôs as da transição nova
+  if(transicaoDoLado)transicaoDoLado.parar();
+  var lista=el('tela-lista'),t=null;
+  function acabar(e){
+    if(e&&(e.target!==lista||e.propertyName!=='flex-basis'))return;
+    parar();
+    if(depois)depois();
+    document.body.classList.remove('lado-entrando','lado-saindo','lado-movendo');
+    conferirLarguraDaCifra();
+  }
+  function parar(){lista.removeEventListener('transitionend',acabar);clearTimeout(t);transicaoDoLado=null;}
+  lista.addEventListener('transitionend',acabar);
+  t=setTimeout(acabar,300);
+  transicaoDoLado={saindo:saindo,parar:parar};
+}
+// função pararTransicaoDoLado: interrompe a transição em curso sem fazer o que ela faria no fim, e tira as classes.
+function pararTransicaoDoLado(){
+  if(transicaoDoLado)transicaoDoLado.parar();
+  document.body.classList.remove('lado-entrando','lado-saindo','lado-movendo');
+}
+// função abrirLado: com a música recém-mostrada lado a lado, faz o lado crescer da borda direita. A música já foi
+// desenhada na largura final (a cifra é medida nela); a lista passa a ocupar tudo sem transição, o navegador desenha
+// esse começo, e só então a lista volta à largura dela com a transição.
+function abrirLado(){
+  var b=document.body;
+  b.classList.add('lado-entrando');
+  // ler a largura obriga o navegador a aplicar o começo agora, antes de a transição ser ligada
+  void el('tela-lista').offsetWidth;
+  b.classList.add('lado-movendo');
+  esperarFimDoLado(false,null);
+  // o primeiro quadro desenha o começo; no segundo a lista começa a encolher
+  requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.remove('lado-entrando');});});
+}
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
 // A aba lembrada: cada aparelho guarda a última aba escolhida entre Letra e Cifra (quem toca quer sempre a Cifra,
@@ -5152,11 +5202,22 @@ function itemAtual(){
   return copiaAtual;
 }
 function abrirMusica(id){
+  // lado a lado, tocar de novo na música que já está aberta não faz nada: nem transição, nem redesenho (toque duplo).
+  // Durante a saída do lado, o toque vale: cancela a saída
+  if(ladoALado()&&!el('tela-musica').hidden&&!avulsaId&&atualId===id&&!(transicaoDoLado&&transicaoDoLado.saindo))return;
   if(!podeSairDoForm())return;
   mostrarMusica(id,null);
 }
 // função mostrarMusica: abre a tela da música num item da lista (idItem) ou numa música avulsa do banco (idAvulsa).
 function mostrarMusica(idItem,idAvulsa){
+  // o lado da música só cresce quando estava fechado; uma abertura durante a saída cancela a saída, e o lado, que
+  // ainda não tinha sumido, volta à largura dele com a mesma transição
+  var estavaFechada=el('tela-musica').hidden;
+  if(transicaoDoLado&&transicaoDoLado.saindo){
+    transicaoDoLado.parar();
+    document.body.classList.remove('lado-saindo');
+    esperarFimDoLado(false,null);
+  }
   atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual=abaParaAbrir(abaGuardada(),itemAtual());
   el('tela-musica').hidden=false;
   // com uma música aberta o menu some no celular; no computador ele fica, menos no Palco, que é em tela inteira (CSS)
@@ -5166,6 +5227,7 @@ function mostrarMusica(idItem,idAvulsa){
   // a página de baixo para de rolar pela classe musica-aberta (CSS); em tela larga, no modo Lista, a lista continua
   // visível e rolando ao lado, e abrir a música não mexe na rolagem dela
   telaAcesa(true);renderMusica();
+  if(estavaFechada&&ladoALado()&&!movimentoReduzido())abrirLado();
   // lado a lado, o foco do teclado vai para o título da música aberta, sem rolar nada
   if(ladoALado())el('m-titulo').focus({preventScroll:true});
 }
@@ -5176,6 +5238,8 @@ function abrirMusicaAvulsa(idMusica){
 }
 // função esconderMusica: tira a tela da música da frente, sem decidir para onde o app vai nem refazer a escolha do setlist.
 function esconderMusica(){
+  // trocar de modo ou de setlist fecha a música na hora, mesmo no meio de uma transição do lado
+  pararTransicaoDoLado();
   el('tela-musica').hidden=true;
   document.body.classList.remove('musica-aberta');document.body.classList.remove('palco-aberto');
   avulsaId=null;
@@ -5184,7 +5248,21 @@ function esconderMusica(){
   telaAcesa(false);
   marcarAberta();
 }
+// função fecharMusica: fecha a música ("Fechar", "← Lista", Esc). Lado a lado, o lado encolhe até sumir e a música
+// só fecha no fim da transição (fecharMusicaAgora); fechar de novo durante a saída não faz nada.
 function fecharMusica(){
+  if(transicaoDoLado&&transicaoDoLado.saindo)return;
+  if(ladoALado()&&!el('tela-musica').hidden&&!movimentoReduzido()){
+    // lado-movendo e lado-saindo entram juntas: a transição já vale para a mudança de largura que lado-saindo pede
+    document.body.classList.remove('lado-entrando');
+    document.body.classList.add('lado-movendo','lado-saindo');
+    esperarFimDoLado(true,fecharMusicaAgora);
+    return;
+  }
+  fecharMusicaAgora();
+}
+// função fecharMusicaAgora: fecha a música de uma vez, sem transição.
+function fecharMusicaAgora(){
   var lado=ladoALado(),idAberto=atualId;
   esconderMusica();
   // sair da música encerra o Palco e volta para a Lista, que passa a mostrar o que chegou enquanto isso
@@ -5211,8 +5289,10 @@ function mostrarAvisoPalco(){
 function renderMusica(manter){
   var it=itemAtual();if(!it){fecharMusica();return;}
   marcarAberta();
-  // aberta pelo Organizar, a música volta para ele
-  el('m-voltar').textContent=modoAtual==='musicas'?'← Músicas':noOrganizar?'← Organizar':'← Lista';
+  // aberta pelo Organizar, a música volta para ele. Lado a lado, a lista continua à vista e o botão só fecha a música
+  var bv=el('m-voltar');
+  if(ladoALado()){bv.textContent='Fechar';bv.setAttribute('aria-label','Fechar a música');}
+  else{bv.textContent=modoAtual==='musicas'?'← Músicas':noOrganizar?'← Organizar':'← Lista';bv.removeAttribute('aria-label');}
   // no Palco a lista é só a das músicas prontas: o contador e os botões de anterior e próxima andam nela
   var lista=itensDaTela(),ms=lista.filter(function(i){return i.tipo==='musica';}),idx=indiceAtual();
   var pos=it.tipo==='musica'?ms.indexOf(it)+1:null;
@@ -6388,8 +6468,15 @@ el('busca').oninput=function(){
   // busca apagada: a escolha do show que ficou esperando acontece
   if(!el('busca').value)retomarEscolhaDoShow();
 };
-// "← Lista", "← Organizar" e "← Músicas": com o formulário "Editar" alterado, a música não fecha e o digitado fica
+// "← Lista", "← Organizar", "← Músicas" e, lado a lado, "Fechar": com o formulário "Editar" alterado, a música não
+// fecha e o digitado fica
 el('m-voltar').onclick=function(){if(podeSairDoForm())fecharMusica();};
+// a janela passou dos 1100 px (ou voltou) com a música aberta: o botão do alto troca entre "Fechar" e "← Lista"
+(function(){
+  function aoMudar(){if(!el('tela-musica').hidden)renderMusica(true);}
+  if(LARGURA_LADO.addEventListener)LARGURA_LADO.addEventListener('change',aoMudar);
+  else if(LARGURA_LADO.addListener)LARGURA_LADO.addListener(aoMudar);
+})();
 el('m-editar').onclick=function(){
   if(el('m-form').hidden)abrirForm();
   else{el('m-form').hidden=true;el('m-leitura').hidden=false;}
@@ -8415,7 +8502,11 @@ function verificar(){
     // estes casos usam a listaNaFrente de verdade, que olha o modo. Se as verificações rodarem com uma janela ou a
     // o seletor de setlist aberto, a Lista não está na frente e a escolha continua esperando
     var telaLimpa=!el('modais').children.length&&!seletorAberto;
+    // estes casos abrem e fecham a música na hora: a transição do lado (plano 07) fica desligada, como no aparelho que
+    // pede movimento reduzido, e só os casos dela a ligam
+    var g7={movimento:movimentoReduzido,largura:LARGURA_LADO};
     try{
+      movimentoReduzido=function(){return true;};
       listaNaFrente=g.listaNaFrente;el('busca').value='';
       // um formulário "Editar" que o músico deixou aberto não entra nestes casos
       el('m-form').hidden=true;el('m-leitura').hidden=false;
@@ -8472,6 +8563,38 @@ function verificar(){
       trocarShow('2026-12-27');
       caso('trocar de setlist à mão fecha a música aberta ao lado',[idShowAberto,el('tela-musica').hidden,marcadas()],
         ['2026-12-27',true,[]]);
+      // plano 07 da Fase 2: o lado da música só aparece ao tocar numa música. A tela larga é de mentira, para os casos
+      // valerem em qualquer largura de janela; a transição é ligada só onde o caso pede
+      LARGURA_LADO={matches:true};
+      idShowAberto='2026-11-07';showFixo=true;estado=montarEstado(arvore,idShowAberto);renderLista();
+      caso('sem música aberta não existe a orientação "Escolha uma música na lista."',!!el('lado-vazio'),false);
+      abrirMusica('i05');
+      caso('lado a lado o botão do alto da música diz "Fechar"',
+        [el('m-voltar').textContent,el('m-voltar').getAttribute('aria-label')],['Fechar','Fechar a música']);
+      el('m-titulo').textContent='não redesenhou';
+      abrirMusica('i05');
+      caso('tocar de novo na música já aberta ao lado não redesenha nada',el('m-titulo').textContent,'não redesenhou');
+      movimentoReduzido=function(){return false;};
+      fecharMusica();
+      caso('fechar com transição: o lado começa a sair e a música só fecha no fim',
+        [document.body.classList.contains('lado-saindo'),el('tela-musica').hidden],[true,false]);
+      fecharMusica();
+      caso('fechar de novo durante a saída não faz nada',
+        [document.body.classList.contains('lado-saindo'),el('tela-musica').hidden],[true,false]);
+      abrirMusica('i01');
+      caso('tocar noutra música durante a saída: o lado fica aberto com ela',
+        [document.body.classList.contains('lado-saindo'),el('tela-musica').hidden,atualId],[false,false,'i01']);
+      pararTransicaoDoLado();
+      movimentoReduzido=function(){return true;};
+      fecharMusica();
+      caso('com movimento reduzido o lado fecha na hora',
+        [el('tela-musica').hidden,document.body.classList.contains('lado-saindo')],[true,false]);
+      LARGURA_LADO={matches:false};
+      abrirMusica('i05');
+      caso('fora do lado a lado o botão continua "← Lista", sem nome à parte',
+        [el('m-voltar').textContent,el('m-voltar').getAttribute('aria-label')],['← Lista',null]);
+      fecharMusica();
+      LARGURA_LADO=g7.largura;
       trocarModo('organizar');
       caso('fora da Lista o corpo da página perde a marca do modo',document.body.classList.contains('modo-lista'),false);
       trocarModo('lista');
@@ -8506,6 +8629,8 @@ function verificar(){
         trocarModo('lista');
       }
     }finally{
+      // nenhuma transição do lado começada pelos casos pode terminar depois e fechar a música de verdade
+      movimentoReduzido=g7.movimento;LARGURA_LADO=g7.largura;pararTransicaoDoLado();
       noPalco=false;modoAtual=gModo.modo;noOrganizar=gModo.org;novasOrg=gModo.novas;editandoOrg=gModo.editando;
       el('tela-musica').hidden=gModo.musica;el('tela-palco').hidden=gModo.palco;el('tela-organizar').hidden=gModo.telaOrg;
       document.body.style.overflow=gModo.rolar;document.body.className=gModo.classes;
