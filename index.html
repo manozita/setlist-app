@@ -256,6 +256,73 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700;justify-content:center}
 .situacoes button[aria-pressed="true"]{outline:2px solid var(--tinta);outline-offset:2px}
 
+/* ---------- MODO ORGANIZAÇÃO ---------- */
+/* tela por cima da lista e por baixo da tela da música, com rolagem própria (é ela que segura o cabeçalho da tabela) */
+#tela-organizar{position:fixed;inset:0;z-index:45;background:var(--papel);overflow:auto;overscroll-behavior:contain;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:12px 10px}
+/* no celular os filtros ficam em duas colunas e rolam junto com a página, para não tomarem a tela */
+.org-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.org-filtros select{min-height:var(--toque);min-width:0;width:100%;border-radius:10px;border:1px solid var(--linha);
+  background:var(--cartao);padding:0 10px;font-size:13px;font-weight:600}
+.org-contagem{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:var(--cartao);
+  border:1px solid var(--linha);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:10px}
+.org-contagem span{display:inline-flex;align-items:center;gap:6px}
+.org-contagem strong{font-variant-numeric:tabular-nums}
+.org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px}
+.tab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.tab th,.tab td{padding:0;border-bottom:1px solid var(--linha);text-align:left;vertical-align:middle;font-size:14px;font-weight:400}
+.tab thead th{position:sticky;top:0;z-index:2;background:var(--papel)}
+.tab thead th:first-child{border-top-left-radius:10px}
+.tab thead th:last-child{border-top-right-radius:10px}
+.tab thead button{width:100%;min-height:var(--toque);padding:4px 8px;text-align:left;font-size:12px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;color:var(--tinta2);line-height:1.2}
+.tab tbody tr:last-child>*{border-bottom:none}
+/* botão que ocupa a célula inteira: tocar nele abre a edição */
+.cel{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;width:100%;min-width:0;min-height:var(--toque);
+  padding:4px 8px;text-align:left;overflow-wrap:anywhere;font-size:14px}
+.cel-titulo{font-family:var(--t-display);font-size:19px;font-weight:600;text-transform:uppercase;line-height:1.1}
+.cel-tom{font-family:var(--t-mono);font-weight:600}
+.cel-num{flex:0 0 auto;width:auto;min-width:var(--toque);justify-content:center;font-family:var(--t-display);font-size:20px;
+  font-weight:600;color:var(--tinta2)}
+.cel-ordem,.cel-musica{display:flex;align-items:center}
+.cel-ordem .cel{font-weight:600;font-variant-numeric:tabular-nums}
+.cel-musica .cel{flex:1}
+.abrir{flex:0 0 auto;width:34px;min-height:var(--toque);font-size:20px;color:var(--tinta2)}
+.pega{flex:0 0 auto;width:26px;min-height:var(--toque);display:grid;place-items:center;cursor:grab;color:var(--tinta2);font-size:16px}
+.vago{color:var(--tinta2);font-family:var(--t-texto);font-weight:400}
+.etq{display:inline-block;padding:3px 9px;border-radius:6px;background:var(--cartao);border:1px solid var(--linha);
+  font-family:var(--t-texto);font-size:12.5px;font-weight:600}
+/* relevância: da mais forte (1) à mais clara (3), só com as cores que já existem */
+.rel-1{background:var(--brasa);color:var(--cartao);border-color:transparent}
+.rel-2{background:var(--brasa-fraca);border-color:transparent}
+.rel-3{background:var(--papel);color:var(--tinta2);border-color:transparent}
+.cantor{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.editor{width:100%;min-height:var(--toque);border:2px solid var(--brasa);border-radius:8px;background:var(--cartao);
+  color:var(--tinta);padding:0 8px;font-size:14px}
+.linha-bloco>*,.linha-pausa>*{background:var(--papel)}
+.linha-bloco .cel{font-family:var(--t-display);font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brasa)}
+.linha-pausa .cel{font-family:var(--t-display);font-size:14px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta2)}
+.cel-acao{text-align:right!important;padding-right:8px!important}
+/* o botão de excluir reaproveita .b-excluir, que sozinho ocupa a linha inteira */
+.tab .b-excluir,.org-cartao .b-excluir{width:auto;margin-top:0;padding:0 12px;flex:0 0 auto}
+/* marca de onde a linha arrastada vai cair */
+tr.alvo-cima>*{box-shadow:inset 0 2px 0 var(--brasa)}
+tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
+.org-cartoes{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.org-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:6px 8px 8px}
+.org-cartao.linha-bloco,.org-cartao.linha-pausa{background:var(--papel)}
+.org-cartao-topo{display:flex;align-items:center;gap:6px}
+.org-cartao-topo .cel{flex:1}
+.org-cartao-topo .cel-num{flex:0 0 auto}
+.org-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
+.org-campo{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:var(--toque);
+  min-width:0;padding:4px 6px;text-align:left;border-radius:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.org-campo .rot{font-family:var(--t-texto);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+.org-nova{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.org-nova input{flex:1 1 220px;max-width:420px;min-height:var(--toque);border-radius:10px;border:1px dashed var(--tinta2);
+  background:var(--cartao);padding:0 14px}
+
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
 .faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
@@ -278,6 +345,10 @@ button.treino-linha.eu{border-color:var(--tinta)}
 @media(min-width:720px){
   .envelope{max-width:680px;margin:0 auto}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
+  /* no computador a tabela ocupa a largura toda e os filtros ficam numa fileira só */
+  #tela-organizar>.gutter{padding-inline:28px}
+  .org-filtros{display:flex;flex-wrap:wrap}
+  .org-filtros select{width:auto}
 }
 </style>
 
@@ -308,6 +379,7 @@ button.treino-linha.eu{border-color:var(--tinta)}
   <button id="btn-musica">+ Música</button>
   <button id="btn-pausa">+ Pausa</button>
   <button id="btn-reordenar">Reordenar</button>
+  <button id="btn-organizar">Organizar</button>
 </nav>
 
 <section id="tela-musica" hidden>
@@ -357,6 +429,26 @@ button.treino-linha.eu{border-color:var(--tinta)}
   </div>
 </section>
 
+<section id="tela-organizar" hidden>
+  <div class="gutter">
+    <header class="org-topo">
+      <h2 class="titulo-show">Organizar</h2>
+      <button class="texto-btn" id="o-voltar">← Lista</button>
+    </header>
+    <div class="org-filtros" id="o-filtros"></div>
+    <div class="org-contagem" id="o-contagem"></div>
+    <div id="o-corpo"></div>
+    <div class="org-nova">
+      <input id="o-nome" aria-label="Nova música" placeholder="Nova música" autocomplete="off">
+      <div class="marcadores" id="o-cantores" role="group" aria-label="Quem canta"></div>
+      <button class="texto-btn" id="o-criar">Criar</button>
+      <button class="texto-btn" id="o-pausa" hidden>+ Pausa</button>
+      <button class="texto-btn" id="o-bloco" hidden>+ Bloco</button>
+    </div>
+    <p class="campo-erro" id="o-erro" role="alert" hidden></p>
+  </div>
+</section>
+
 <div id="modais"></div>
 <div id="toast" hidden></div>
 
@@ -378,6 +470,20 @@ function clonar(o){return JSON.parse(JSON.stringify(o));}
 function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
 // função porOrdem: compara dois registros pela ordem; no empate decide pelo id, para a lista sair igual em todos os aparelhos.
 function porOrdem(a,b){return (a.ordem-b.ordem)||(a.id<b.id?-1:a.id>b.id?1:0);}
+// função itemDeMusica: recebe a árvore, o id e a ordem de um item, o id da música e a posição de cada pessoa
+// ({idPessoa: posição}) e devolve o item de música que as telas leem, ou null se a música não existe mais.
+// Serve à lista de um show e à música aberta pelo Organizar que não está no show aberto (aí o id do item é null).
+function itemDeMusica(arv,idItem,ordem,idMusica,pos){
+  var m=((arv&&arv.musicas)||{})[idMusica];
+  if(!m)return null;
+  return {id:idItem,tipo:'musica',ordem:ordem,musicaId:idMusica,
+    titulo:m.titulo||'',artista:m.artista||'',genero:m.genero||'',
+    // no banco, cantores é um mapa; a tela usa lista, na ordem das pessoas
+    cantores:Object.keys(m.cantores||{}).filter(function(c){return pos[c]!==undefined;})
+      .sort(function(a,b){return pos[a]-pos[b];}),
+    tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:clonar(m.treino||{}),
+    linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''};
+}
 // função montarEstado: recebe a árvore do banco e o id de um show e devolve o estado que as telas leem
 // (show, pessoas em ordem e itens em ordem, cada música com os campos do banco, o id do item e o musicaId).
 function montarEstado(arv,id){
@@ -391,15 +497,8 @@ function montarEstado(arv,id){
     var it=doShow[k];
     if(it.tipo!=='musica'){
       itens.push({id:k,tipo:it.tipo,ordem:it.ordem||0,titulo:it.titulo||'',notas:it.notas||''});return;}
-    var m=(arv.musicas||{})[it.musica];
-    if(!m)return; // item que aponta para uma música que não existe mais não tem o que mostrar
-    itens.push({id:k,tipo:'musica',ordem:it.ordem||0,musicaId:it.musica,
-      titulo:m.titulo||'',artista:m.artista||'',genero:m.genero||'',
-      // no banco, cantores é um mapa; a tela usa lista, na ordem das pessoas
-      cantores:Object.keys(m.cantores||{}).filter(function(c){return pos[c]!==undefined;})
-        .sort(function(a,b){return pos[a]-pos[b];}),
-      tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:clonar(m.treino||{}),
-      linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''});
+    var mus=itemDeMusica(arv,k,it.ordem||0,it.musica,pos);
+    if(mus)itens.push(mus); // item que aponta para uma música que não existe mais não tem o que mostrar
   });
   itens.sort(porOrdem);
   return {show:{nome:sh.nome||'',data:sh.data||'',local:sh.local||''},pessoas:pessoas,itens:itens};
@@ -419,6 +518,7 @@ function atualizarTela(){
   if(pintarShows)pintarShows();
   if(pintarSituacao)pintarSituacao();
   if(pintarQuem)pintarQuem();
+  pintarOrganizar();
   perguntarQuemNaPrimeiraVez();
 }
 
@@ -585,14 +685,15 @@ document.addEventListener('visibilitychange',function(){
 // pintarShows: redesenha a tela "Setlists" enquanto ela está aberta; null com ela fechada.
 var showFixo=false, veioDoBanco=false, diaDaEscolha=null, pintarShows=null;
 // função listaLivre: recebe o que está acontecendo na tela e diz se a lista está livre para trocar de show sozinha:
-// sem música aberta, sem janela por cima, sem a tela "Setlists" aberta, fora do Reordenar e sem busca digitada.
+// sem música aberta, sem janela por cima, sem a tela "Setlists" nem a "Organizar" abertas, fora do Reordenar
+// e sem busca digitada.
 function listaLivre(t){
-  return !t.musica&&!t.janela&&!t.setlists&&!t.reordenando&&!t.busca;
+  return !t.musica&&!t.janela&&!t.setlists&&!t.organizar&&!t.reordenando&&!t.busca;
 }
 // função listaNaFrente: diz se o músico está vendo a lista, sem nada por cima e sem estar no meio de reordenar ou buscar.
 function listaNaFrente(){
   return listaLivre({musica:!el('tela-musica').hidden,janela:el('modais').children.length>0,
-    setlists:!el('tela-shows').hidden,reordenando:reordenando,busca:!!el('busca').value});
+    setlists:!el('tela-shows').hidden,organizar:noOrganizar,reordenando:reordenando,busca:!!el('busca').value});
 }
 // função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
 // de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
@@ -1497,14 +1598,23 @@ function ordemEntre(antes,depois){
   return (antes+depois)/2;
 }
 // função caminhosDeMover: recebe os itens do show em ordem, a posição do item, o sentido (-1 sobe, 1 desce) e o id do show
-// e devolve os caminhos a gravar. O normal é gravar só a ordem do item movido. Quando os dois vizinhos novos têm a mesma
+// e devolve os caminhos a gravar (o item troca de lugar com o vizinho). O normal é gravar só a ordem do item movido. Quando os dois vizinhos novos têm a mesma
 // ordem (duas pessoas adicionaram item ao mesmo tempo) ou quase a mesma, não há número entre eles: aí todos os itens
 // do show são renumerados (1, 2, 3...) na mesma gravação.
 function caminhosDeMover(its,i,d,idDoShow){
-  var j=i+d,c={},base='itens/'+idDoShow+'/';
-  if(j<0||j>=its.length)return c;
-  // subindo, o item entra entre o de cima do vizinho e o vizinho; descendo, entre o vizinho e o de baixo dele
-  var antes=d<0?its[j-1]:its[j], depois=d<0?its[j]:its[j+1];
+  var j=i+d;
+  if(j<0||j>=its.length)return {};
+  return caminhosDeMoverPara(its,its[i].id,its[j].id,idDoShow);
+}
+// função caminhosDeMoverPara: recebe os itens do show em ordem, o id do item movido, o id do item alvo e o id do show
+// e devolve os caminhos a gravar. Subindo, o item entra logo antes do alvo; descendo, logo depois. Serve às setas
+// (o alvo é o vizinho), ao número da coluna "Ordem" e ao arrastar do Organizar. Vale a mesma regra de renumerar
+// quando não há número entre os dois vizinhos novos.
+function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
+  var ids=its.map(function(it){return it.id;}),i=ids.indexOf(idItem),j=ids.indexOf(idAlvo),c={},base='itens/'+idDoShow+'/';
+  if(i<0||j<0||i===j)return c;
+  // subindo, o item entra entre o de cima do alvo e o alvo; descendo, entre o alvo e o de baixo dele
+  var antes=j<i?its[j-1]:its[j], depois=j<i?its[j]:its[j+1];
   if(antes&&depois&&Math.abs(depois.ordem-antes.ordem)<0.000001){
     var nova=its.slice();nova.splice(j,0,nova.splice(i,1)[0]);
     nova.forEach(function(it,n){c[base+it.id+'/ordem']=n+1;});
@@ -1569,10 +1679,674 @@ function linhaBloco(it,idx){
   li.appendChild(row);return li;
 }
 
+/* ===== modo organização ===== */
+// A tela "Organizar" mostra as músicas do banco numa tabela (cartões no celular). Cada célula grava só o seu campo.
+// Filtrar, ordenar, contar e mudar a ordem são funções sem tela, com caso de regra.
+// noOrganizar: a tela está aberta. filtrosOrg: os filtros escolhidos ('' quer dizer todos). ordemOrg: a coluna clicada
+// e o sentido (1 ou -1); sem coluna vale a ordem do setlist do filtro ou, sem setlist, a ordem alfabética.
+// novasOrg: músicas criadas pela linha "Nova música", que continuam na tela até o filtro mudar, mesmo fora dele.
+// editandoOrg: a célula em edição ({chave, valor}); a tabela se redesenha a cada mudança e reabre essa célula.
+// repintandoOrg: verdadeiro durante o redesenho, para a saída do campo apagado não ser lida como "terminei de editar".
+// armadoOrg: o bloco ou a pausa que espera o segundo toque para ser excluído. arrastadoOrg: o item sendo arrastado.
+var noOrganizar=false, filtrosOrg={show:'',genero:'',cantor:'',situacao:'todas'}, ordemOrg={coluna:'',sentido:1};
+var novasOrg=[], editandoOrg=null, repintandoOrg=false, armadoOrg=null, tArmadoOrg=null, arrastadoOrg=null;
+var pintadoFiltrosOrg='', pintadoPessoasOrg=null;
+var telaLarga=window.matchMedia('(min-width:720px)');
+// as colunas da tabela: campo, nome que o músico vê e largura em %; "ordem" só aparece com um setlist no filtro
+var COLUNAS_ORG=[['ordem','Ordem',7],['titulo','Música',18],['artista','Artista',13],['genero','Gênero',10],
+  ['cantores','Quem canta',11],['tomOriginal','Tom original',8],['tomShow','Tom do show',8],['situacao','Situação',11],
+  ['relevancia','Relevância',8],['shows','Setlists',6]];
+
+// função relevanciaDe: recebe uma música e devolve a relevância dela (1, 2 ou 3) ou vazio.
+function relevanciaDe(m){
+  var r=m&&m.relevancia;
+  return r===1||r===2||r===3?r:'';
+}
+// função itemDaMusica: recebe a árvore, o id de um show e o de uma música e devolve o id do item da lista do show
+// que aponta para ela, ou vazio se a música não está nesse show.
+function itemDaMusica(arv,idShow,idMusica){
+  var doShow=((arv&&arv.itens)||{})[idShow]||{};
+  return Object.keys(doShow).sort().filter(function(k){
+    return doShow[k].tipo==='musica'&&doShow[k].musica===idMusica;})[0]||'';
+}
+// função linhaDeMusica: recebe a árvore, o id de uma música, as pessoas e os shows em ordem e devolve a linha dela
+// na tabela: os campos da música, quem canta (ids e nomes, na ordem das pessoas) e os shows em que ela está.
+function linhaDeMusica(arv,id,pessoas,shows){
+  var m=arv.musicas[id];
+  var cantam=pessoas.filter(function(p){return !!(m.cantores||{})[p.id];});
+  var dentro=shows.filter(function(sh){return !!itemDaMusica(arv,sh.id,id);});
+  return {tipo:'musica',id:id,titulo:m.titulo||'',artista:m.artista||'',genero:m.genero||'',
+    cantores:cantam.map(function(p){return p.id;}),cantoresTexto:cantam.map(function(p){return p.nome;}).join(', '),
+    tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:m.treino||{},
+    relevancia:relevanciaDe(m),
+    shows:dentro.map(function(sh){return sh.id;}),
+    showsTexto:dentro.map(function(sh){return sh.nome||'Setlist App';}).join(', ')};
+}
+// função filtrarMusicas: recebe a árvore e os filtros ({show, genero, cantor, situacao, quem, sempre}) e devolve as
+// linhas da tabela. Sem show, são as músicas do banco em ordem alfabética. Com show, são os itens da lista dele, na
+// ordem, com a posição de cada música; blocos e pausas entram como linhas, mas só quando não há outro filtro.
+// situacao pode ser 'todas', uma situação ou 'pend' (minhas pendências de quem). sempre são ids de músicas que
+// entram no fim mesmo fora do filtro (as que acabaram de ser criadas na tela).
+function filtrarMusicas(arv,filtros){
+  arv=arv||{};filtros=filtros||{};
+  var doBanco=arv.musicas||{},pessoas=montarEstado(arv,null).pessoas,shows=ordenarShows(arv.shows,hoje());
+  var linhas=[],comShow=!!(filtros.show&&(arv.shows||{})[filtros.show]);
+  if(comShow){
+    var n=0;
+    montarEstado(arv,filtros.show).itens.forEach(function(it){
+      if(it.tipo!=='musica'){linhas.push({tipo:it.tipo,idItem:it.id,titulo:it.titulo});return;}
+      var l=linhaDeMusica(arv,it.musicaId,pessoas,shows);
+      n++;l.idItem=it.id;l.posicao=n;
+      linhas.push(l);
+    });
+  }else{
+    linhas=Object.keys(doBanco).sort().map(function(id){return linhaDeMusica(arv,id,pessoas,shows);});
+    linhas.sort(function(a,b){return a.titulo.localeCompare(b.titulo,'pt-BR',{sensitivity:'base',numeric:true});});
+  }
+  var sit=filtros.situacao||'todas',soMusicas=!!(filtros.genero||filtros.cantor||sit!=='todas');
+  var ms=linhas.filter(function(l){return l.tipo==='musica';});
+  if(filtros.genero)ms=ms.filter(function(l){return l.genero===filtros.genero;});
+  if(filtros.cantor)ms=ms.filter(function(l){return l.cantores.indexOf(filtros.cantor)>=0;});
+  if(sit==='pend')ms=minhasPendencias(ms,filtros.quem);
+  else if(sit!=='todas')ms=filtrarPorSituacao(ms,sit);
+  var saida=linhas.filter(function(l){return l.tipo==='musica'?ms.indexOf(l)>=0:!soMusicas;});
+  (filtros.sempre||[]).forEach(function(id){
+    if(doBanco[id]&&!saida.some(function(l){return l.id===id;}))saida.push(linhaDeMusica(arv,id,pessoas,shows));
+  });
+  return saida;
+}
+// função ordenarMusicas: recebe as linhas, a coluna clicada e o sentido (1 cresce, -1 decresce) e devolve as músicas
+// nessa ordem. Sem coluna, devolve as linhas como vieram. Com coluna, blocos e pausas saem (eles só fazem sentido
+// na ordem do setlist) e as células vazias ficam no fim nos dois sentidos, para o que falta preencher não se esconder.
+function ordenarMusicas(lista,coluna,sentido){
+  if(!coluna)return lista;
+  var PESO={treino:1,ensaio:2,pronta:3};
+  // função chave: devolve o valor da linha na coluna clicada.
+  function chave(l){
+    if(coluna==='ordem')return l.posicao||'';
+    if(coluna==='cantores')return l.cantoresTexto;
+    if(coluna==='shows')return l.showsTexto;
+    if(coluna==='situacao')return PESO[l.situacao];
+    return l[coluna];
+  }
+  return lista.filter(function(l){return l.tipo==='musica';}).map(function(l,i){return {l:l,i:i};}).sort(function(a,b){
+    var x=chave(a.l),y=chave(b.l),vx=x===''||x==null,vy=y===''||y==null;
+    if(vx||vy)return vx&&vy?a.i-b.i:(vx?1:-1);
+    var c=typeof x==='number'&&typeof y==='number'?x-y:
+      String(x).localeCompare(String(y),'pt-BR',{sensitivity:'base',numeric:true});
+    // no empate vale a ordem em que as linhas vieram
+    return c*sentido||a.i-b.i;
+  }).map(function(x){return x.l;});
+}
+// função contar: recebe as linhas que estão na tela e as pessoas e devolve o total de músicas, quantas cada pessoa
+// canta (música com dois cantores conta para os dois) e quantas estão sem cantor.
+function contar(lista,pessoas){
+  var ms=lista.filter(function(l){return l.tipo==='musica';});
+  return {total:ms.length,
+    porPessoa:(pessoas||[]).map(function(p){
+      return {id:p.id,nome:p.nome,cor:p.cor,n:ms.filter(function(l){return l.cantores.indexOf(p.id)>=0;}).length};}),
+    semCantor:ms.filter(function(l){return !l.cantores.length;}).length};
+}
+// função moverParaPosicao: recebe os itens do show em ordem, o id do item de uma música, a posição digitada e o id do
+// show e devolve os caminhos a gravar. A posição conta só as músicas. Subindo, a música entra logo antes da que ocupa
+// a posição; descendo, logo depois: assim ela fica no bloco da música que estava lá. Posição menor que 1 vira 1,
+// maior que o total vira o total; vazia, sem número ou igual à de hoje não muda nada.
+function moverParaPosicao(its,idItem,posicao,idDoShow){
+  var ms=its.filter(function(it){return it.tipo==='musica';});
+  var p=parseInt(String(posicao==null?'':posicao).trim(),10);
+  if(isNaN(p)||!ms.length)return {};
+  var alvo=ms[Math.max(1,Math.min(ms.length,p))-1];
+  return caminhosDeMoverPara(its,idItem,alvo.id,idDoShow);
+}
+// função caminhosDeCelula: recebe a árvore, o id de uma música, o campo e o valor novo e devolve {caminhos, erro}.
+// caminhos é o que gravar (vazio quando nada mudou); erro é 'sumiu' (a música foi apagada), 'titulo' (nome vazio)
+// ou 'cantor' (ficaria sem cantor). É a mesma comparação do formulário (camposAlterados), então alterar pela célula
+// e pelo formulário grava o mesmo campo.
+function caminhosDeCelula(arv,idMusica,campo,valor){
+  if(!musicaExiste(arv,idMusica))return {caminhos:{},erro:'sumiu'};
+  var m=arv.musicas[idMusica],base='musicas/'+idMusica+'/',antes={},agora={};
+  if(campo==='cantores'){
+    if(!temCantor(valor))return {caminhos:{},erro:'cantor'};
+    antes.cantores={};agora.cantores={};
+    Object.keys(m.cantores||{}).forEach(function(p){if(m.cantores[p])antes.cantores[p]=true;});
+    Object.keys(valor).forEach(function(p){if(valor[p])agora.cantores[p]=true;});
+  }else if(campo==='relevancia'){
+    var r=parseInt(valor,10);
+    antes.relevancia=relevanciaDe(m)||null;
+    // sem valor, o campo é apagado: o banco não guarda campo vazio
+    agora.relevancia=r===1||r===2||r===3?r:null;
+  }else{
+    antes[campo]=m[campo]||'';
+    agora[campo]=String(valor==null?'':valor).trim();
+    // o gênero digitado vira o nome que já está na lista ("rock br" vira "Rock BR")
+    if(campo==='genero')agora.genero=generoDoBanco(arv.generos,agora.genero);
+    if(campo==='titulo'&&!agora.titulo)return {caminhos:{},erro:'titulo'};
+  }
+  var c=camposAlterados(base,antes,agora);
+  // gênero digitado que ainda não existe entra na lista de gêneros na mesma gravação
+  if(c[base+'genero']){
+    var cg=caminhosDeGenero(arv.generos,c[base+'genero']);
+    Object.keys(cg).forEach(function(k){c[k]=cg[k];});
+  }
+  return {caminhos:c,erro:''};
+}
+// função caminhosDeShowsDaMusica: recebe a árvore, o id de uma música, os shows marcados ({idShow: true}) e uma função
+// que dá o id de um item novo. Devolve os caminhos que põem a música no fim de cada show marcado em que ela não está
+// e a tiram de cada show desmarcado em que ela está.
+function caminhosDeShowsDaMusica(arv,idMusica,marcados,idNovo){
+  var c={};
+  Object.keys((arv&&arv.shows)||{}).sort().forEach(function(s){
+    var item=itemDaMusica(arv,s,idMusica),quer=!!marcados[s],parte={};
+    if(quer&&!item)parte=caminhosDePor(arv,s,idMusica,idNovo());
+    else if(!quer&&item)parte=caminhosDeTirar(s,item);
+    Object.keys(parte).forEach(function(k){c[k]=parte[k];});
+  });
+  return c;
+}
+// função caminhosDoCampo: recebe a linha (id da música e id do item), o campo e o valor digitado e devolve
+// {caminhos, erro}, com o erro já no texto que o músico vê. Junta as três gravações da tela: campo da música,
+// posição no setlist ("ordem") e texto de bloco ou pausa ("titulo-item").
+function caminhosDoCampo(id,idItem,campo,valor){
+  var show=filtrosOrg.show;
+  if(campo==='ordem')return {caminhos:moverParaPosicao(montarEstado(arvore,show).itens,idItem,valor,show),erro:''};
+  if(campo==='titulo-item'){
+    var item=(((arvore&&arvore.itens)||{})[show]||{})[idItem],texto=String(valor||'').trim(),c={};
+    // bloco ou pausa que outra pessoa apagou não pode ser gravado: recriaria o item pela metade
+    if(!item)return {caminhos:c,erro:TXT_NAO_GUARDOU};
+    if(texto&&texto!==(item.titulo||''))c['itens/'+show+'/'+idItem+'/titulo']=texto;
+    return {caminhos:c,erro:''};
+  }
+  var r=caminhosDeCelula(arvore,id,campo,valor);
+  var TXT={sumiu:TXT_NAO_GUARDOU,titulo:'Escreva o nome da música.',cantor:erroDeCantor()};
+  return {caminhos:r.caminhos,erro:r.erro?TXT[r.erro]:''};
+}
+// função linhasDoOrganizar: devolve as linhas que a tela mostra agora, com os filtros e a ordenação escolhidos.
+function linhasDoOrganizar(){
+  return ordenarMusicas(filtrarMusicas(arvore,{show:filtrosOrg.show,genero:filtrosOrg.genero,cantor:filtrosOrg.cantor,
+    situacao:filtrosOrg.situacao,quem:quemSou(),sempre:novasOrg}),ordemOrg.coluna,ordemOrg.sentido);
+}
+// função rotuloCurtoDaSituacao: devolve o texto do selo na tabela, mais curto que o da lista para caber na coluna
+// ("Treino · 2 de 5", "Ensaio").
+function rotuloCurtoDaSituacao(l){
+  var r=resumoTreino(l,estado.pessoas);
+  return l.situacao==='treino'?'Treino · '+r.marcaram+' de '+r.total:NOME_SITUACAO[l.situacao];
+}
+// função valorDaCelula: recebe uma linha e um campo e devolve {html, texto, cru}: o que a célula mostra, o mesmo em
+// texto corrido (para o leitor de tela) e o valor como está no banco (o que o campo de edição recebe).
+function valorDaCelula(l,campo){
+  var vago='<span class="vago">'+(telaLarga.matches?'—':'vazio')+'</span>';
+  if(campo==='cantores'){
+    return {cru:'',texto:l.cantoresTexto,html:l.cantores.map(function(c){var p=pessoa(c);
+      return p?'<span class="cantor"><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</span>':'';
+    }).join('')||vago};
+  }
+  if(campo==='shows'){
+    var nomes=l.showsTexto?l.showsTexto.split(', '):[];
+    return {cru:'',texto:l.showsTexto,html:nomes.map(function(n){return '<span class="etq">'+esc(n)+'</span>';}).join('')||vago};
+  }
+  if(campo==='situacao'){
+    var rot=rotuloCurtoDaSituacao(l);
+    return {cru:l.situacao,texto:rot,html:'<span class="sit sit-'+l.situacao+'">'+esc(rot)+'</span>'};
+  }
+  if(campo==='ordem')return {cru:String(l.posicao),texto:String(l.posicao),html:esc(l.posicao)};
+  var v=String(l[campo]==null?'':l[campo]);
+  if(campo==='relevancia')return {cru:v,texto:v,html:v?'<span class="etq rel-'+esc(v)+'">'+esc(v)+'</span>':vago};
+  if(campo==='genero')return {cru:v,texto:v,html:v?'<span class="etq">'+esc(v)+'</span>':vago};
+  return {cru:v,texto:v,html:v?esc(v):vago};
+}
+// função nomeDaColuna: devolve o nome que o músico vê de um campo ("tomShow" é "Tom do show").
+function nomeDaColuna(campo){
+  for(var i=0;i<COLUNAS_ORG.length;i++)if(COLUNAS_ORG[i][0]===campo)return COLUNAS_ORG[i][1];
+  return '';
+}
+// função botaoDaCelula: devolve o botão de uma célula da música: tocar nele abre a edição daquele campo.
+// classe é a aparência (cel na tabela, org-campo no cartão); no cartão o nome do campo aparece em cima do valor.
+function botaoDaCelula(l,campo,classe){
+  var v=valorDaCelula(l,campo),nome=nomeDaColuna(campo);
+  return '<button class="'+classe+'" data-campo="'+campo+'" data-chave="'+esc(l.id+'|'+campo)+'" data-valor="'+esc(v.cru)+'" '+
+    'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+(v.texto||'vazio'))+'">'+
+    (classe.indexOf('org-campo')>=0?'<span class="rot">'+esc(nome)+'</span><span>'+v.html+'</span>':v.html)+'</button>';
+}
+// função botaoDoItem: devolve o botão com o texto de um bloco ou de uma pausa; tocar nele edita o texto.
+function botaoDoItem(l){
+  var texto=l.titulo||(l.tipo==='bloco'?'Bloco':'Pausa');
+  return '<button class="cel" data-campo="titulo-item" data-chave="'+esc(l.idItem+'|titulo-item')+'" data-valor="'+esc(l.titulo)+'" '+
+    'aria-label="'+esc((l.tipo==='bloco'?'Bloco':'Pausa')+': '+texto)+'">'+(l.tipo==='pausa'?'⏸ ':'')+esc(texto)+'</button>';
+}
+// função botaoDeExcluirItem: devolve o botão que exclui um bloco ou uma pausa, com o segundo toque de confirmação
+// que o formulário já usa.
+function botaoDeExcluirItem(l){
+  var armado=armadoOrg===l.idItem;
+  return '<button class="b-excluir'+(armado?' confirma':'')+'" data-excluir>'+(armado?'Tocar de novo pra excluir':'Excluir')+'</button>';
+}
+// função htmlDaTabela: recebe as linhas e devolve a tabela do computador.
+function htmlDaTabela(linhas){
+  var comShow=!!filtrosOrg.show,arrasta=comShow&&!ordemOrg.coluna;
+  var cols=COLUNAS_ORG.filter(function(c){return c[0]!=='ordem'||comShow;});
+  var h='<div class="org-caixa"><table class="tab"><thead><tr>'+cols.map(function(c){
+    var minha=ordemOrg.coluna===c[0];
+    return '<th scope="col" style="width:'+c[2]+'%" aria-sort="'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
+      '<button data-ordenar="'+c[0]+'">'+esc(c[1])+(minha?(ordemOrg.sentido>0?' ▲':' ▼'):'')+'</button></th>';
+  }).join('')+'</tr></thead><tbody>';
+  var pega='<span class="pega" aria-hidden="true">⠿</span>';
+  linhas.forEach(function(l){
+    if(l.tipo!=='musica'){
+      // bloco e pausa ocupam a linha inteira: a alça, o texto e o botão de excluir
+      h+='<tr class="linha-'+l.tipo+'" data-item="'+esc(l.idItem)+'"'+(arrasta?' draggable="true"':'')+'>'+
+        '<td>'+(arrasta?pega:'')+'</td><th scope="row" colspan="'+(cols.length-3)+'">'+botaoDoItem(l)+'</th>'+
+        '<td colspan="2" class="cel-acao">'+botaoDeExcluirItem(l)+'</td></tr>';
+      return;
+    }
+    h+='<tr data-id="'+esc(l.id)+'"'+(l.idItem?' data-item="'+esc(l.idItem)+'"':'')+(arrasta&&l.idItem?' draggable="true"':'')+'>';
+    cols.forEach(function(c){
+      var campo=c[0];
+      if(campo==='ordem'){
+        // a música criada agora e ainda fora do setlist do filtro não tem posição
+        h+='<td>'+(l.idItem?'<div class="cel-ordem">'+(arrasta?pega:'')+botaoDaCelula(l,'ordem','cel')+'</div>':'')+'</td>';
+      }else if(campo==='titulo'){
+        h+='<th scope="row"><div class="cel-musica">'+botaoDaCelula(l,'titulo','cel cel-titulo')+
+          '<button class="abrir" data-abrir aria-label="'+esc('Abrir '+(l.titulo||'Sem título'))+'">›</button></div></th>';
+      }else{
+        h+='<td>'+botaoDaCelula(l,campo,'cel'+(campo==='tomOriginal'||campo==='tomShow'?' cel-tom':''))+'</td>';
+      }
+    });
+    h+='</tr>';
+  });
+  return h+'</tbody></table></div>';
+}
+// função htmlDosCartoes: recebe as linhas e devolve os cartões do celular, com os mesmos campos da tabela.
+function htmlDosCartoes(linhas){
+  var comShow=!!filtrosOrg.show,its=comShow?montarEstado(arvore,filtrosOrg.show).itens:[];
+  var h='<ul class="org-cartoes">';
+  linhas.forEach(function(l){
+    if(l.tipo!=='musica'){
+      // no celular não dá para arrastar: bloco e pausa sobem e descem pelas setas
+      var i=its.map(function(it){return it.id;}).indexOf(l.idItem);
+      h+='<li class="org-cartao linha-'+l.tipo+'" data-item="'+esc(l.idItem)+'"><div class="org-cartao-topo">'+botaoDoItem(l)+
+        (ordemOrg.coluna?'':'<button class="icone-btn" data-mover="-1" aria-label="Subir"'+(i<=0?' disabled':'')+'>↑</button>'+
+        '<button class="icone-btn" data-mover="1" aria-label="Descer"'+(i>=its.length-1?' disabled':'')+'>↓</button>')+
+        botaoDeExcluirItem(l)+'</div></li>';
+      return;
+    }
+    h+='<li class="org-cartao" data-id="'+esc(l.id)+'"'+(l.idItem?' data-item="'+esc(l.idItem)+'"':'')+'><div class="org-cartao-topo">'+
+      (comShow&&l.idItem?botaoDaCelula(l,'ordem','cel cel-num'):'')+botaoDaCelula(l,'titulo','cel cel-titulo')+
+      '<button class="texto-btn" data-abrir aria-label="'+esc('Abrir '+(l.titulo||'Sem título'))+'">Abrir</button></div>'+
+      '<div class="org-campos">'+['genero','cantores','situacao','tomOriginal','tomShow','relevancia','artista','shows'].map(function(campo){
+        return botaoDaCelula(l,campo,'org-campo'+(campo==='tomOriginal'||campo==='tomShow'?' cel-tom':''));
+      }).join('')+'</div></li>';
+  });
+  return h+'</ul>';
+}
+// função opcoes: recebe uma lista de [valor, texto] e o valor escolhido e devolve as opções de um <select>.
+function opcoes(lista,escolhido){
+  return lista.map(function(o){
+    return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(escolhido)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('');
+}
+// função pintarFiltrosOrg: desenha os quatro filtros. Só redesenha quando as opções ou a escolha mudam, para não
+// fechar a lista de um filtro que o músico está abrindo.
+function pintarFiltrosOrg(){
+  var g=(arvore&&arvore.generos)||{};
+  var generos=Object.keys(g).map(function(k){return String(g[k]);}).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+  var h='<select id="o-f-show" aria-label="Setlist">'+opcoes([['','Todos os setlists']].concat(
+      ordenarShows(arvore&&arvore.shows,hoje()).map(function(sh){return [sh.id,sh.nome||'Setlist App'];})),filtrosOrg.show)+'</select>'+
+    '<select id="o-f-genero" aria-label="Gênero">'+opcoes([['','Todos os gêneros']].concat(
+      generos.map(function(n){return [n,n];})),filtrosOrg.genero)+'</select>'+
+    '<select id="o-f-situacao" aria-label="Situação">'+opcoes([['todas','Todas as situações'],['pend','Minhas pendências'],
+      ['treino',NOME_SITUACAO.treino],['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]],filtrosOrg.situacao)+'</select>'+
+    '<select id="o-f-cantor" aria-label="Quem canta">'+opcoes([['','Todos']].concat(
+      estado.pessoas.map(function(p){return [p.id,p.nome];})),filtrosOrg.cantor)+'</select>';
+  if(h===pintadoFiltrosOrg)return;
+  pintadoFiltrosOrg=h;el('o-filtros').innerHTML=h;
+}
+// função pintarNovaOrg: desenha quem canta na linha "Nova música" e mostra "+ Pausa" e "+ Bloco" só com um setlist
+// no filtro. As pessoas só são redesenhadas quando mudam, para não desmarcar quem o músico já escolheu.
+function pintarNovaOrg(){
+  el('o-pausa').hidden=el('o-bloco').hidden=!filtrosOrg.show;
+  var assinatura=JSON.stringify(estado.pessoas);
+  if(assinatura===pintadoPessoasOrg)return;
+  var marcados=cantoresDaNovaOrg();
+  pintadoPessoasOrg=assinatura;
+  el('o-cantores').innerHTML=estado.pessoas.map(function(p){
+    var on=!!marcados[p.id];
+    return '<button class="marcador" type="button" data-id="'+esc(p.id)+'" aria-pressed="'+(on?'true':'false')+'"'+
+      (on?' style="color:'+esc(p.cor)+'"':'')+' data-cor="'+esc(p.cor)+'">'+
+      '<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</button>';}).join('');
+}
+// função cantoresDaNovaOrg: devolve quem está marcado na linha "Nova música" ({idPessoa: true}).
+function cantoresDaNovaOrg(){
+  var m={};
+  Array.prototype.forEach.call(el('o-cantores').children,function(b){
+    if(b.getAttribute('aria-pressed')==='true')m[b.dataset.id]=true;});
+  return m;
+}
+// função pintarOrganizar: redesenha a tela Organizar com a árvore de agora: filtros, contagem e linhas. A posição da
+// rolagem é mantida e a célula em edição é reaberta com o que já tinha sido digitado.
+function pintarOrganizar(){
+  if(!noOrganizar)return;
+  // filtro de algo que deixou de existir volta para "todos"
+  if(filtrosOrg.show&&!((arvore&&arvore.shows)||{})[filtrosOrg.show])filtrosOrg.show='';
+  if(filtrosOrg.cantor&&!pessoa(filtrosOrg.cantor))filtrosOrg.cantor='';
+  if(arvore&&filtrosOrg.situacao==='pend'&&!quemSou())filtrosOrg.situacao='todas';
+  if(!filtrosOrg.show&&ordemOrg.coluna==='ordem')ordemOrg.coluna='';
+  pintarFiltrosOrg();
+  var linhas=linhasDoOrganizar(),n=contar(linhas,estado.pessoas);
+  // "Sem cantor" só aparece quando há música sem cantor na tela (música antiga, de antes da regra do cantor)
+  el('o-contagem').innerHTML='<span>Músicas <strong>'+n.total+'</strong></span>'+n.porPessoa.map(function(p){
+    return '<span><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+' <strong>'+p.n+'</strong></span>';}).join('')+
+    (n.semCantor?'<span>Sem cantor <strong>'+n.semCantor+'</strong></span>':'');
+  var vazio=!arvore?(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''):
+    (Object.keys(arvore.musicas||{}).length?'Nenhuma música com esse filtro.':'Nenhuma música ainda. Crie a primeira aqui embaixo.');
+  var campoAberto=editandoOrg&&el('o-corpo').querySelector('.editor');
+  if(campoAberto)editandoOrg.valor=campoAberto.value;
+  var tela=el('tela-organizar'),rolagem=tela.scrollTop;
+  repintandoOrg=true;
+  el('o-corpo').innerHTML=(linhas.length?(telaLarga.matches?htmlDaTabela(linhas):htmlDosCartoes(linhas)):
+    (vazio?'<p class="vazio">'+esc(vazio)+'</p>':''))+listaDeGeneros('lista-generos-org')+listaDeTons('lista-tons-org');
+  repintandoOrg=false;
+  tela.scrollTop=rolagem;
+  pintarNovaOrg();
+  if(editandoOrg){
+    var botao=null;
+    Array.prototype.forEach.call(el('o-corpo').querySelectorAll('[data-chave]'),function(b){
+      if(b.dataset.chave===editandoOrg.chave)botao=b;});
+    // a linha da célula em edição pode ter saído da tela (outra pessoa apagou a música)
+    if(botao&&telaLarga.matches)editarNaCelula(botao,editandoOrg.valor);else editandoOrg=null;
+  }
+}
+// função abrirOrganizar: abre a tela Organizar por cima da lista.
+function abrirOrganizar(){
+  noOrganizar=true;novasOrg=[];
+  el('tela-organizar').hidden=false;el('tela-organizar').scrollTop=0;
+  document.body.style.overflow='hidden';
+  pintarOrganizar();
+}
+// função fecharOrganizar: fecha a tela Organizar e volta para a lista.
+function fecharOrganizar(){
+  noOrganizar=false;editandoOrg=null;
+  el('tela-organizar').hidden=true;
+  document.body.style.overflow='';
+  // a escolha do show que ficou esperando a tela fechar acontece agora
+  retomarEscolhaDoShow();
+}
+// função abrirPeloOrganizar: abre a tela de uma música a partir da linha dela. Se ela está no show aberto, abre como
+// na lista, com anterior e próxima; se não está, abre só a música.
+function abrirPeloOrganizar(idMusica){
+  var item=itemDaMusica(arvore,idShowAberto,idMusica);
+  if(item)abrirMusica(item);else abrirMusicaAvulsa(idMusica);
+}
+// função gravarCampo: grava o resultado de caminhosDoCampo. Devolve uma promessa com verdadeiro se guardou ou se
+// não havia o que gravar; o erro de validação é devolvido em texto por caminhosDoCampo e mostrado por quem chama.
+function gravarCampo(r){
+  if(!Object.keys(r.caminhos).length)return Promise.resolve(true);
+  return gravar(r.caminhos);
+}
+// função editarNaCelula: troca o botão da célula por um campo de edição, no computador. A alteração é guardada ao
+// sair do campo ou com Enter; Esc desfaz. valorInicial é o que já tinha sido digitado antes de um redesenho.
+function editarNaCelula(b,valorInicial){
+  var campo=b.dataset.campo,linha=b.closest('tr'),id=linha.dataset.id,idItem=linha.dataset.item,cancelou=false;
+  var inp=document.createElement(campo==='relevancia'?'select':'input');
+  inp.className='editor';
+  inp.setAttribute('aria-label',campo==='titulo-item'?'Texto':nomeDaColuna(campo));
+  if(campo==='relevancia')inp.innerHTML=opcoes([['','—'],['1','1'],['2','2'],['3','3']],'');
+  if(campo==='genero')inp.setAttribute('list','lista-generos-org');
+  if(campo==='tomOriginal'||campo==='tomShow'){inp.setAttribute('list','lista-tons-org');inp.setAttribute('autocapitalize','off');}
+  if(campo==='ordem')inp.setAttribute('inputmode','numeric');
+  inp.autocomplete='off';
+  inp.value=valorInicial===undefined?b.dataset.valor:valorInicial;
+  // a linha deixa de arrastar enquanto se digita, senão o mouse não seleciona o texto do campo
+  var arrastava=linha.getAttribute('draggable');
+  linha.removeAttribute('draggable');
+  b.hidden=true;b.parentNode.insertBefore(inp,b);
+  editandoOrg={chave:b.dataset.chave,valor:inp.value};
+  inp.focus();
+  if(inp.select&&valorInicial===undefined)inp.select();
+  // função terminar: tira o campo, volta o botão e grava o que mudou. Não redesenha a tabela aqui: o clique que
+  // tirou o foco do campo pode ser em outra célula, e redesenhar agora engoliria esse clique.
+  function terminar(){
+    if(repintandoOrg||!inp.parentNode)return;
+    var v=inp.value;
+    editandoOrg=null;
+    inp.remove();b.hidden=false;
+    if(arrastava)linha.setAttribute('draggable',arrastava);
+    if(cancelou||v===b.dataset.valor)return;
+    var r=caminhosDoCampo(id,idItem,campo,v);
+    if(r.erro){aviso(r.erro);return;}
+    if(!Object.keys(r.caminhos).length)return;
+    // em falha ou sem conexão a célula volta ao valor anterior (o aviso é de gravar)
+    gravar(r.caminhos).then(function(ok){if(!ok)pintarOrganizar();});
+  }
+  inp.onblur=terminar;
+  inp.onchange=function(){if(campo==='relevancia')terminar();};
+  inp.onkeydown=function(e){
+    if(e.key==='Enter'){e.preventDefault();terminar();}
+    else if(e.key==='Escape'){e.stopPropagation();cancelou=true;terminar();}
+  };
+}
+// função modalTexto: janela com um campo só, para alterar um texto no celular: a alteração só é guardada ao tocar em
+// "Salvar". rotulo é o nome do campo, lista é o id de uma lista de sugestões (ou vazio) e caminhos(valor) devolve
+// {caminhos, erro}.
+function modalTexto(titulo,rotulo,valor,lista,numerico,caminhos){
+  abrirModal(titulo,
+    '<div class="campo"><label for="t-valor">'+esc(rotulo)+'</label>'+
+    '<input id="t-valor" autocomplete="off" autocapitalize="off"'+(lista?' list="'+lista+'"':'')+(numerico?' inputmode="numeric"':'')+
+    ' value="'+esc(valor)+'"><p class="campo-erro" id="t-erro" role="alert" hidden></p></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="t-salvar">Salvar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    var b=el('t-salvar');
+    // função salvar: confere o valor, grava e fecha a janela; em falha ela continua aberta com o que foi digitado.
+    function salvar(){
+      var r=caminhos(el('t-valor').value);
+      el('t-erro').textContent=r.erro;el('t-erro').hidden=!r.erro;
+      if(r.erro)return;
+      b.disabled=true;
+      gravarCampo(r).then(function(ok){if(ok)m.remove();else b.disabled=false;});
+    }
+    b.onclick=salvar;
+    el('t-valor').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();salvar();}};
+    setTimeout(function(){var c=el('t-valor');if(c){c.focus();c.select();}},60);
+  });
+}
+// função modalEscolha: janela para marcar opções (várias, ou uma só quando unica é verdadeiro). A escolha só é
+// guardada ao tocar em "Salvar", para um toque sem querer não mudar nada. lista é [{id, nome, cor}], marcadas é
+// {id: true}, semOpcoes é o texto quando a lista está vazia e caminhos(marcadas) devolve {caminhos, erro}.
+function modalEscolha(titulo,lista,marcadas,unica,semOpcoes,caminhos){
+  abrirModal(titulo,
+    (lista.length?'<div class="marcadores">'+lista.map(function(o){
+      var on=!!marcadas[o.id];
+      return '<button class="marcador" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(on?'true':'false')+'">'+
+        (o.cor?'<span class="ponto" style="background:'+esc(o.cor)+'"></span>':'')+esc(o.nome)+'</button>';}).join('')+'</div>'
+      :'<p class="confirma-txt">'+esc(semOpcoes)+'</p>')+
+    '<p class="campo-erro" id="e-erro" role="alert" hidden></p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="e-salvar">Salvar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    var botoes=m.querySelectorAll('.marcador'),b=el('e-salvar');
+    Array.prototype.forEach.call(botoes,function(x){
+      x.onclick=function(){
+        var on=x.getAttribute('aria-pressed')==='true';
+        // escolha única: marcar uma desmarca as outras; tocar na marcada deixa vazio
+        if(unica)Array.prototype.forEach.call(botoes,function(y){y.setAttribute('aria-pressed','false');});
+        x.setAttribute('aria-pressed',on?'false':'true');
+        el('e-erro').hidden=true;
+      };
+    });
+    b.onclick=function(){
+      var agora={};
+      Array.prototype.forEach.call(botoes,function(x){if(x.getAttribute('aria-pressed')==='true')agora[x.dataset.id]=true;});
+      var r=caminhos(agora);
+      el('e-erro').textContent=r.erro;el('e-erro').hidden=!r.erro;
+      if(r.erro)return;
+      // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
+      b.disabled=true;
+      gravarCampo(r).then(function(ok){if(ok)m.remove();else b.disabled=false;});
+    };
+  });
+}
+// função editarCampo: abre a edição de uma célula, do jeito de cada campo: texto no lugar (computador) ou numa
+// janela (celular); quem canta, setlists e relevância com opções; situação na janela que a lista já usa.
+function editarCampo(b){
+  // sem conexão a tabela aparece, mas não abre a edição
+  if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return;}
+  var campo=b.dataset.campo,linha=b.closest('[data-id],[data-item]'),id=linha.dataset.id,idItem=linha.dataset.item;
+  var m=id&&((arvore&&arvore.musicas)||{})[id],nome=m?(m.titulo||'Sem título'):'';
+  if(campo==='situacao'){modalSituacao(id);return;}
+  if(campo==='cantores'){
+    modalEscolha(nome,estado.pessoas,(m&&m.cantores)||{},false,erroDeCantor(),function(agora){
+      return caminhosDoCampo(id,idItem,'cantores',agora);});
+    return;
+  }
+  if(campo==='shows'){
+    var marcados={};
+    ordenarShows(arvore&&arvore.shows,hoje()).forEach(function(sh){if(itemDaMusica(arvore,sh.id,id))marcados[sh.id]=true;});
+    modalEscolha(nome,ordenarShows(arvore&&arvore.shows,hoje()).map(function(sh){return {id:sh.id,nome:sh.nome||'Setlist App'};}),
+      marcados,false,'Nenhum setlist ainda. Crie um em Setlists.',function(agora){
+        return musicaExiste(arvore,id)?{caminhos:caminhosDeShowsDaMusica(arvore,id,agora,novoId),erro:''}
+          :{caminhos:{},erro:TXT_NAO_GUARDOU};});
+    return;
+  }
+  if(telaLarga.matches){editarNaCelula(b);return;}
+  if(campo==='relevancia'){
+    var agoraRel={};if(b.dataset.valor)agoraRel[b.dataset.valor]=true;
+    modalEscolha(nome,[{id:'1',nome:'1'},{id:'2',nome:'2'},{id:'3',nome:'3'}],agoraRel,true,'',function(agora){
+      return caminhosDoCampo(id,idItem,'relevancia',Object.keys(agora)[0]||'');});
+    return;
+  }
+  var lista=campo==='genero'?'lista-generos-org':(campo==='tomOriginal'||campo==='tomShow'?'lista-tons-org':'');
+  modalTexto(nome||(b.dataset.valor||'Texto'),campo==='titulo-item'?'Texto':nomeDaColuna(campo),b.dataset.valor,lista,campo==='ordem',
+    function(v){return caminhosDoCampo(id,idItem,campo,v);});
+}
+// função criarPelaLinha: cria a música da linha "Nova música" no banco geral, sem pôr em nenhum setlist, mesmo com
+// um no filtro. Sem nome não cria; sem cantor não cria e pede o cantor; com nome repetido, pergunta antes.
+function criarPelaLinha(){
+  var nome=el('o-nome').value.trim(),cantores=cantoresDaNovaOrg(),b=el('o-criar'),erro=el('o-erro');
+  erro.hidden=true;
+  if(!nome){el('o-nome').focus();return;}
+  if(!temCantor(cantores)){erro.textContent=erroDeCantor();erro.hidden=false;return;}
+  // função criar: grava a música e limpa a linha; a música nova fica na tela mesmo que o filtro não a inclua.
+  function criar(){
+    // o botão fica parado enquanto grava, para dois toques não criarem duas músicas
+    b.disabled=true;
+    criarMusica({titulo:nome,cantores:cantores},null).then(function(ids){
+      b.disabled=false;
+      if(!ids)return; // em falha a linha continua com o que foi digitado
+      novasOrg.push(ids.musica);
+      el('o-nome').value='';pintadoPessoasOrg=null;el('o-cantores').innerHTML='';
+      pintarOrganizar();
+    });
+  }
+  var repetida=musicaComMesmoNome(nome);
+  if(repetida)modalNomeRepetido(repetida.titulo,criar);else criar();
+}
+// função criarItemPelaTabela: cria uma pausa ou um bloco no fim do setlist do filtro; o texto se altera na célula.
+function criarItemPelaTabela(tipo){
+  if(!filtrosOrg.show)return;
+  gravar(caminhosDeItemNoFim(arvore,filtrosOrg.show,novoId(),{tipo:tipo,titulo:tipo==='bloco'?'Bloco':'Pausa',notas:''}));
+}
+// função excluirItemPelaTabela: exclui um bloco ou uma pausa do setlist do filtro, no segundo toque.
+function excluirItemPelaTabela(idItem){
+  clearTimeout(tArmadoOrg);
+  if(armadoOrg!==idItem){
+    armadoOrg=idItem;pintarOrganizar();
+    tArmadoOrg=setTimeout(function(){armadoOrg=null;pintarOrganizar();},4000);
+    return;
+  }
+  armadoOrg=null;
+  tirarDoShow(filtrosOrg.show,idItem).then(function(ok){if(ok)aviso('Excluído.');else pintarOrganizar();});
+}
+el('btn-organizar').onclick=abrirOrganizar;
+el('o-voltar').onclick=fecharOrganizar;
+el('o-criar').onclick=criarPelaLinha;
+el('o-nome').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();criarPelaLinha();}};
+el('o-pausa').onclick=function(){criarItemPelaTabela('pausa');};
+el('o-bloco').onclick=function(){criarItemPelaTabela('bloco');};
+el('o-cantores').onclick=function(e){
+  var b=e.target.closest('.marcador');if(!b)return;
+  var on=b.getAttribute('aria-pressed')==='true';
+  b.setAttribute('aria-pressed',on?'false':'true');
+  b.style.color=on?'':b.dataset.cor;
+  // marcou alguém: o erro de quem canta já não vale
+  if(!on)el('o-erro').hidden=true;
+};
+el('o-filtros').onchange=function(e){
+  var f={'o-f-show':'show','o-f-genero':'genero','o-f-situacao':'situacao','o-f-cantor':'cantor'}[e.target.id];
+  if(!f)return;
+  // a música criada agora só fica fora do filtro até ele mudar
+  novasOrg=[];
+  // "minhas pendências" precisa saber quem é a pessoa: pergunta antes e só então filtra
+  if(f==='situacao'&&e.target.value==='pend'&&!quemSou()){
+    pintadoFiltrosOrg='';
+    modalQuem(function(){filtrosOrg.situacao='pend';pintarOrganizar();});
+    pintarOrganizar();return;
+  }
+  filtrosOrg[f]=e.target.value;
+  el('tela-organizar').scrollTop=0;
+  pintarOrganizar();
+};
+el('o-corpo').onclick=function(e){
+  var b=e.target.closest('button');
+  if(!b||!el('o-corpo').contains(b))return;
+  var linha=b.closest('[data-id],[data-item]');
+  if(b.dataset.ordenar){
+    // primeiro clique cresce, segundo decresce, terceiro volta para a ordem do setlist (ou alfabética)
+    if(ordemOrg.coluna!==b.dataset.ordenar)ordemOrg={coluna:b.dataset.ordenar,sentido:1};
+    else if(ordemOrg.sentido>0)ordemOrg.sentido=-1;
+    else ordemOrg={coluna:'',sentido:1};
+    pintarOrganizar();
+    // redesenhar trocou o botão: o foco do teclado volta para o cabeçalho clicado
+    var novo=el('o-corpo').querySelector('[data-ordenar="'+b.dataset.ordenar+'"]');if(novo)novo.focus();
+  }else if(b.dataset.abrir!==undefined)abrirPeloOrganizar(linha.dataset.id);
+  else if(b.dataset.excluir!==undefined)excluirItemPelaTabela(linha.dataset.item);
+  else if(b.dataset.mover){
+    var its=montarEstado(arvore,filtrosOrg.show).itens,i=its.map(function(it){return it.id;}).indexOf(linha.dataset.item);
+    var c=i<0?{}:caminhosDeMover(its,i,parseInt(b.dataset.mover,10),filtrosOrg.show);
+    if(Object.keys(c).length)gravar(c);
+  }else if(b.dataset.campo)editarCampo(b);
+};
+// arrastar linhas: só no computador, com um setlist no filtro e sem coluna ordenada (as linhas só ganham draggable aí)
+el('o-corpo').addEventListener('dragstart',function(e){
+  var tr=e.target.closest&&e.target.closest('tr[draggable]');
+  if(!tr||!conectado||navigator.onLine===false){e.preventDefault();return;}
+  arrastadoOrg=tr.dataset.item;
+  e.dataTransfer.effectAllowed='move';
+  // alguns navegadores só começam a arrastar se houver um dado no arrasto
+  e.dataTransfer.setData('text/plain',arrastadoOrg);
+});
+// função limparAlvoOrg: tira a marca de onde a linha arrastada vai cair.
+function limparAlvoOrg(){
+  Array.prototype.forEach.call(el('o-corpo').querySelectorAll('.alvo-cima,.alvo-baixo'),function(tr){
+    tr.classList.remove('alvo-cima');tr.classList.remove('alvo-baixo');});
+}
+el('o-corpo').addEventListener('dragover',function(e){
+  var tr=e.target.closest&&e.target.closest('tr[data-item]');
+  if(!arrastadoOrg||!tr)return;
+  e.preventDefault();
+  limparAlvoOrg();
+  if(tr.dataset.item===arrastadoOrg)return;
+  // subindo, a linha entra antes do alvo; descendo, depois dele: a marca mostra de que lado
+  var ids=Array.prototype.map.call(el('o-corpo').querySelectorAll('tr[data-item]'),function(x){return x.dataset.item;});
+  tr.classList.add(ids.indexOf(arrastadoOrg)<ids.indexOf(tr.dataset.item)?'alvo-baixo':'alvo-cima');
+});
+el('o-corpo').addEventListener('drop',function(e){
+  var tr=e.target.closest&&e.target.closest('tr[data-item]'),id=arrastadoOrg;
+  arrastadoOrg=null;limparAlvoOrg();
+  if(!id||!tr)return;
+  e.preventDefault();
+  var c=caminhosDeMoverPara(montarEstado(arvore,filtrosOrg.show).itens,id,tr.dataset.item,filtrosOrg.show);
+  if(Object.keys(c).length)gravar(c);
+});
+el('o-corpo').addEventListener('dragend',function(){arrastadoOrg=null;limparAlvoOrg();});
+// ao passar de celular para computador (ou o contrário), a mesma tela troca de cartões para tabela
+if(telaLarga.addEventListener)telaLarga.addEventListener('change',pintarOrganizar);
+else if(telaLarga.addListener)telaLarga.addListener(pintarOrganizar);
+
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
 // noPalco: verdadeiro só quando se entra pelo botão "▶ Palco". temAtualizacao: chegou mudança que o palco ainda não mostrou.
-var atualId=null, copiaAtual=null, noPalco=false, temAtualizacao=false;
+// avulsaId: id da música aberta pelo Organizar que não está no show aberto; ela abre sozinha, sem anterior e próxima.
+var atualId=null, copiaAtual=null, noPalco=false, temAtualizacao=false, avulsaId=null;
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
 var wake=null;
@@ -1593,12 +2367,28 @@ function indiceAtual(){
 }
 // função itemAtual: devolve o item aberto; se ele saiu da lista, devolve a última cópia.
 function itemAtual(){
+  if(avulsaId){
+    // a música avulsa é lida direto do banco; se outra pessoa a apagou, continua na tela a última cópia
+    var pos={};estado.pessoas.forEach(function(p,n){pos[p.id]=n;});
+    var avulsa=itemDeMusica(arvore,null,0,avulsaId,pos);
+    if(avulsa)copiaAtual=avulsa;
+    return copiaAtual;
+  }
   var i=indiceAtual();
   if(i>=0)copiaAtual=estado.itens[i];
   return copiaAtual;
 }
 function abrirMusica(id){
-  atualId=id;copiaAtual=null;abaAtual='letra';
+  atualId=id;avulsaId=null;copiaAtual=null;abaAtual='letra';
+  el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
+  el('m-form').hidden=true;el('m-leitura').hidden=false;
+  document.body.style.overflow='hidden';
+  telaAcesa(true);renderMusica();
+}
+// função abrirMusicaAvulsa: abre a tela de uma música do banco que não está no show aberto (vem do Organizar).
+// Dá para ler e editar; não há anterior nem próxima, porque ela não está na lista.
+function abrirMusicaAvulsa(idMusica){
+  atualId=null;avulsaId=idMusica;copiaAtual=null;abaAtual='letra';
   el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
   el('m-form').hidden=true;el('m-leitura').hidden=false;
   document.body.style.overflow='hidden';
@@ -1607,7 +2397,7 @@ function abrirMusica(id){
 // função abrirMusicaNova: abre a tela da música direto no formulário de uma música que ainda não existe no banco.
 // Ela fica só na tela (em copiaAtual, sem item na lista) até o músico salvar; cancelar não grava nada.
 function abrirMusicaNova(){
-  atualId=null;abaAtual='letra';
+  atualId=null;avulsaId=null;abaAtual='letra';
   // a música nova nasce sem tom: campo vazio quer dizer sem tom
   copiaAtual={id:null,tipo:'musica',nova:true,titulo:'',artista:'',genero:'',cantores:[],tomOriginal:'',tomShow:'',
     situacao:'treino',linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
@@ -1618,7 +2408,9 @@ function abrirMusicaNova(){
 }
 function fecharMusica(){
   el('tela-musica').hidden=true;el('rodape-lista').hidden=false;
-  document.body.style.overflow='';
+  avulsaId=null;
+  // com o Organizar aberto por baixo, a página continua sem rolar
+  document.body.style.overflow=noOrganizar?'hidden':'';
   // sair da música encerra o modo palco, e a lista passa a mostrar o que chegou enquanto isso
   noPalco=false;
   // a escolha do show que ficou esperando a música fechar (ou o palco acabar) acontece agora
@@ -1635,6 +2427,8 @@ function mostrarAvisoPalco(){
 // manter: verdadeiro quando o redesenho vem de uma mudança de fora, para não voltar a rolagem ao topo.
 function renderMusica(manter){
   var it=itemAtual();if(!it){fecharMusica();return;}
+  // aberta pelo Organizar, a música volta para ele
+  el('m-voltar').textContent=noOrganizar?'← Organizar':'← Lista';
   var ms=musicas(),idx=indiceAtual();
   var pos=it.tipo==='musica'?ms.indexOf(it)+1:null;
   el('m-contador').textContent=pos?pos+' / '+ms.length:(it.tipo==='musica'?'':(it.tipo==='bloco'?'Bloco':'Pausa'));
@@ -1674,7 +2468,8 @@ function renderMusica(manter){
   // item que saiu da lista (idx -1) continua na tela, mas sem navegar nem editar
   el('m-anterior').disabled=idx<=0;
   el('m-proxima').disabled=idx<0||idx>=estado.itens.length-1;
-  el('m-editar').disabled=idx<0;
+  // a música avulsa não está na lista, mas pode ser editada enquanto existir no banco
+  el('m-editar').disabled=idx<0&&!(avulsaId&&musicaExiste(arvore,avulsaId));
   if(!manter)el('m-rolagem').scrollTop=0;
 }
 // função linkSeguro: devolve o endereço só se ele começar com http:// ou https://; qualquer outro vira vazio.
@@ -1758,12 +2553,15 @@ function irPara(d){
 }
 
 /* ===== formulário ===== */
-var DATALIST=(function(){
+// função listaDeTons: devolve a lista de sugestões dos campos de tom, com o id pedido (o formulário e o Organizar
+// podem estar na página ao mesmo tempo, e cada um precisa da sua).
+function listaDeTons(id){
   var ts=['C','Cm','C#','C#m','Db','D','Dm','D#','D#m','Eb','Ebm','E','Em','F','Fm','F#','F#m',
           'G','Gm','G#','G#m','Ab','Abm','A','Am','Bb','Bbm','B','Bm'];
-  return '<datalist id="lista-tons">'+ts.map(function(t){
+  return '<datalist id="'+id+'">'+ts.map(function(t){
     return '<option value="'+t+'"></option>';}).join('')+'</datalist>';
-})();
+}
+var DATALIST=listaDeTons('lista-tons');
 function abrirForm(){
   var it=itemAtual();
   el('m-leitura').hidden=true;el('m-form').hidden=false;
@@ -1819,8 +2617,8 @@ function abrirForm(){
       '<textarea id="f-notas" class="letra" style="min-height:80px">'+esc(it.notas||'')+'</textarea></div>'+
       '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
       '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
-      // música que ainda não foi gravada não tem o que tirar nem apagar
-      (it.nova?'':'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>'+
+      // música que ainda não foi gravada não tem o que tirar nem apagar; a que não está no show aberto não tem de onde sair
+      (it.nova?'':(it.id?'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>':'')+
       '<button class="b-excluir" id="f-apagar">Apagar do banco</button>');
     var mc=el('f-cantores');
     estado.pessoas.forEach(function(p){
@@ -1867,12 +2665,17 @@ function abrirForm(){
   formAntes=lerForm(it.tipo);
   el('m-rolagem').scrollTop=0;
 }
+// função erroDeCantor: devolve o texto de quando falta escolher quem canta; sem ninguém cadastrado na banda,
+// manda cadastrar nos Ajustes. Serve ao formulário e ao Organizar.
+function erroDeCantor(){
+  return estado.pessoas.length?'Escolha quem canta.':'Cadastre quem canta nos Ajustes.';
+}
 // função conferirCantor: recebe o mapa de quem canta do formulário, mostra ou esconde o erro abaixo de "Quem canta"
 // e devolve verdadeiro se há cantor. Toda música tem pelo menos um cantor; sem ninguém cadastrado na banda,
 // o erro manda cadastrar nos Ajustes.
 function conferirCantor(cantores){
   var ok=temCantor(cantores),erro=el('f-erro-cantor');
-  erro.textContent=estado.pessoas.length?'Escolha quem canta.':'Cadastre quem canta nos Ajustes.';
+  erro.textContent=erroDeCantor();
   erro.hidden=ok;
   return ok;
 }
@@ -1955,10 +2758,11 @@ function salvarMusicaNova(){
   if(repetida)modalNomeRepetido(repetida.titulo,criar);else criar();
 }
 // função listaDeGeneros: devolve a lista de sugestões do campo de gênero, com os gêneros do banco em ordem alfabética.
-function listaDeGeneros(){
+// id é o id da lista; sem ele, vale o do formulário.
+function listaDeGeneros(id){
   var g=(arvore&&arvore.generos)||{};
   var nomes=Object.keys(g).map(function(k){return String(g[k]);}).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
-  return '<datalist id="lista-generos">'+nomes.map(function(n){
+  return '<datalist id="'+(id||'lista-generos')+'">'+nomes.map(function(n){
     return '<option value="'+esc(n)+'"></option>';}).join('')+'</datalist>';
 }
 
@@ -2641,11 +3445,120 @@ function verificar(){
   caso('recusa por show de outro aparelho',
     respostaDaRecusa({criadoEm:98,data:'2026-12-27',local:'',nome:'27/12'},showNovo),'existe');
   caso('recusa sem valor legível',respostaDaRecusa(null,showNovo),'existe');
+  // modo organização (plano 04): os casos usam um banco de exemplo próprio, e não o repertório da banda
+  function org(){
+    return {pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},mano:{nome:'Manô',cor:'#C4557F',ordem:2}},
+      generos:{rock:'Rock','rock-br':'Rock BR',sertanejo:'Sertanejo'},
+      musicas:{
+        a:{titulo:'Alfa',genero:'Rock',cantores:{leo:true},situacao:'ensaio',relevancia:2},
+        b:{titulo:'Beta',genero:'Sertanejo',cantores:{mano:true,leo:true},situacao:'treino',treino:{leo:true}},
+        c:{titulo:'Céu',genero:'Sertanejo',cantores:{mano:true},situacao:'pronta',tomOriginal:'Am',tomShow:'Fm',cifra:'Am   Dm'},
+        d:{titulo:'Dó',genero:''}},
+      shows:{S:{nome:'27/12',data:'2026-12-27',local:'',criadoEm:1},T:{nome:'Ensaio aberto',data:'',local:'',criadoEm:2}},
+      itens:{S:{x1:{tipo:'bloco',ordem:1,titulo:'Abre'},x2:{tipo:'musica',ordem:2,musica:'c'},
+                x3:{tipo:'pausa',ordem:3,titulo:'Pausa'},x4:{tipo:'musica',ordem:4,musica:'a'}},
+             T:{y1:{tipo:'musica',ordem:1,musica:'a'}}}};
+  }
+  function nomesOrg(l){return l.map(function(x){return x.tipo==='musica'?x.titulo:x.tipo;});}
+  var pessoasOrg=montarEstado(org(),null).pessoas;
+  caso('organizar sem filtro: as músicas do banco em ordem alfabética, sem blocos nem pausas',
+    nomesOrg(filtrarMusicas(org(),{})),['Alfa','Beta','Céu','Dó']);
+  caso('organizar com setlist no filtro: a ordem da lista, com blocos e pausas',
+    nomesOrg(filtrarMusicas(org(),{show:'S'})),['bloco','Céu','pausa','Alfa']);
+  caso('com setlist no filtro cada música tem a posição e o item',
+    filtrarMusicas(org(),{show:'S'}).filter(function(l){return l.tipo==='musica';}).map(function(l){return [l.posicao,l.idItem];}),
+    [[1,'x2'],[2,'x4']]);
+  caso('setlist e gênero juntos: só as músicas, sem blocos',nomesOrg(filtrarMusicas(org(),{show:'S',genero:'Rock'})),['Alfa']);
+  caso('filtro por quem canta e por gênero juntos',nomesOrg(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'})),['Beta','Céu']);
+  caso('a contagem é só do que está na tela',contar(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'}),pessoasOrg).total,2);
+  caso('filtro por situação',nomesOrg(filtrarMusicas(org(),{situacao:'ensaio'})),['Alfa']);
+  caso('minhas pendências da Manô no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'mano'})),['Beta','Dó']);
+  caso('minhas pendências do Leo no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'leo'})),['Dó']);
+  caso('setlist que não existe no filtro vale como todos',nomesOrg(filtrarMusicas(org(),{show:'nada'})),['Alfa','Beta','Céu','Dó']);
+  caso('música criada agora fica na tela mesmo fora do filtro',
+    nomesOrg(filtrarMusicas(org(),{show:'S',sempre:['d']})),['bloco','Céu','pausa','Alfa','Dó']);
+  caso('a linha diz em quais setlists a música está',filtrarMusicas(org(),{})[0].shows,['S','T']);
+  caso('música sem relevância aparece vazia',filtrarMusicas(org(),{}).map(function(l){return l.relevancia;}),[2,'','','']);
+  caso('relevância fora de 1, 2 e 3 conta como vazia',[relevanciaDe({relevancia:3}),relevanciaDe({relevancia:5}),relevanciaDe({})],[3,'','']);
+  caso('banco vazio não tem linhas',filtrarMusicas(null,{}),[]);
+  caso('ordenar por nome, decrescente',nomesOrg(ordenarMusicas(filtrarMusicas(org(),{}),'titulo',-1)),['Dó','Céu','Beta','Alfa']);
+  caso('ordenar por situação',nomesOrg(ordenarMusicas(filtrarMusicas(org(),{}),'situacao',1)),['Beta','Dó','Alfa','Céu']);
+  caso('ordenar por relevância deixa as vazias no fim',
+    nomesOrg(ordenarMusicas(filtrarMusicas(org(),{}),'relevancia',1)),['Alfa','Beta','Céu','Dó']);
+  caso('ordenar por tom, decrescente, também deixa as vazias no fim',
+    nomesOrg(ordenarMusicas(filtrarMusicas(org(),{}),'tomShow',-1)),['Céu','Alfa','Beta','Dó']);
+  caso('ordenar por coluna tira blocos e pausas',nomesOrg(ordenarMusicas(filtrarMusicas(org(),{show:'S'}),'titulo',1)),['Alfa','Céu']);
+  caso('sem coluna a ordem é a que veio',nomesOrg(ordenarMusicas(filtrarMusicas(org(),{show:'S'}),'',1)),['bloco','Céu','pausa','Alfa']);
+  var tresCantores={pessoas:org().pessoas,musicas:{m1:{titulo:'A',cantores:{leo:true}},m2:{titulo:'B',cantores:{mano:true,leo:true}},m3:{titulo:'C'}}};
+  a=contar(filtrarMusicas(tresCantores,{}),pessoasOrg);
+  caso('contagem: total, cada pessoa e sem cantor',
+    [a.total,a.porPessoa.map(function(x){return [x.nome,x.n];}),a.semCantor],[3,[['Leo',2],['Manô',1]],1]);
+  // mudar a ordem pelo número: 12 músicas com as ordens 1 a 12
+  function doze(){var l=[];for(var n=1;n<=12;n++)l.push({id:'m'+n,tipo:'musica',ordem:n});return l;}
+  function depoisDeMover(its,c){
+    return its.map(function(it){var o=c['itens/S/'+it.id+'/ordem'];return {id:it.id,ordem:o===undefined?it.ordem:o};})
+      .sort(porOrdem).map(function(it){return it.id;});
+  }
+  e=moverParaPosicao(doze(),'m10',3,'S');
+  caso('ordem de 10 para 3 grava só a ordem da música movida, entre a 2 e a 3',e,{'itens/S/m10/ordem':2.5});
+  caso('ordem de 10 para 3: as de 3 a 9 descem uma posição',depoisDeMover(doze(),e),
+    ['m1','m2','m10','m3','m4','m5','m6','m7','m8','m9','m11','m12']);
+  var comBloco=doze();comBloco.splice(2,0,{id:'bl',tipo:'bloco',ordem:2.5});
+  caso('com um bloco entre a 2 e a 3, a música fica depois do bloco',moverParaPosicao(comBloco,'m10',3,'S'),{'itens/S/m10/ordem':2.75});
+  caso('descendo, a música entra logo depois da que ocupa a posição',moverParaPosicao(doze(),'m3',10,'S'),{'itens/S/m3/ordem':10.5});
+  caso('ordem vazia não muda nada',moverParaPosicao(doze(),'m5','','S'),{});
+  caso('ordem que não é número não muda nada',moverParaPosicao(doze(),'m5','abc','S'),{});
+  caso('ordem zero vira 1',moverParaPosicao(doze(),'m5',0,'S'),{'itens/S/m5/ordem':0});
+  caso('ordem maior que o total vira o total',moverParaPosicao(doze(),'m5','99','S'),{'itens/S/m5/ordem':13});
+  caso('a mesma posição não muda nada',moverParaPosicao(doze(),'m5',5,'S'),{});
+  caso('sem número entre os vizinhos, mudar a ordem renumera o setlist',
+    moverParaPosicao([{id:'a',tipo:'musica',ordem:1},{id:'b',tipo:'musica',ordem:1},{id:'c',tipo:'musica',ordem:5}],'c',2,'S'),
+    {'itens/S/a/ordem':1,'itens/S/c/ordem':2,'itens/S/b/ordem':3});
+  caso('arrastar um bloco para cima de uma música põe o bloco antes dela',
+    caminhosDeMoverPara(comBloco,'bl','m1','S'),{'itens/S/bl/ordem':0});
+  caso('arrastar para cima de si mesmo não muda nada',caminhosDeMoverPara(doze(),'m4','m4','S'),{});
+  // alterar na célula
+  caso('tom do show pela célula grava o campo da música',caminhosDeCelula(org(),'c','tomShow',' Gm '),
+    {caminhos:{'musicas/c/tomShow':'Gm'},erro:''});
+  caso('pela célula e pelo formulário é o mesmo campo',caminhosDeCelula(org(),'c','tomShow','Gm').caminhos,
+    camposAlterados('musicas/c/',{tomShow:'Fm'},{tomShow:'Gm'}));
+  e=aplicarEvento(org(),'patch','/',caminhosDeCelula(org(),'c','tomShow','Gm').caminhos);
+  caso('tom novo pela célula: a cifra aparece no tom novo',cifraNoShow(e,'S','x2'),'Gm   Cm');
+  caso('subir 12 semitons não muda a cifra',transporTexto('Am   Dm',12,false),'Am   Dm');
+  caso('mesmo valor na célula não grava nada',caminhosDeCelula(org(),'c','tomShow','Fm').caminhos,{});
+  caso('gênero digitado vira o nome que está na lista',caminhosDeCelula(org(),'c','genero','rock br').caminhos,{'musicas/c/genero':'Rock BR'});
+  caso('gênero novo entra na lista de gêneros',caminhosDeCelula(org(),'c','genero','Forró').caminhos,
+    {'musicas/c/genero':'Forró','generos/forro':'Forró'});
+  caso('trocar quem canta grava cada pessoa',caminhosDeCelula(org(),'c','cantores',{leo:true}).caminhos,
+    {'musicas/c/cantores/mano':null,'musicas/c/cantores/leo':true});
+  caso('célula não deixa a música sem cantor',caminhosDeCelula(org(),'c','cantores',{mano:false}),{caminhos:{},erro:'cantor'});
+  caso('relevância na célula',caminhosDeCelula(org(),'b','relevancia','1').caminhos,{'musicas/b/relevancia':1});
+  caso('relevância vazia apaga o campo',caminhosDeCelula(org(),'a','relevancia','').caminhos,{'musicas/a/relevancia':null});
+  caso('relevância vazia em quem não tinha não grava',caminhosDeCelula(org(),'b','relevancia','').caminhos,{});
+  caso('nome vazio na célula não grava',caminhosDeCelula(org(),'c','titulo','  '),{caminhos:{},erro:'titulo'});
+  caso('música apagada não recebe campo',caminhosDeCelula(org(),'nada','artista','X'),{caminhos:{},erro:'sumiu'});
+  // coluna "Setlists" e linha "Nova música"
+  function z9(){return 'z9';}
+  caso('marcar um setlist põe a música no fim dele',caminhosDeShowsDaMusica(org(),'c',{S:true,T:true},z9),
+    {'itens/T/z9':{tipo:'musica',ordem:2,musica:'c'}});
+  caso('desmarcar um setlist tira só o item dele',caminhosDeShowsDaMusica(org(),'a',{T:true},z9),{'itens/S/x4':null});
+  caso('setlists iguais não gravam nada',caminhosDeShowsDaMusica(org(),'a',{S:true,T:true},z9),{});
+  caso('item da música num setlist',[itemDaMusica(org(),'S','c'),itemDaMusica(org(),'T','c')],['x2','']);
+  caso('música criada pela linha entra só no banco, sem setlist e sem tom',
+    caminhosDeCriarMusica(org(),{titulo:'Nova',cantores:{leo:true}},'n1',null,null),
+    {'musicas/n1':{titulo:'Nova',artista:'',genero:'',tomOriginal:'',tomShow:'',situacao:'treino',
+      linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:'',cantores:{leo:true}}});
+  // música aberta pelo Organizar que não está no show aberto
+  caso('música fora do show aberto abre sozinha, com os dados do banco',
+    (function(it){return [it.id,it.musicaId,it.titulo,it.tomShow,it.cantores];})(itemDeMusica(org(),null,0,'c',{leo:0,mano:1})),
+    [null,'c','Céu','Fm',['mano']]);
+  caso('música que não existe não abre',itemDeMusica(org(),null,0,'nada',{}),null);
+
   // a troca de show sozinha espera a lista estar livre
-  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,reordenando:false,busca:false}),true);
-  caso('lista ocupada: música, janela, tela Setlists, Reordenar e busca',
-    ['musica','janela','setlists','reordenando','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
-    [false,false,false,false,false]);
+  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,organizar:false,reordenando:false,busca:false}),true);
+  caso('lista ocupada: música, janela, tela Setlists, Organizar, Reordenar e busca',
+    ['musica','janela','setlists','organizar','reordenando','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
+    [false,false,false,false,false,false]);
   caso('tirar quem não canta sozinho passa',
     pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),null);
   caso('sem tirar ninguém passa',pessoaQueCantaSozinha(abertura.pessoas,abertura.pessoas,tresMusicas),null);
