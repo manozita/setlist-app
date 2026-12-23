@@ -2180,20 +2180,27 @@ function marcarTreino(idMusica,marcado){
   if(!musicaExiste(arvore,idMusica))return Promise.resolve(false);
   return gravar(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
 }
+// TXT_PRONTA_DEPOIS: o motivo de não poder pular de Treino individual para Pronta (plano 05 da Fase 2).
+var TXT_PRONTA_DEPOIS='Pronta vem depois do Ensaio.';
 // função pedidoDeSituacao: recebe a música, as pessoas, o id dela e a situação nova e devolve os caminhos a gravar
 // e, quando é para ensaio com alguém sem treino marcado, a pergunta de confirmação com os nomes. Nunca mexe no mapa treino.
+// De treino para pronta não há caminho: devolve o bloqueio, porque a música só chega a Pronta passando pelo Ensaio.
+// A regra vale só para a mudança pedida agora: música que já está Pronta continua Pronta.
 function pedidoDeSituacao(musica,pessoas,idMusica,nova){
+  if(nova==='pronta'&&situacaoDe(musica)==='treino')return {caminhos:{},faltam:[],pergunta:'',bloqueio:TXT_PRONTA_DEPOIS};
   var c={},faltam=nova==='ensaio'?resumoTreino(musica,pessoas).faltam:[];
   c['musicas/'+idMusica+'/situacao']=nova;
   return {caminhos:c,faltam:faltam,
-    pergunta:faltam.length?(faltam.length===1?'Falta ':'Faltam ')+juntarNomes(faltam)+'. Passar para Ensaio mesmo assim?':''};
+    pergunta:faltam.length?(faltam.length===1?'Falta ':'Faltam ')+juntarNomes(faltam)+'. Passar para Ensaio mesmo assim?':'',
+    bloqueio:''};
 }
-// função mudarSituacao: muda a situação de uma música. Para ensaio com alguém faltando, não grava e devolve
-// {pergunta}; quem chama mostra a pergunta e chama de novo com confirmado verdadeiro. Nos outros casos grava direto
-// e devolve {gravou}, com a promessa da gravação.
+// função mudarSituacao: muda a situação de uma música. De treino para pronta, não grava e devolve {bloqueio}.
+// Para ensaio com alguém faltando, não grava e devolve {pergunta}; quem chama mostra a pergunta e chama de novo com
+// confirmado verdadeiro. Nos outros casos grava direto e devolve {gravou}, com a promessa da gravação.
 function mudarSituacao(idMusica,nova,confirmado){
   if(!NOME_SITUACAO[nova]||!musicaExiste(arvore,idMusica))return {gravou:Promise.resolve(false)};
   var p=pedidoDeSituacao(arvore.musicas[idMusica],estado.pessoas,idMusica,nova);
+  if(p.bloqueio)return {bloqueio:p.bloqueio};
   if(p.pergunta&&!confirmado)return {pergunta:p.pergunta};
   return {gravou:gravar(p.caminhos,TXT_NAO_GUARDOU_CURTO)};
 }
@@ -2990,6 +2997,15 @@ function quemParticipa(){
 function vazioComBotao(caixa,texto,rotulo,acao){
   caixa.innerHTML='<p>'+esc(texto)+'</p><div class="vazio-acao"><button class="texto-btn">'+esc(rotulo)+'</button></div>';
   caixa.querySelector('button').onclick=acao;
+}
+// função filtrosLigadosNaLista: recebe os ids das pessoas marcadas e o filtro de situação e devolve quantos filtros estão
+// ligados: cada pessoa conta 1 e qualquer situação diferente de "todas" (inclusive "Minhas pendências") conta 1.
+function filtrosLigadosNaLista(pessoas,situacao){
+  return (pessoas||[]).length+(situacao&&situacao!=='todas'?1:0);
+}
+// função textoDeFiltrar: recebe quantos filtros estão ligados e devolve o texto do botão "Filtrar" da Lista no celular.
+function textoDeFiltrar(n){
+  return n?'Filtrar · '+n:'Filtrar';
 }
 function renderChips(){
   var c=el('chips');c.innerHTML='';
@@ -7152,7 +7168,7 @@ function verificar(){
   caso('desmarcar apaga só a entrada da própria pessoa',caminhosDeTreino('i05','leo',false),{'musicas/i05/treino/leo':null});
   var todos={leo:true,mano:true,dan:true,ph:true,jonas:true};
   caso('5 de 5 vai para ensaio sem pergunta',pedidoDeSituacao({situacao:'treino',treino:todos},cinco,'i05','ensaio'),
-    {caminhos:{'musicas/i05/situacao':'ensaio'},faltam:[],pergunta:''});
+    {caminhos:{'musicas/i05/situacao':'ensaio'},faltam:[],pergunta:'',bloqueio:''});
   caso('faltando PH e Jonas, pergunta com os dois nomes',
     pedidoDeSituacao({situacao:'treino',treino:{leo:true,mano:true,dan:true}},cinco,'i05','ensaio').pergunta,
     'Faltam PH e Jonas. Passar para Ensaio mesmo assim?');
@@ -7160,9 +7176,27 @@ function verificar(){
     pedidoDeSituacao({treino:{leo:true,mano:true,dan:true,ph:true}},cinco,'i05','ensaio').pergunta,
     'Falta Jonas. Passar para Ensaio mesmo assim?');
   caso('para pronta não há pergunta, mesmo sem ninguém marcado',pedidoDeSituacao({},cinco,'i05','pronta').pergunta,'');
+  // caminho até Pronta (plano 05 da Fase 2): de treino não se pula para pronta; de ensaio passa sem pergunta; voltar é livre
+  caso('de treino para pronta: nada a gravar e o bloqueio',pedidoDeSituacao({situacao:'treino',treino:todos},cinco,'i05','pronta'),
+    {caminhos:{},faltam:[],pergunta:'',bloqueio:'Pronta vem depois do Ensaio.'});
+  caso('música sem situação (conta como treino) para pronta: bloqueio',pedidoDeSituacao({titulo:'Antiga'},cinco,'i05','pronta').bloqueio,
+    'Pronta vem depois do Ensaio.');
+  caso('de ensaio para pronta: grava a situação, sem bloqueio nem pergunta',pedidoDeSituacao({situacao:'ensaio'},cinco,'i05','pronta'),
+    {caminhos:{'musicas/i05/situacao':'pronta'},faltam:[],pergunta:'',bloqueio:''});
+  caso('de pronta para treino: grava só a situação',pedidoDeSituacao({situacao:'pronta',treino:{leo:true}},cinco,'i05','treino').caminhos,
+    {'musicas/i05/situacao':'treino'});
+  caso('de pronta para ensaio: grava só a situação, sem bloqueio',
+    [pedidoDeSituacao({situacao:'pronta',treino:{leo:true}},cinco,'i05','ensaio').caminhos,
+     pedidoDeSituacao({situacao:'pronta',treino:{leo:true}},cinco,'i05','ensaio').bloqueio],
+    [{'musicas/i05/situacao':'ensaio'},'']);
+  caso('de treino para ensaio com alguém faltando: a pergunta de hoje, sem bloqueio',
+    [pedidoDeSituacao({situacao:'treino',treino:{leo:true,mano:true,dan:true}},cinco,'i05','ensaio').pergunta,
+     pedidoDeSituacao({situacao:'treino',treino:{leo:true,mano:true,dan:true}},cinco,'i05','ensaio').bloqueio],
+    ['Faltam PH e Jonas. Passar para Ensaio mesmo assim?','']);
   caso('nomes de quem falta, com três',juntarNomes(['Leo','PH','Jonas']),'Leo, PH e Jonas');
-  // voltar de pronta para treino não mexe nas marcações
+  // voltar de pronta para treino não mexe nas marcações (a música passa antes por ensaio, como pede o plano 05)
   a=exemplo();a.musicas.i05.treino={mano:true,leo:true};
+  a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','ensaio').caminhos);
   a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','pronta').caminhos);
   a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','treino').caminhos);
   caso('de pronta de volta para treino, as marcações são as mesmas',[a.musicas.i05.situacao,a.musicas.i05.treino],
@@ -7175,6 +7209,13 @@ function verificar(){
   caso('música nova nasce em treino, sem ninguém marcado',
     [registroDeMusica({titulo:'Nova'}).situacao,registroDeMusica({titulo:'Nova'}).treino],['treino',undefined]);
   caso('quem saiu da banda deixa de ser "quem sou"',[quemValido('leo',cinco),quemValido('saiu',cinco),quemValido('',cinco)],['leo','','']);
+  // filtros da Lista no celular (plano 06 da Fase 2): quantos estão ligados e o texto do botão
+  caso('nenhum filtro ligado',filtrosLigadosNaLista([],'todas'),0);
+  caso('uma pessoa marcada conta 1',filtrosLigadosNaLista(['leo'],'todas'),1);
+  caso('duas pessoas e uma situação contam 3',filtrosLigadosNaLista(['leo','mano'],'ensaio'),3);
+  caso('"Minhas pendências" conta como filtro de situação',filtrosLigadosNaLista([],'pend'),1);
+  caso('botão sem filtro ligado',textoDeFiltrar(0),'Filtrar');
+  caso('botão com 2 filtros ligados',textoDeFiltrar(2),'Filtrar · 2');
   a=montarEstado((function(){var x=exemplo();x.musicas.i05.treino={mano:true};delete x.musicas.i01.situacao;return x;})(),'2026-11-07');
   caso('o estado leva a situação e o treino de cada música',
     [a.itens[2].situacao,a.itens[2].treino,a.itens[1].situacao,a.itens[1].treino],['treino',{mano:true},'treino',{}]);
@@ -7470,8 +7511,13 @@ function verificar(){
     caso('com todos marcados, vai para ensaio sem pergunta',!!mudarSituacao('i05','ensaio',false).gravou,true);
     caso('e grava só a situação',corpos,[{'musicas/i05/situacao':'ensaio'}]);
     corpos=[];
+    // a gravação de mentira nunca responde: a árvore continua em treino, e de treino não se pula para pronta
+    caso('de treino para pronta não grava e devolve o bloqueio',mudarSituacao('i05','pronta',false),
+      {bloqueio:'Pronta vem depois do Ensaio.'});
+    caso('e nada foi gravado',corpos,[]);
+    arvore.musicas.i05.situacao='ensaio';
     mudarSituacao('i05','pronta',false);
-    caso('para pronta grava direto',corpos,[{'musicas/i05/situacao':'pronta'}]);
+    caso('de ensaio para pronta grava direto',corpos,[{'musicas/i05/situacao':'pronta'}]);
 
     // cópia de segurança: o aviso do banco guarda a cópia do dia e a de antes do sumiço, e restaurar só grava depois de
     // guardar a de agora. Tudo na memória de mentira; a gravação vai para o fetch de mentira, que nunca responde.

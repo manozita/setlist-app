@@ -8,7 +8,7 @@ Três ajustes pequenos, quase todos de CSS. Os filtros da Lista ganham o mesmo p
 
 ## Tarefas
 Lógica (developer):
-- [ ] T6 `filtrosLigadosNaLista(filtro, filtroSituacao)`: devolve quantos filtros estão ligados (cada pessoa marcada conta 1; situação diferente de `todas` conta 1). `textoDeFiltrar(n)`: "Filtrar" ou "Filtrar · <n>". Casos de regra dos dois — Onde: `index.html`, seções `lista` e `verificações` — Depende de: —
+- [x] T6 `filtrosLigadosNaLista(filtro, filtroSituacao)`: devolve quantos filtros estão ligados (cada pessoa marcada conta 1; situação diferente de `todas` conta 1). `textoDeFiltrar(n)`: "Filtrar" ou "Filtrar · <n>". Casos de regra dos dois — Onde: `index.html`, seções `lista` e `verificações` — Depende de: —
 
 Telas (frontend-developer):
 - [ ] T7 Lista: botão `#btn-filtrar-lista` na `.busca-caixa`, visível só abaixo de 720 px (`LARGURA_MENU`); variável `filtrosAbertosLista` (falsa ao abrir o app); as duas fileiras `.chips` ficam escondidas no celular enquanto ela é falsa (classe no `header`, sem `style`); `aria-expanded` e `aria-controls` no botão; `renderChips` atualiza o texto do botão. A partir de 720 px o botão some e as fileiras aparecem sempre. Com o setlist sem pessoas e sem itens, o botão não aparece — Onde: HTML de `#tela-lista`, CSS "TELA LISTA" e bloco `@media(min-width:720px)`, seção `lista` — Depende de: T6

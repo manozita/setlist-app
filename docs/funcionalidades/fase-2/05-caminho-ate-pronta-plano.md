@@ -8,13 +8,13 @@ A regra entra em `pedidoDeSituacao`, a função sem tela por onde toda mudança 
 
 ## Tarefas
 Lógica (developer):
-- [ ] T1 `pedidoDeSituacao(musica, pessoas, idMusica, nova)`: quando `nova` é `pronta` e `situacaoDe(musica)` é `treino`, devolve `{caminhos:{}, faltam:[], pergunta:'', bloqueio:'Pronta vem depois do Ensaio.'}`; nos outros casos devolve o de hoje, com `bloqueio:''`. `mudarSituacao` devolve `{bloqueio}` sem gravar quando houver — Onde: `index.html`, seção `situação` — Depende de: —
-- [ ] T2 Casos de regra de T1 e ajuste dos casos de hoje que passam de treino direto para pronta — Onde: seção `verificações` — Depende de: T1
+- [x] T1 `pedidoDeSituacao(musica, pessoas, idMusica, nova)`: quando `nova` é `pronta` e `situacaoDe(musica)` é `treino`, devolve `{caminhos:{}, faltam:[], pergunta:'', bloqueio:'Pronta vem depois do Ensaio.'}`; nos outros casos devolve o de hoje, com `bloqueio:''`. `mudarSituacao` devolve `{bloqueio}` sem gravar quando houver — Onde: `index.html`, seção `situação` — Depende de: —
+- [x] T2 Casos de regra de T1 e ajuste dos casos de hoje que passam de treino direto para pronta — Onde: seção `verificações` — Depende de: T1
 
 Telas (frontend-developer):
 - [ ] T3 `modalSituacao`: com a música em `treino`, o botão "Pronta" ganha `aria-disabled="true"`, o desenho de desligado e, embaixo da fileira, o texto do bloqueio; tocar nele não grava (mostra o mesmo texto por `aviso`). Com a música em `ensaio` ou `pronta`, a janela é a de hoje — Onde: seção `situação`, CSS "SITUAÇÃO DE APRENDIZADO" — Depende de: T1
 - [ ] T4 Tela da música: `#m-artista` e a situação passam a dividir uma linha (o artista à esquerda, cortado com reticências; a situação à direita, com `rotuloCurtoDaSituacao`, classe `sit sit-<situação>` e altura de toque de `--toque` na área clicável). Sai o botão de `#m-dados`. No Palco (`noPalco`) e em bloco ou pausa a situação não é desenhada; sem artista, a linha tem só a situação. Conferir nas três formas de abrir a música (tela inteira, lado a lado, aberta por "Todas as músicas") — Onde: HTML de `#tela-musica`, `renderMusica`, CSS "TELA MÚSICA" — Depende de: —
-- [ ] T5 Conferência da regra na tabela: a célula "Situação" do Organizar já abre `modalSituacao`; conferir que não há outro caminho que grave `situacao` (procurar no arquivo por `/situacao`) — Onde: seção `modo organização` — Depende de: T1
+- [x] T5 Conferência da regra na tabela: a célula "Situação" do Organizar já abre `modalSituacao`; conferir que não há outro caminho que grave `situacao` (procurar no arquivo por `/situacao`) — Onde: seção `modo organização` — Depende de: T1
 
 ## Verificações
 - Regra → casos de regra: de `treino` para `pronta`: `caminhos` vazio e `bloqueio` preenchido; de `ensaio` para `pronta`: caminho `musicas/<id>/situacao: 'pronta'`, sem bloqueio nem pergunta; de `pronta` para `treino` e de `pronta` para `ensaio`: gravam, e nenhum caminho toca `treino/`; de `treino` para `ensaio` com alguém faltando: a pergunta de hoje; música sem `situacao` (conta como treino) para `pronta`: bloqueio.
