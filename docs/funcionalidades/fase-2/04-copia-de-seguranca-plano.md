@@ -18,9 +18,9 @@ Lógica (developer):
 - [x] T8 Casos de regra de T1 a T7, com o `localStorage` trocado por um objeto de mentira dentro do caso (nenhum caso mexe nas cópias de verdade do aparelho nem grava no banco) — Onde: seção `verificações` — Depende de: T1 a T7
 
 Telas (frontend-developer):
-- [ ] T9 Ajustes: bloco "Cópia de segurança" em `modalAjustes`, com a lista de `listarCopias()`, "Baixar cópia" (arquivo `setlist-app-<aaaa-mm-dd>.json` montado com `Blob` e um link com `download`; se o navegador não baixar, abrir o texto numa aba), "Baixar" e "Restaurar" por cópia, e "Restaurar de um arquivo" (`input type="file"`, lido com `FileReader`, tamanho máximo de 5 MB, conferido por `copiaValida`) — Onde: seção `modais` — Depende de: T3, T6
-- [ ] T10 Janela "Restaurar": os dois resumos, o aviso e os botões; o botão fica parado enquanto grava; em falha a janela continua aberta — Onde: seção `modais` — Depende de: T7
-- [ ] T11 Aviso de banco menor: `aviso()` com o botão "Ver cópias" (o `aviso` já aceita um botão), que abre os Ajustes no bloco das cópias. No Palco o aviso não aparece: fica para quando a pessoa sair do Palco — Onde: seções `banco` e `modais` — Depende de: T5, T9
+- [x] T9 Ajustes: bloco "Cópia de segurança" em `modalAjustes`, com a lista de `listarCopias()`, "Baixar cópia" (arquivo `setlist-app-<aaaa-mm-dd>.json` montado com `Blob` e um link com `download`; se o navegador não baixar, abrir o texto numa aba), "Baixar" e "Restaurar" por cópia, e "Restaurar de um arquivo" (`input type="file"`, lido com `FileReader`, tamanho máximo de 5 MB, conferido por `copiaValida`) — Onde: seção `modais` — Depende de: T3, T6
+- [x] T10 Janela "Restaurar": os dois resumos, o aviso e os botões; o botão fica parado enquanto grava; em falha a janela continua aberta — Onde: seção `modais` — Depende de: T7
+- [x] T11 Aviso de banco menor: `aviso()` com o botão "Ver cópias" (o `aviso` já aceita um botão), que abre os Ajustes no bloco das cópias. No Palco o aviso não aparece: fica para quando a pessoa sair do Palco — Onde: seções `banco` e `modais` — Depende de: T5, T9
 
 ## Verificações
 Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 px. **Todo roteiro de restaurar e de banco vazio roda só no banco de mentira.** Nenhum teste apaga ou restaura o banco real.
@@ -40,6 +40,7 @@ Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 p
 - Palco → roteiro: no Palco não há aviso de cópia nem botão de restaurar.
 - Dados salvos da versão anterior → roteiro: com a cópia `setlist-app:v2` de antes da entrega e nenhuma chave `copia:`, o app abre como antes e cria a primeira cópia quando o banco responde.
 - Tamanho → medir e anotar no plano: o tamanho em caracteres da árvore do banco real (só as músicas, sem cifra, tinham 17.985 em 23/12/2026) e de uma árvore de mentira com 54 cifras de exemplo; se 6 cópias passarem de 3 milhões de caracteres, baixar para 2 cópias `dia` e 1 das outras. O limite do `localStorage` de cada navegador: não medido.
+  - Medido em 23/12/2026 (entrega 4), contando os caracteres do JSON como o app grava: árvore do banco real 21.656 (só as músicas, 15.946; o número anterior, 17.985, contava os acentos escapados); árvore de mentira com as 54 músicas, cada uma com uma cifra de exemplo de 2.204 caracteres e uma letra de "la la la", 208.550. Seis árvores (3 cópias do dia, 2 das outras e o espelho) dão cerca de 1,26 milhão: abaixo de 3 milhões, então ficam 3 cópias `dia` e 2 das outras.
 - Não precisa de verificação: o nome que o sistema dá ao arquivo baixado quando já existe um igual.
 
 ## Dados e publicação

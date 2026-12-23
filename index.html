@@ -252,6 +252,18 @@ body.musica-aberta{overflow:hidden}
 .cores{display:flex;gap:5px;flex-wrap:wrap}
 .cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
 .cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
+/* cópia de segurança, nos Ajustes: cada cópia numa linha, com o resumo e os botões Baixar e Restaurar */
+.copias{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.copia-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 12px;
+  border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
+.copia-info{flex:1 1 180px;min-width:0;margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.copia-info .etq{margin-left:4px;padding:2px 6px;font-size:12px}
+.copia-acoes{display:flex;gap:8px;flex:0 0 auto}
+.copias-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.copias-botoes .texto-btn{flex:1 1 auto}
+.copias-vazio{margin:8px 0 0;font-size:13px;color:var(--tinta2)}
+/* janela "Restaurar": o que há hoje no banco e o que há na cópia */
+.restaurar-resumo{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 
 /* ---------- SELETOR DE SETLIST ---------- */
 /* um painel só (#seletor), posicionado pela largura: no celular é uma folha que sobe de baixo, com fundo escuro;
@@ -473,7 +485,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
-  font-size:13px;max-width:min(92vw,420px);line-height:1.4;text-align:center}
+  font-size:13px;max-width:min(92vw,420px);line-height:1.4;text-align:center;
+  /* sem a largura do conteúdo, o left:50% faz o aviso longo encolher para metade da tela */
+  width:max-content}
 /* aviso com botão ("Desfazer"): o texto à esquerda e o botão à direita, com a área de toque inteira */
 #toast.com-acao{display:flex;align-items:center;gap:16px;padding:4px 4px 4px 16px;text-align:left;font-size:14px}
 #toast button{flex:0 0 auto;min-height:var(--toque);padding:0 16px;border-radius:8px;background:var(--papel);color:var(--tinta);
@@ -811,6 +825,7 @@ function atualizarTela(){
   pintarOrganizar();
   pintarPalco();
   perguntarQuemNaPrimeiraVez();
+  mostrarAvisoDeEncolher();
 }
 
 /* ===== banco ===== */
@@ -1085,13 +1100,21 @@ function caminhosDeRestaurar(arv){
   ['pessoas','generos','musicas','shows','itens'].forEach(function(r){c[r]=ehMapa(arv)&&ehMapa(arv[r])?arv[r]:null;});
   return c;
 }
+// função podeRestaurarPorCima: recebe o resumo da cópia e o do banco de agora e diz se a cópia pode ir para o banco.
+// Cópia sem nenhuma música (o "antes de restaurar" de um banco apagado, por exemplo) não vai por cima de um banco que
+// tem músicas: apagaria o repertório de novo.
+function podeRestaurarPorCima(resumoCopia,resumoBanco){
+  return resumoCopia.musicas>0||resumoBanco.musicas===0;
+}
 // função restaurar: recebe o rótulo de uma cópia do aparelho, ou uma cópia/árvore vinda de um arquivo, e troca no banco
 // os cinco ramos pelos da cópia, para todos. Só é chamada pelo botão "Restaurar para todos", depois da confirmação.
 // Antes de gravar, guarda o estado de agora como cópia 'restaurar'; se não conseguir, não restaura.
 // Cópia inválida ou vazia nunca é gravada. Devolve uma promessa com verdadeiro se restaurou.
 function restaurar(rotuloOuCopia){
   var arv=typeof rotuloOuCopia==='string'?(lerCopiaGuardada(rotuloOuCopia)||{}).arvore:arvoreDaCopia(rotuloOuCopia);
-  if(!copiaValida(arv)){aviso(TXT_NAO_E_COPIA);return Promise.resolve(false);}
+  if(!copiaValida(arv)||!podeRestaurarPorCima(resumoDaArvore(arv),resumoDaArvore(arvore))){
+    aviso(TXT_NAO_E_COPIA);return Promise.resolve(false);
+  }
   // sem conexão a gravação não sai: a cópia de agora nem é guardada, para não ocupar o lugar de outra
   if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve(false);}
   var rotulo=rotuloDeAntes(Date.now());
@@ -3170,6 +3193,8 @@ function trocarModo(modo){
     retomarEscolhaDoShow();
   }
   marcarModo();
+  // o aviso de banco menor que chegou no Palco aparece quando a pessoa sai dele
+  mostrarAvisoDeEncolher();
 }
 // função menuComecaRecolhido: recebe o que o aparelho guardou sobre o menu e diz se ele começa recolhido.
 // Aparelho que nunca guardou nada (versão anterior) começa com o menu aberto.
@@ -5067,7 +5092,11 @@ function caminhosDeColarCifra(arv,idMusica,r,opcoes){
   if(r.tom&&!m.tomOriginal)c[base+'tomOriginal']=r.tom;
   return c;
 }
-function modalAjustes(){
+// função modalAjustes: abre a janela de Ajustes. Com irParaCopias verdadeiro (o "Ver cópias" do aviso de banco menor),
+// rola até a cópia de segurança.
+function modalAjustes(irParaCopias){
+  // os Ajustes já abertos só rolam até as cópias, para não abrir uma segunda janela igual
+  if(irParaCopias===true&&el('a-copias')){el('a-copias').scrollIntoView({block:'start'});return;}
   abrirModal('Ajustes',
     '<p class="regras-ajuda" style="margin-bottom:16px">Nome, data e local agora ficam em Editar setlist.</p>'+
     '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
@@ -5078,6 +5107,13 @@ function modalAjustes(){
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
+    // restaurar e baixar não existem no Palco
+    (noPalco||modoAtual==='palco'?'':'<div class="campo" id="a-copias"><label>Cópia de segurança</label>'+
+    '<p class="ajuda" style="color:var(--tinta2);margin:0">Este aparelho guarda uma cópia por dia, das 3 últimas vezes.</p>'+
+    '<div id="a-copias-lista"></div>'+
+    '<div class="copias-botoes"><button class="texto-btn" id="a-baixar">Baixar cópia</button>'+
+    '<button class="texto-btn" id="a-de-arquivo">Restaurar de um arquivo</button></div>'+
+    '<input type="file" id="a-arquivo" accept=".json,application/json" hidden></div>')+
     '<div class="form-acoes"><button class="b-cancelar" id="a-copiar">Copiar lista</button>'+
     '<button class="b-salvar" id="a-salvar">Salvar</button></div>',
   function(m){
@@ -5115,6 +5151,8 @@ function modalAjustes(){
     pintarQuem();
     el('a-quem').onclick=function(){modalQuem(pintarQuem);};
     el('a-copiar').onclick=function(){copiarLista();};
+    if(el('a-copias'))pintarCopias(m);
+    if(irParaCopias===true&&el('a-copias'))el('a-copias').scrollIntoView({block:'start'});
     // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
     function lerAjustes(){
       return {pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
@@ -5137,6 +5175,124 @@ function modalAjustes(){
       gravar(c).then(function(ok){if(ok)fim();});
     };
   });
+}
+// função dataDaCopia: recebe a hora em milissegundos e devolve a data como dd/mm/aaaa; com comHora, também hh:mm
+// (as cópias "antes da mudança" e "antes de restaurar" podem ser várias no mesmo dia).
+function dataDaCopia(quando,comHora){
+  var d=new Date(quando);
+  function dois(n){return (n<10?'0':'')+n;}
+  return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear()+(comHora?' '+dois(d.getHours())+':'+dois(d.getMinutes()):'');
+}
+// função textoDoResumo: recebe um resumo da árvore e devolve "<n> músicas (<c> com cifra) · <s> setlists".
+function textoDoResumo(r){
+  return r.musicas+(r.musicas===1?' música':' músicas')+' ('+r.comCifra+' com cifra) · '+r.shows+(r.shows===1?' setlist':' setlists');
+}
+// função nomeDoArquivo: recebe a hora em milissegundos e devolve o nome do arquivo baixado, setlist-app-<aaaa-mm-dd>.json.
+function nomeDoArquivo(quando){
+  var d=new Date(quando);
+  function dois(n){return (n<10?'0':'')+n;}
+  return 'setlist-app-'+d.getFullYear()+'-'+dois(d.getMonth()+1)+'-'+dois(d.getDate())+'.json';
+}
+// função baixarArquivo: recebe o nome e a cópia ({quando, motivo, arvore}) e faz o aparelho baixar o arquivo, montado
+// na própria página. Navegador que não sabe baixar assim abre o texto numa aba, para a pessoa guardar.
+function baixarArquivo(nome,copia){
+  var url=URL.createObjectURL(new Blob([JSON.stringify(copia,null,1)],{type:'application/json'}));
+  if('download' in document.createElement('a')){
+    var a=document.createElement('a');a.href=url;a.download=nome;
+    document.body.appendChild(a);a.click();a.remove();
+  }else window.open(url,'_blank');
+  // o endereço do arquivo é liberado depois, para dar tempo de o navegador começar a baixar
+  setTimeout(function(){URL.revokeObjectURL(url);},60000);
+}
+// função pintarCopias: desenha nos Ajustes (janela m) a lista das cópias do aparelho, com "Baixar" e "Restaurar" em cada
+// uma, e liga "Baixar cópia" e "Restaurar de um arquivo".
+function pintarCopias(m){
+  var copias=listarCopias(),lista=el('a-copias-lista');
+  lista.innerHTML=copias.length?'<ul class="copias">'+copias.map(function(c,i){
+    var antes=c.motivo!=='dia';
+    return '<li class="copia-linha"><p class="copia-info" id="a-copia-'+i+'">'+esc(dataDaCopia(c.quando,antes)+' · '+textoDoResumo(c.resumo))+
+      (antes?'<span class="etq">'+(c.motivo==='mudanca'?'antes da mudança':'antes de restaurar')+'</span>':'')+'</p>'+
+      '<div class="copia-acoes"><button class="texto-btn" data-baixar="'+i+'" aria-describedby="a-copia-'+i+'">Baixar</button>'+
+      // cópia que não pode ir para o banco de agora (vazia, ou sem música com o banco cheio) não tem "Restaurar"
+      ((c.resumo.musicas||c.resumo.shows)&&podeRestaurarPorCima(c.resumo,resumoDaArvore(arvore))?'<button class="texto-btn" data-restaurar="'+i+'" aria-describedby="a-copia-'+i+'">Restaurar</button>':'')+
+      '</div></li>';
+  }).join('')+'</ul>':'<p class="copias-vazio">Nenhuma cópia neste aparelho ainda.</p>';
+  Array.prototype.forEach.call(lista.querySelectorAll('[data-baixar]'),function(b){
+    b.onclick=function(){
+      var c=copias[+b.dataset.baixar],guardada=lerCopiaGuardada(c.rotulo);
+      if(!guardada){pintarCopias(m);return;} // outra aba apagou a cópia: a lista é refeita
+      baixarArquivo(nomeDoArquivo(guardada.quando),guardada);
+    };
+  });
+  Array.prototype.forEach.call(lista.querySelectorAll('[data-restaurar]'),function(b){
+    b.onclick=function(){
+      var c=copias[+b.dataset.restaurar],guardada=lerCopiaGuardada(c.rotulo);
+      if(!guardada){pintarCopias(m);return;}
+      modalRestaurar(c.rotulo,guardada.arvore,dataDaCopia(c.quando,c.motivo!=='dia'),function(){pintarCopias(m);});
+    };
+  });
+  el('a-baixar').onclick=function(){
+    var agora=Date.now();
+    baixarArquivo(nomeDoArquivo(agora),{quando:agora,motivo:'agora',arvore:arvore});
+  };
+  el('a-de-arquivo').onclick=function(){el('a-arquivo').value='';el('a-arquivo').click();};
+  el('a-arquivo').onchange=function(){
+    var arq=el('a-arquivo').files&&el('a-arquivo').files[0];
+    if(arq)lerArquivoDeCopia(arq,function(obj){
+      // a data é a da cópia; arquivo sem ela (a árvore direta) fica com a data do arquivo
+      var quando=ehMapa(obj)&&typeof obj.quando==='number'?obj.quando:(arq.lastModified||Date.now());
+      modalRestaurar(obj,arvoreDaCopia(obj),dataDaCopia(quando,false),function(){pintarCopias(m);});
+    });
+  };
+}
+// função lerArquivoDeCopia: lê o arquivo escolhido e, se ele for uma cópia do app (até 5 MB, JSON, com a forma conferida
+// por copiaValida), chama pronto com o que leu. Qualquer outro arquivo é recusado com o aviso, sem gravar nada.
+function lerArquivoDeCopia(arq,pronto){
+  if(arq.size>5*1024*1024){aviso(TXT_NAO_E_COPIA);return;}
+  var leitor=new FileReader();
+  leitor.onload=function(){
+    var obj=null;
+    try{obj=JSON.parse(String(leitor.result));}catch(e){obj=null;}
+    if(!copiaValida(obj)){aviso(TXT_NAO_E_COPIA);return;}
+    pronto(obj);
+  };
+  leitor.onerror=function(){aviso(TXT_NAO_E_COPIA);};
+  leitor.readAsText(arq);
+}
+// função modalRestaurar: abre a janela que confirma restaurar. fonte é o rótulo da cópia do aparelho ou a cópia lida do
+// arquivo; arv é a árvore dela, para o resumo; data é o texto da data. Mostra o que há hoje no banco e o que há na cópia,
+// e só restaura com "Restaurar para todos". Em falha a janela continua aberta; ao restaurar, chama depois.
+function modalRestaurar(fonte,arv,data,depois){
+  abrirModal('Restaurar a cópia de '+data+'?',
+    '<p class="confirma-txt">Isso troca o que está no banco para toda a banda. O que foi mudado depois dessa cópia se perde.</p>'+
+    '<ul class="restaurar-resumo"><li>Hoje no banco: <strong>'+esc(textoDoResumo(resumoDaArvore(arvore)))+'</strong></li>'+
+    '<li>Na cópia de '+esc(data)+': <strong>'+esc(textoDoResumo(resumoDaArvore(arv)))+'</strong></li></ul>'+
+    '<div class="form-acoes"><button class="b-cancelar" id="r-cancelar">Cancelar</button>'+
+    '<button class="b-salvar" id="r-restaurar">Restaurar para todos</button></div>',
+  function(m){
+    el('r-cancelar').onclick=function(){m.remove();};
+    el('r-restaurar').onclick=function(){
+      var b=el('r-restaurar');
+      if(b.disabled)return;
+      // o botão fica parado enquanto grava: dois toques não podem virar duas gravações
+      b.disabled=true;
+      restaurar(fonte).then(function(ok){
+        b.disabled=false;
+        if(!ok)return; // em falha a janela continua aberta, e o aviso diz o que houve
+        m.remove();
+        aviso('Cópia restaurada.');
+        if(depois)depois();
+      });
+    };
+  });
+}
+// função mostrarAvisoDeEncolher: mostra o aviso de banco menor que ficou marcado, com "Ver cópias", que abre os Ajustes
+// nas cópias. No Palco o aviso espera: aparece quando a pessoa sair dele.
+function mostrarAvisoDeEncolher(){
+  if(!avisoDeEncolher||noPalco||modoAtual==='palco')return;
+  var a=avisoDeEncolher;avisoDeEncolher=null;
+  aviso('O banco chegou com muito menos músicas ('+a.antes+' → '+a.agora+'). Este aparelho guardou uma cópia de antes.',
+    {rotulo:'Ver cópias',fazer:function(){modalAjustes(true);}});
 }
 // função nomeNosAjustes: recebe o nome e a data do show de quando a janela "Editar setlist" abriu e os de agora e devolve
 // o nome a salvar. (O nome da função vem de quando esses campos ficavam nos Ajustes.)
@@ -5520,6 +5676,10 @@ function verificar(){
     caso('restaurar grava os cinco ramos',caminhosDeRestaurar(e),
       {pessoas:e.pessoas,generos:{rock:'Rock'},musicas:e.musicas,shows:e.shows,itens:e.itens});
     caso('cópia sem gêneros apaga os gêneros',caminhosDeRestaurar(exemplo()).generos,null);
+    // cópia sem música (o "antes de restaurar" de um banco apagado) não vai por cima de um banco com músicas
+    caso('pode restaurar: cópia com músicas',podeRestaurarPorCima(resumo(54,2),resumo(0,2)),true);
+    caso('não pode restaurar: cópia sem músicas por cima de um banco com músicas',podeRestaurarPorCima(resumo(0,2),resumo(54,2)),false);
+    caso('pode restaurar: cópia só com setlists num banco sem músicas',podeRestaurarPorCima(resumo(0,2),resumo(0,0)),true);
     caso('os caminhos de restaurar não têm barra',Object.keys(caminhosDeRestaurar(exemplo())).filter(function(k){return k.indexOf('/')>=0;}),[]);
     // caso que vale sempre: restaurar sobre qualquer árvore dá o mesmo estado que a cópia
     var copiaR=exemplo();copiaR.musicas.i01.tomShow='C';copiaR.generos={rock:'Rock'};
@@ -7166,22 +7326,39 @@ function verificar(){
         listarCopias().map(function(c){return [c.rotulo,c.motivo,c.resumo.musicas];}),[['2026-12-23','dia',6]]);
       receberAviso('put','/',grande());
       caso('a árvore de novo no mesmo dia não guarda outra',listarCopias().length,1);
+      el('toast').hidden=true;
       receberAviso('patch','/musicas/a',{tomShow:'C'});
-      caso('uma mudança pequena não guarda nem avisa',[listarCopias().length,avisoDeEncolher],[1,null]);
+      caso('uma mudança pequena não guarda nem avisa',[listarCopias().length,el('toast').hidden],[1,true]);
+      // função avisoNaTela: devolve o texto e o botão do aviso que está na tela, ou null se não há aviso.
+      var avisoNaTela=function(){
+        var t=el('toast');
+        return t.hidden?null:[t.firstChild.textContent,t.querySelector('button')?t.querySelector('button').textContent:''];
+      };
+      var TXT6='O banco chegou com muito menos músicas (6 → 0). Este aparelho guardou uma cópia de antes.';
       receberAviso('put','/musicas',null);
       var cs=listarCopias();
       caso('banco que perde as músicas com o app aberto guarda o de antes',
         [cs.length,cs[0].motivo,cs[0].resumo.musicas,lerCopiaGuardada(cs[0].rotulo).arvore.musicas.a.tomShow],[2,'mudanca',6,'C']);
-      caso('e marca o aviso com os números',avisoDeEncolher,{antes:6,agora:0});
+      caso('e avisa com os números e o Ver cópias',[avisoNaTela(),avisoDeEncolher],[[TXT6,'Ver cópias'],null]);
       caso('a tela mostra o banco como ele está',[arvore.musicas===undefined,estado.itens.filter(function(i){return i.tipo==='musica';}).length],[true,0]);
       // outro dia, com o banco ainda vazio, como quem abre o app de novo: avisa e não guarda
-      diaFalso='2026-12-24';avisoDeEncolher=null;encolheuAvisado='';
+      diaFalso='2026-12-24';avisoDeEncolher=null;encolheuAvisado='';el('toast').hidden=true;
       receberAviso('put','/',{shows:exemplo().shows});
       caso('dia novo com o banco vazio: não guarda cópia',listarCopias().length,2);
-      caso('dia novo com o banco vazio: avisa',avisoDeEncolher,{antes:6,agora:0});
-      avisoDeEncolher=null;
+      caso('dia novo com o banco vazio: avisa',avisoNaTela(),[TXT6,'Ver cópias']);
+      el('toast').hidden=true;
       receberAviso('put','/',{shows:exemplo().shows});
-      caso('a mesma árvore encolhida não avisa de novo',avisoDeEncolher,null);
+      caso('a mesma árvore encolhida não avisa de novo',[avisoNaTela(),avisoDeEncolher],[null,null]);
+      // no Palco o aviso espera a pessoa sair dele
+      arvore=grande();noPalco=true;
+      receberAviso('put','/musicas',null);
+      caso('no Palco o aviso de banco menor não aparece',[avisoNaTela(),avisoDeEncolher],[null,{antes:6,agora:0}]);
+      noPalco=false;atualizarTela();
+      caso('ao sair do Palco o aviso aparece',avisoNaTela(),[TXT6,'Ver cópias']);
+      el('toast').hidden=true;
+      memoriaDeTeste=memoriaDeMentira(0);
+      guardarCopiaDatada('2026-12-23','dia',grande(),1);guardarCopiaDatada(rotuloDeAntes(5),'mudanca',grande(),5);
+      cs=listarCopias();
       // banco que chega vazio de vez (null): nada é guardado por cima
       receberAviso('put','/',null);
       caso('banco null não vira cópia',listarCopias().length,2);
@@ -7203,7 +7380,7 @@ function verificar(){
       caso('sem conexão, não restaura nem guarda cópia',[corpos,listarCopias().length],[[],1]);
       conectado=true;
       restaurar(cs[0].rotulo);
-      var g6=grande();g6.musicas.a.tomShow='C';
+      var g6=grande();
       caso('restaurar grava os cinco ramos da cópia, numa gravação só',corpos,
         [{pessoas:g6.pessoas,generos:null,musicas:g6.musicas,shows:g6.shows,itens:g6.itens}]);
       cs=listarCopias();
@@ -7211,6 +7388,9 @@ function verificar(){
       corpos=[];
       restaurar(grande());
       caso('restaurar de uma árvore de arquivo',corpos.length,1);
+      corpos=[];arvore=grande();
+      restaurar({shows:exemplo().shows,itens:exemplo().itens});
+      caso('cópia sem músicas não vai por cima de um banco com músicas',corpos,[]);
     }finally{
       memoriaDeTeste=gMem2;avisoDeEncolher=gEnc.pendente;encolheuAvisado=gEnc.avisado;
       arvore=gEnc.arvore;estado=gEnc.estado;idShowAberto=gEnc.id;showFixo=gEnc.fixo;diaFalso='2026-12-23';
