@@ -589,9 +589,9 @@ function atualizarTela(){
 /* ===== banco ===== */
 var BANCO = 'https://setlist-app-db-default-rtdb.firebaseio.com/setlistApp';
 var TXT_SEM_CONEXAO = 'Sem conexão. Conecte à internet para alterar.';
-var TXT_NAO_GUARDOU = 'Não deu pra guardar agora. O que você digitou continua aqui.';
+var TXT_NAO_GUARDOU = 'Suas alterações não puderam ser salvas. O que você digitou continua aqui.';
 // para quando a tela volta ao valor anterior (célula do Organizar): aí o que foi digitado não continua na tela
-var TXT_NAO_GUARDOU_CURTO = 'Não deu pra guardar agora.';
+var TXT_NAO_GUARDOU_CURTO = 'Suas alterações não puderam ser salvas.';
 // conectado: falso sem internet ou com erro na conexão, verdadeiro no próximo aviso recebido.
 // semConexao: só fica verdadeiro depois de uma falha, para a faixa não piscar enquanto o app abre.
 var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null, avisouCopia=false;
@@ -1487,8 +1487,10 @@ function analisar(txt){
   if(!txt||!txt.trim())return r;
   var linhas=txt.replace(/\r/g,'').split('\n');
   for(var i=0;i<Math.min(linhas.length,30);i++){
-    var m=linhas[i].match(/\btom\s*:?\s*([A-G](?:#|b)?)m?\b/i);
-    if(m&&SEMI[m[1]]!==undefined){r.tom=m[1];break;}
+    // o tom é lido inteiro: a nota, o sustenido ou bemol e o "m" do menor ("Tom: Am" é lá menor, não lá maior).
+    // A nota tem de vir em maiúscula e acabar ali: "Tom: Am7" é acorde, não tom, e não é lido.
+    var m=linhas[i].match(/\b[Tt][Oo][Mm]\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-z0-9#])/);
+    if(m&&SEMI[raiz(m[1])]!==undefined){r.tom=m[1];break;}
   }
   var limpas=linhas.filter(function(l){return !LIXO.test(l.trim());});
   var letra=[];
@@ -2228,7 +2230,7 @@ function pintarOrganizar(){
     return '<span><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+' <strong>'+p.n+'</strong></span>';}).join('')+
     (n.semCantor?'<span>Sem cantor <strong>'+n.semCantor+'</strong></span>':'');
   var vazio=!arvore?(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''):
-    (Object.keys(arvore.musicas||{}).length?'Nenhuma música com esse filtro.':'Nenhuma música ainda. Crie a primeira aqui embaixo.');
+    (Object.keys(arvore.musicas||{}).length?'Nenhuma música com esse filtro.':'Definir a primeira música abaixo');
   var campoAberto=editandoOrg&&el('o-corpo').querySelector('.editor');
   if(campoAberto)editandoOrg.valor=campoAberto.value;
   var tela=el('tela-organizar'),rolagem=tela.scrollTop;
@@ -3507,6 +3509,21 @@ function verificar(){
   caso('arroba depois da barra é endereço',completarLink('youtube.com/@canal'),'https://youtube.com/@canal');
   caso('arroba antes da barra é e-mail',completarLink('banda@exemplo.com/x'),'banda@exemplo.com/x');
   caso('link completado vira link',linkSeguro(completarLink('www.cifraclub.com.br')),'https://www.cifraclub.com.br');
+
+  // colar cifra: o tom é lido inteiro (menor, sustenido, bemol) e, se o texto não traz tom, nenhum tom é gravado
+  caso('colagem lê tom menor',analisar('Tom: Am\nAm   Dm\nletra').tom,'Am');
+  caso('colagem lê tom menor com sustenido',analisar('Tom: F#m\nF#m   Bm\nletra').tom,'F#m');
+  caso('colagem lê tom com bemol',analisar('Tom: Bb\nBb   Eb\nletra').tom,'Bb');
+  caso('colagem lê tom com sustenido',analisar('Tom: F#\nF#   B\nletra').tom,'F#');
+  caso('colagem lê tom menor com bemol, sem dois pontos',analisar('tom Bbm\nBbm   Eb\nletra').tom,'Bbm');
+  caso('colagem lê tom maior seguido de texto',analisar('Tom: A (forma dos acordes no tom de G)\nA   D\nletra').tom,'A');
+  caso('colagem sem tom no texto não lê tom',analisar('Am   Dm   G   C\nletra da música').tom,null);
+  caso('acorde com sétima não é tom',analisar('Tom: Am7\nAm   Dm\nletra').tom,null);
+  caso('a palavra tom na letra não vira tom',analisar('Am   Dm\nno tom e no compasso da canção').tom,null);
+  caso('colagem com tom menor grava o tom inteiro',
+    caminhosDeColarCifra(exemplo(),'i05',analisar('Tom: F#m\nF#m   Bm\nletra'))['musicas/i05/tomOriginal'],'F#m');
+  caso('colagem sem tom não muda o tom da música',
+    'musicas/i05/tomOriginal' in caminhosDeColarCifra(exemplo(),'i05',analisar('Am   Dm   G   C\nletra da música')),false);
 
   // ordem de um item movido
   caso('ordem entre dois vizinhos',ordemEntre(2,3),2.5);

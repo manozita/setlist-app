@@ -22,7 +22,7 @@ Os dados saem do bloco `estado-inicial` e vão para o Firebase Realtime Database
 - [x] T10 Modo palco: `noPalco` verdadeiro ao entrar pelo botão "▶ Palco" e falso em `fecharMusica`. No palco, os avisos atualizam a árvore recebida, mas não a tela; aparece o aviso com o botão de atualizar, que redesenha na mesma música — Onde: seção `tela música` — Depende de: T9
 - [x] T11 Música nova sem tom: tirar o `G` de `adicionar` e tirar os exemplos `ex.: G` e `ex.: Am` dos campos de tom, que ficam sem exemplo — Onde: seções `ações` e `formulário` — Depende de: T8
 - [x] T12 Tirar o que saiu: `#barra`, `gerarDocumento`, `publicar`, `atualizarBarra`, o bloco `estado-inicial` e o botão "Apagar os exemplos". Só depois de T3 conferida — Onde: HTML, CSS "BARRA DE PUBLICAÇÃO", seção `capacidade de publicar` — Depende de: T8
-- [x] T13 Telas (frontend-developer): faixa "Sem conexão. Mostrando a última lista vista." na lista; aviso "A lista foi atualizada." com "Atualizar" no palco; avisos "Sem conexão. Conecte à internet para alterar." e "Não deu pra guardar agora. O que você digitou continua aqui." — Onde: HTML e CSS — Depende de: T7, T10
+- [x] T13 Telas (frontend-developer): faixa "Sem conexão. Mostrando a última lista vista." na lista; aviso "A lista foi atualizada." com "Atualizar" no palco; avisos "Sem conexão. Conecte à internet para alterar." e "Suas alterações não puderam ser salvas. O que você digitou continua aqui." — Onde: HTML e CSS — Depende de: T7, T10
 - [x] T14 Seção `/* ===== verificações ===== */` com os casos de regra deste plano — Onde: fim do script — Depende de: T5
 
 ## Verificações
