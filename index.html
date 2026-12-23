@@ -217,6 +217,11 @@ body.musica-aberta{overflow:hidden}
   background:var(--papel);color:var(--tinta);border-color:var(--linha)}
 .modal .b-salvar{background:var(--brasa);color:#FFF}
 .modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
+/* janela "Colar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Abrir a cifra no site" */
+.colar-musica{margin:0 0 8px;font-size:15px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.colar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.colar-acoes .texto-btn{flex:1 1 auto;display:grid;place-items:center;text-decoration:none;color:var(--tinta)}
+.b-salvar:disabled{opacity:.5}
 .previa{border:1px solid var(--linha);border-radius:11px;overflow:hidden;margin-top:11px}
 .previa-cab{background:var(--papel);border-bottom:1px solid var(--linha);padding:9px 12px;
   font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tinta2)}
@@ -542,8 +547,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .org-filtros select{width:auto}
   #o-filtrar{display:none}
   .org-acoes .forte{flex:0 0 auto}
-  /* em "Todas as músicas" a fileira de ações só tem o "Filtrar" do celular */
-  .area-musicas .org-acoes{display:none}
+  /* em "Todas as músicas" a fileira de ações só tem o "Filtrar" do celular e a fila "Cifras" */
+  .area-musicas .org-acoes>:not(#o-cifras){display:none}
 }
 @media(min-width:1100px){
   /* lista e música lado a lado, só no modo Lista: menu, lista e música. 1100 px é a menor largura em que as três
@@ -667,6 +672,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn forte" id="o-musicas" hidden>+ Músicas</button>
       <button class="texto-btn" id="o-pausa" hidden>+ Pausa</button>
       <button class="texto-btn" id="o-bloco" hidden>+ Bloco</button>
+      <button class="texto-btn" id="o-cifras" hidden>Cifras</button>
       <button class="texto-btn" id="o-fora" aria-pressed="false" hidden></button>
       <button class="texto-btn" id="o-filtrar" aria-expanded="false" aria-controls="o-filtros">Filtrar</button>
     </div>
@@ -746,7 +752,9 @@ function itemDeMusica(arv,idItem,ordem,idMusica,pos){
     cantores:Object.keys(m.cantores||{}).filter(function(c){return tem(pos,c);})
       .sort(function(a,b){return pos[a]-pos[b];}),
     tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:clonar(m.treino||{}),
-    linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''};
+    linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||'',
+    // o tom em que a cifra guardada está escrita e a casa do capotraste dela; ausentes valem o tom original e sem capotraste
+    tomCifra:String(m.tomCifra||''),capoCifra:capoSeguro(m.capoCifra)};
 }
 // função montarEstado: recebe a árvore do banco e o id de um show e devolve o estado que as telas leem
 // (show, pessoas em ordem e itens em ordem, cada música com os campos do banco, o id do item e o musicaId).
@@ -1577,6 +1585,30 @@ function criarMusica(campos,idShow){
   Object.keys(cg).forEach(function(k){c[k]=cg[k];});
   return gravar(c).then(function(ok){return ok?{musica:id,item:idItem}:null;});
 }
+// função musicasDaArea: recebe a árvore e o id de um setlist e devolve as músicas de uma área, cada uma {musicaId,
+// titulo, artista, linkCifra, cifra, letra}: com idShow, as do setlist, na ordem dele (a música que aparece duas
+// vezes entra uma vez só); sem idShow, todas as do banco, em ordem alfabética de título. Serve à fila "Falta cifra"
+// e a "Colar várias".
+function musicasDaArea(arv,idShow){
+  var doBanco=(arv&&arv.musicas)||{},ids;
+  if(idShow){
+    ids=[];
+    montarEstado(arv,idShow).itens.forEach(function(it){
+      if(it.tipo==='musica'&&ids.indexOf(it.musicaId)<0)ids.push(it.musicaId);});
+  }else ids=Object.keys(doBanco).sort();
+  var lista=ids.map(function(id){
+    var m=doBanco[id];
+    return {musicaId:id,titulo:m.titulo||'',artista:m.artista||'',linkCifra:m.linkCifra||'',cifra:m.cifra||'',letra:m.letra||''};
+  });
+  if(!idShow)lista.sort(function(a,b){return a.titulo.localeCompare(b.titulo,'pt-BR',{sensitivity:'base',numeric:true});});
+  return lista;
+}
+// função musicasSemCifra: recebe a árvore e o id de um setlist (ou nada, para o banco) e devolve a fila "Falta
+// cifra": as músicas da área que ainda não têm cifra, na ordem da área, cada uma {id, titulo, artista, linkCifra}.
+function musicasSemCifra(arv,idShow){
+  return musicasDaArea(arv,idShow).filter(function(m){return !m.cifra;}).map(function(m){
+    return {id:m.musicaId,titulo:m.titulo,artista:m.artista,linkCifra:m.linkCifra};});
+}
 // função musicaExiste: diz se a música ainda está no banco. Quem grava um campo dela confere antes: gravar em
 // musicas/<id>/... depois de outro aparelho apagar a música a recriaria pela metade, só com aquele campo.
 function musicaExiste(arv,id){
@@ -1999,45 +2031,134 @@ function transporAcorde(t,s,b){
   if(m[3])o+='/'+deslocar(m[3],s,b)+(m[4]||'');
   return o;
 }
+// As marcas que aparecem no meio de uma linha de acordes e não são acorde: barras de compasso, "%" e repetição
+// ("(2x)", "2x", "x2").
+var RE_MARCA=/^(?:\|+|%|\(?(?:\d+x|x\d+)\)?)$/i;
+// função linhaDeTab: recebe uma linha e diz se ela é de tablatura: começa com a nota da corda e uma barra ("E|--",
+// "e|--", "B|-3-") ou tem uma barra e pelo menos 6 hífens. Os números dela são casas do braço, não acordes.
+function linhaDeTab(l){
+  l=String(l||'');
+  // depois da barra vem a corda (hífen ou a casa e um hífen): "C | G" é linha de acordes com barra de compasso
+  return /^\s*[A-Ga-g](?:#|b)?\s*\|\s*(?:-|\d+-)/.test(l)||(l.indexOf('|')>=0&&(l.match(/-/g)||[]).length>=6);
+}
+// função pedacosDaLinha: recebe uma linha e devolve {frente, pedacos}. frente é o título de seção que vem antes dos
+// acordes ("[Intro] C G"), com os espaços dele; só é título o colchete que não é acorde. Cada pedaço é uma palavra do
+// resto da linha: {texto, indice, antes, nucleo, depois, marca, acorde}. O parêntese colado no acorde ("(C", "G)")
+// fica em antes e depois, para o acorde ser reconhecido e transposto sem perder o parêntese; o parêntese que é do
+// próprio acorde ("C#m7(b5)") continua no núcleo. É a mesma leitura para reconhecer, transpor e destacar os acordes.
+function pedacosDaLinha(l){
+  l=String(l||'');
+  var frente='',m=l.match(/^\s*\[([^\[\]]*)\]/);
+  if(m&&!ehAcorde(m[1].trim()))frente=m[0];
+  var pedacos=[],re=/\S+/g,p;
+  re.lastIndex=frente.length;
+  while((p=re.exec(l))){
+    var t=p[0],ped={texto:t,indice:p.index,antes:'',nucleo:t,depois:'',marca:RE_MARCA.test(t),acorde:false};
+    if(!ped.marca){
+      if(ped.nucleo.charAt(0)==='('){ped.antes='(';ped.nucleo=ped.nucleo.slice(1);}
+      // o parêntese do fim só é de fora quando sobra: em "C#m7(b5)" ele fecha o que o acorde abriu
+      if(ped.nucleo.slice(-1)===')'&&ped.nucleo.split(')').length>ped.nucleo.split('(').length){
+        ped.depois=')';ped.nucleo=ped.nucleo.slice(0,-1);}
+      ped.acorde=ehAcorde(ped.nucleo);
+    }
+    pedacos.push(ped);
+  }
+  return {frente:frente,pedacos:pedacos};
+}
+// função linhaDeCifra: recebe uma linha e diz se ela é uma linha de acordes: tirando o título de seção da frente e as
+// marcas, pelo menos 70% das palavras são acordes. Linha de tablatura nunca é linha de acordes.
 function linhaDeCifra(l){
-  var t=l.trim().split(/\s+/).filter(Boolean);
+  if(linhaDeTab(l))return false;
+  var t=pedacosDaLinha(l).pedacos.filter(function(p){return !p.marca;});
   if(!t.length||t.length>12)return false;
-  var ok=0;for(var i=0;i<t.length;i++)if(ehAcorde(t[i]))ok++;
+  var ok=0;for(var i=0;i<t.length;i++)if(t[i].acorde)ok++;
   return ok/t.length>=0.7;
 }
-// função transporLinha: recebe uma linha só de acordes, os semitons e se o tom pede bemol, e devolve a linha transposta.
-// Cada acorde fica na coluna em que estava, para continuar em cima da mesma sílaba da letra.
+// função transporLinha: recebe uma linha de acordes, os semitons e se o tom pede bemol, e devolve a linha transposta.
+// Cada acorde fica na coluna em que estava, para continuar em cima da mesma sílaba da letra. Só o que é acorde anda:
+// o título de seção da frente, os parênteses, as marcas de repetição e qualquer outra palavra ficam como estão.
 function transporLinha(l,s,b){
-  var out='',re=/\S+/g,m;
-  while((m=re.exec(l))){
-    while(out.length<m.index)out+=' ';
+  var partes=pedacosDaLinha(l),out=partes.frente;
+  partes.pedacos.forEach(function(p){
+    while(out.length<p.indice)out+=' ';
     // o acorde anterior pode ter ficado mais comprido (Dm vira Bbm) e ocupado esta coluna:
     // aí entra um espaço, senão dois acordes se leriam como um só
     if(out&&out.charAt(out.length-1)!==' ')out+=' ';
-    out+=(transporAcorde(m[0],s,b)||m[0]);
-  }
+    out+=p.acorde?p.antes+transporAcorde(p.nucleo,s,b)+p.depois:p.texto;
+  });
   return out;
 }
 function raiz(t){var m=String(t||'').match(/^([A-G](?:#|b)?)/);return m?m[1]:'';}
-function semitons(it){
-  if(!it.tomOriginal||!it.tomShow)return 0;
-  var a=SEMI[raiz(it.tomOriginal)],b=SEMI[raiz(it.tomShow)];
-  if(a===undefined||b===undefined)return 0;
+// função mesmoModo: recebe dois tons e diz se os dois são maiores ou os dois são menores. Menor é o "m" logo depois da
+// nota e do sustenido ou bemol. De um tom maior para um menor não se conta semitons: Em é o relativo de G e usa os
+// mesmos acordes, e "3 semitons para baixo" daria todos os acordes errados.
+function mesmoModo(a,b){
+  function menor(t){return /^[A-G](?:#|b)?m(?!aj)/.test(String(t||''));}
+  return menor(a)===menor(b);
+}
+// função distanciaDeTons: recebe dois tons e devolve os semitons do primeiro até o segundo pelo caminho mais curto
+// (de -5 a 6), ou null quando um deles não é um tom ou quando um é maior e o outro é menor.
+function distanciaDeTons(de,para){
+  var a=SEMI[raiz(de)],b=SEMI[raiz(para)];
+  if(a===undefined||b===undefined||!mesmoModo(de,para))return null;
   var d=((b-a)%12+12)%12;
   return d>6?d-12:d;
 }
+function semitons(it){
+  if(!it.tomOriginal||!it.tomShow)return 0;
+  return distanciaDeTons(it.tomOriginal,it.tomShow)||0;
+}
+// função capoSeguro: recebe a casa do capotraste como veio do banco ou do formulário e devolve um inteiro de 1 a 11;
+// qualquer outra coisa vira 0 (sem capotraste). O banco é aberto, e o número entra em conta de transposição.
+function capoSeguro(v){
+  var n=typeof v==='string'&&/^\d+$/.test(v)?parseInt(v,10):v;
+  return typeof n==='number'&&n>=1&&n<=11&&Math.floor(n)===n?n:0;
+}
+// função cifraParaTocar: recebe a música e devolve a cifra como deve aparecer: {texto, semitons, capo, aviso}.
+// A conta sai do tom em que a cifra está escrita (tomCifra; sem ele, o tom original, como antes) até o tom do show.
+// - sem tom do show ou sem tom da cifra: o texto como foi guardado, com o capotraste da cifra;
+// - um tom maior e o outro menor: o texto como foi guardado e aviso 'modo';
+// - com capotraste, quando o tom do show é o tom que a cifra soa (tom da cifra mais as casas do capotraste):
+//   o texto como foi guardado, com o capotraste;
+// - nos outros casos: os acordes reais no tom do show, sem capotraste.
+// Sempre a partir do texto guardado, nunca de um texto já transposto.
+function cifraParaTocar(it){
+  var tomDe=it.tomCifra||it.tomOriginal,capo=capoSeguro(it.capoCifra);
+  var r={texto:it.cifra||'',semitons:0,capo:capo,aviso:''};
+  var a=SEMI[raiz(tomDe)],b=SEMI[raiz(it.tomShow)];
+  if(a===undefined||b===undefined)return r;
+  if(!mesmoModo(tomDe,it.tomShow)){r.aviso='modo';return r;}
+  if(capo&&(a+capo)%12===b)return r;
+  r.semitons=distanciaDeTons(tomDe,it.tomShow);
+  r.capo=0;
+  r.texto=transporTexto(r.texto,r.semitons,bemol(it.tomShow));
+  return r;
+}
+// função transporTexto: recebe a cifra, os semitons e se o tom pede bemol, e devolve a cifra transposta. Só acorde
+// anda: nas linhas de acordes, por transporLinha; nas outras, só o colchete que é acorde ("[Am]la la"). Título de
+// seção ("[Final]"), tablatura e letra saem iguais.
 function transporTexto(txt,s,b){
   if(!txt)return '';
   if(!s)return txt;
-  var temColchete=/\[[A-G][^\]\n]{0,10}\]/.test(txt);
-  if(temColchete)return txt.replace(/\[([^\]\n]{1,12})\]/g,function(_,c){
-    var n=transporAcorde(c.trim(),s,b);return '['+(n||c)+']';});
-  return txt.split('\n').map(function(l){return linhaDeCifra(l)?transporLinha(l,s,b):l;}).join('\n');
+  return txt.split('\n').map(function(l){
+    var tipo=tipoDeLinha(l);
+    if(tipo==='acordes')return transporLinha(l,s,b);
+    if(tipo!=='letra')return l;
+    return l.replace(/\[([^\[\]\n]{1,12})\]/g,function(tudo,c){
+      return ehAcorde(c.trim())?'['+transporAcorde(c.trim(),s,b)+']':tudo;});
+  }).join('\n');
 }
+// função pintarCifra: recebe a cifra e devolve o HTML dela, com os acordes das linhas de acordes em destaque.
+// O critério é o mesmo da transposição: título de seção, parênteses e marcas não são destacados.
 function pintarCifra(txt){
   return txt.split('\n').map(function(l){
-    if(!linhaDeCifra(l))return esc(l);
-    return esc(l).replace(/\S+/g,function(t){return '<b>'+t+'</b>';});
+    if(tipoDeLinha(l)!=='acordes')return esc(l);
+    var partes=pedacosDaLinha(l),out=esc(partes.frente),pos=partes.frente.length;
+    partes.pedacos.forEach(function(p){
+      out+=esc(l.slice(pos,p.indice))+(p.acorde?esc(p.antes)+'<b>'+esc(p.nucleo)+'</b>'+esc(p.depois):esc(p.texto));
+      pos=p.indice+p.texto.length;
+    });
+    return out+esc(l.slice(pos));
   }).join('\n');
 }
 
@@ -2087,23 +2208,87 @@ function tomComAtencao(t){
 
 /* ===== leitor de colagem (D-05) ===== */
 var LIXO=/^(cifra\s*club|cifraclub|tom\s*:|capotraste|afina[çc][ãa]o|ver v[íi]deo|veja tamb[ée]m|imprimir|tocar|ouvir|aumentar|diminuir|transpor|v[íi]deo aula|\s*\d+\s*)$/i;
-function analisar(txt){
-  var r={tom:null,cifra:'',letra:'',linhasAcorde:0,reconheceu:false};
-  if(!txt||!txt.trim())return r;
-  var linhas=txt.replace(/\r/g,'').split('\n');
+// O que abre uma linha de cabeçalho do site: capotraste e afinação seguidos de ":" ou de texto. A linha do tom só é
+// cabeçalho com ":" ou com um tom logo depois ("tom Bbm"): um verso que começa com a palavra "tom" continua letra.
+var RE_CABECALHO=/^(?:capos?traste|afina[çc][ãa]o)(?:\s*:|\s+\S)/i;
+var RE_LINHA_TOM=/^[Tt][Oo][Mm]\s*(?::|\s[A-G](?:#|b)?m?(?![A-Za-zÀ-ÿ0-9#]))/;
+// função temAcordeEmColchete: recebe uma linha e diz se ela tem um acorde entre colchetes no meio da letra ("[C]la la").
+function temAcordeEmColchete(l){
+  var re=/\[([^\[\]\n]{1,12})\]/g,m;
+  while((m=re.exec(l)))if(ehAcorde(m[1].trim()))return true;
+  return false;
+}
+// função tipoDeLinha: recebe uma linha do texto colado e devolve o que ela é: 'vazia', 'cabecalho' (o tom, o
+// capotraste, a afinação e as sobras do site, que não ficam na cifra), 'secao' (só um título entre colchetes, como
+// "[Refrão]"), 'tab' (tablatura), 'acordes' ou 'letra'. "[Am]" sozinho é acorde entre colchetes, não título.
+function tipoDeLinha(l){
+  var t=String(l||'').trim();
+  if(!t)return 'vazia';
+  if(LIXO.test(t)||RE_CABECALHO.test(t)||RE_LINHA_TOM.test(t))return 'cabecalho';
+  var sec=t.match(/^\[([^\[\]]+)\]$/);
+  if(sec&&!ehAcorde(sec[1].trim()))return 'secao';
+  if(linhaDeTab(t))return 'tab';
+  return linhaDeCifra(t)?'acordes':'letra';
+}
+// função lerCabecalho: recebe as linhas do texto colado e devolve {tom, forma, capo}, lidos nas 30 primeiras:
+// tom é o tom que soa ("Tom: Bb"); forma é o tom em que os acordes estão escritos ("forma dos acordes no tom de G");
+// capo é a casa do capotraste, de 1 a 11 ("Capotraste na 3ª casa", "Capostraste", "Capotraste: 2").
+// O que não achar vem null.
+function lerCabecalho(linhas){
+  var r={tom:null,forma:null,capo:null};
+  // a nota tem de vir em maiúscula e acabar ali: "Am7" é acorde, não tom, e "Dó" não é a nota D
+  var RE_TOM=/^\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-zÀ-ÿ0-9#])/;
   for(var i=0;i<Math.min(linhas.length,30);i++){
-    // o tom é lido inteiro: a nota, o sustenido ou bemol e o "m" do menor ("Tom: Am" é lá menor, não lá maior).
-    // A nota tem de vir em maiúscula e acabar ali: "Tom: Am7" é acorde, não tom, e "Tom: Dó" não é a nota D.
-    var m=linhas[i].match(/\b[Tt][Oo][Mm]\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-zÀ-ÿ0-9#])/);
-    if(m&&SEMI[raiz(m[1])]!==undefined){r.tom=m[1];break;}
+    var l=linhas[i],m;
+    if(r.forma===null){
+      m=l.match(/forma\s+dos\s+acordes\s+no\s+tom\s+de([^)]*)/i);
+      if(m){m=m[1].match(RE_TOM);if(m)r.forma=m[1];}
+    }
+    if(r.tom===null){
+      // o tom é lido inteiro: a nota, o sustenido ou bemol e o "m" do menor ("Tom: Am" é lá menor, não lá maior)
+      m=l.match(/\b[Tt][Oo][Mm]\s*:?\s*([A-G](?:#|b)?m?)(?![A-Za-zÀ-ÿ0-9#])/);
+      if(m&&SEMI[raiz(m[1])]!==undefined)r.tom=m[1];
+    }
+    if(r.capo===null){
+      m=l.match(/capos?traste\s*(?:na\s*|:\s*)?(\d{1,2})/i);
+      if(m&&capoSeguro(m[1]))r.capo=capoSeguro(m[1]);
+    }
   }
-  var limpas=linhas.filter(function(l){return !LIXO.test(l.trim());});
-  var letra=[];
-  for(var j=0;j<limpas.length;j++){
-    if(linhaDeCifra(limpas[j]))r.linhasAcorde++;else letra.push(limpas[j]);
-  }
+  return r;
+}
+// LIMITE_DA_COLAGEM: acima disto o texto não é uma cifra (a página inteira de um site, por exemplo) e não é analisado.
+var LIMITE_DA_COLAGEM=20000;
+// função analisar: recebe o texto colado e devolve o que o app leu: {tom, tomCifra, capo, confira, cifra, letra,
+// linhasAcorde, temTab, reconheceu, grande}. tom é o tom que soa; tomCifra, o tom em que os acordes estão escritos
+// (a "forma dos acordes" ou, sem ela, o próprio tom); confira diz o que pedir para conferir: 'capo' (há capotraste e
+// o texto não diz em que tom os acordes estão escritos) ou 'conta' (o tom da cifra mais o capotraste não dá o tom
+// que soa). cifra é o texto sem o cabeçalho e as sobras do site, no desenho original; letra são as linhas de letra
+// e os títulos de seção, sem os espaços da frente. O app não corrige nada do que foi colado.
+function analisar(txt){
+  var r={tom:null,tomCifra:null,capo:null,confira:'',cifra:'',letra:'',linhasAcorde:0,temTab:false,reconheceu:false,grande:false};
+  if(!txt||!txt.trim())return r;
+  if(txt.length>LIMITE_DA_COLAGEM){r.grande=true;return r;}
+  var linhas=txt.replace(/\r/g,'').split('\n');
+  var cab=lerCabecalho(linhas);
+  r.tom=cab.tom;r.tomCifra=cab.forma||cab.tom;r.capo=cab.capo;
+  if(cab.capo&&!cab.forma)r.confira='capo';
+  else if(cab.forma&&cab.tom&&(SEMI[raiz(cab.forma)]+(cab.capo||0))%12!==SEMI[raiz(cab.tom)])r.confira='conta';
+  var cifra=[],letra=[];
+  linhas.forEach(function(l){
+    var tipo=tipoDeLinha(l);
+    if(tipo==='cabecalho')return;
+    cifra.push(l);
+    if(tipo==='acordes')r.linhasAcorde++;
+    else if(tipo==='tab')r.temTab=true;
+    else if(tipo==='letra'&&temAcordeEmColchete(l)){
+      // acordes entre colchetes no meio da letra: a linha conta como de acordes, e a letra fica sem eles
+      r.linhasAcorde++;
+      letra.push(l.replace(/\[([^\[\]\n]{1,12})\]/g,function(tudo,c){return ehAcorde(c.trim())?'':tudo;}).replace(/^\s+/,''));
+    }else letra.push(l.replace(/^\s+/,''));
+  });
   r.reconheceu=r.linhasAcorde>0;
-  r.cifra=limpas.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  // só as linhas em branco do começo e do fim saem: os espaços da frente da primeira linha são o desenho da cifra
+  r.cifra=cifra.join('\n').replace(/\n{3,}/g,'\n\n').replace(/^(?:[ \t]*\n)+/,'').replace(/\s+$/,'');
   r.letra=letra.join('\n').replace(/\n{3,}/g,'\n\n').trim();
   return r;
 }
@@ -2113,36 +2298,67 @@ function normalizar(s){
   return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'')
     .toLowerCase().replace(/[^a-z0-9%]+/g,' ').trim();
 }
-function analisarLote(txt){
-  var mapa={};
-  estado.itens.forEach(function(it){
-    if(it.tipo==='musica'){var n=normalizar(it.titulo); if(n)mapa[n]=it;}
+// função analisarLote: recebe o texto colado e a lista de músicas onde procurar os nomes ([{musicaId, titulo}]: as
+// do setlist ou as do banco) e devolve um bloco por música achada: {item, titulo, letra, tipo, r}. O nome da música
+// vem sozinho numa linha e o texto dela vem embaixo. tipo é 'cifra' quando o bloco tem linha de acordes (r é a
+// leitura de analisar) e 'letra' quando não tem. Nome que casa com duas músicas diferentes vira {repetido: titulo}:
+// não dá para saber de qual é, e o texto dele fica de fora.
+function analisarLote(txt,musicas){
+  var mapa={},repetidos={};
+  (musicas||[]).forEach(function(it){
+    var n=normalizar(it.titulo);
+    if(!n)return;
+    if(tem(mapa,n)&&mapa[n].musicaId!==it.musicaId)repetidos[n]=true;
+    if(!tem(mapa,n))mapa[n]=it;
   });
   var atual=null, blocos=[];
   (txt||'').replace(/\r/g,'').split('\n').forEach(function(l){
     var n=normalizar(l);
-    if(n && mapa[n]!==undefined){
+    if(n && tem(mapa,n)){
       if(atual)blocos.push(atual);
-      atual={item:mapa[n], titulo:mapa[n].titulo, linhas:[]};
+      atual=tem(repetidos,n)?{repetido:mapa[n].titulo, linhas:[]}:{item:mapa[n], titulo:mapa[n].titulo, linhas:[]};
     } else if(atual) atual.linhas.push(l);
   });
   if(atual)blocos.push(atual);
   return blocos.map(function(b){
     b.letra=b.linhas.join('\n').replace(/^\n+|\n+$/g,'').replace(/\n{3,}/g,'\n\n');
+    if(!b.repetido){b.r=analisar(b.letra);b.tipo=b.r.linhasAcorde>0?'cifra':'letra';}
     return b;
-  }).filter(function(b){return b.letra.trim();});
+  }).filter(function(b){return b.repetido||b.letra.trim();});
 }
-// função caminhosDeLetras: recebe a árvore e os blocos de analisarLote e devolve os caminhos que gravam a letra de cada
-// música. Não confere o cantor: isso é só do formulário. Música que não existe mais fica de fora.
-function caminhosDeLetras(arv,blocos){
+// função caminhosDeLote: recebe a árvore e os blocos de analisarLote e devolve os caminhos a gravar, numa gravação só.
+// Bloco de letra grava a letra da música; bloco de cifra grava o mesmo que "Colar cifra", sem trocar a letra que a
+// música já tem. Nome repetido não grava nada. Não confere o cantor: isso é só do formulário. Música que não existe
+// mais fica de fora.
+function caminhosDeLote(arv,blocos){
   var c={};
-  blocos.forEach(function(b){if(musicaExiste(arv,b.item.musicaId))c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
+  blocos.forEach(function(b){
+    if(b.repetido||!musicaExiste(arv,b.item.musicaId))return;
+    if(b.tipo!=='cifra'){c['musicas/'+b.item.musicaId+'/letra']=b.letra;return;}
+    var doBloco=caminhosDeColarCifra(arv,b.item.musicaId,b.r,{tomCifra:b.r.tomCifra,capo:b.r.capo,trocarLetra:false});
+    Object.keys(doBloco).forEach(function(k){c[k]=doBloco[k];});
+  });
   return c;
 }
-function modalLetras(){
-  var titulos=estado.itens.filter(function(i){return i.tipo==='musica';})
-    .map(function(i){return i.titulo;});
-  abrirModal('Colar várias letras',
+// função contarLote: recebe a árvore e os blocos de analisarLote e devolve quantos são cifra e quantos são letra,
+// {cifras, letras}, sem contar nome repetido nem música que não existe mais.
+function contarLote(arv,blocos){
+  var n={cifras:0,letras:0};
+  blocos.forEach(function(b){
+    if(b.repetido||!musicaExiste(arv,b.item.musicaId))return;
+    if(b.tipo==='cifra')n.cifras++;else n.letras++;
+  });
+  return n;
+}
+// função textoDoLote: recebe a contagem de contarLote e devolve "2 cifras e 1 letra".
+function textoDoLote(n){
+  return n.cifras+(n.cifras===1?' cifra':' cifras')+' e '+n.letras+(n.letras===1?' letra':' letras');
+}
+// função modalLetras: abre a janela "Colar várias": várias cifras ou letras de uma vez, cada uma embaixo do nome da
+// música. musicas é a lista onde os nomes são procurados (musicasDaArea: as do setlist aberto ou as do banco).
+function modalLetras(musicas){
+  var titulos=musicas.map(function(i){return i.titulo;});
+  abrirModal('Colar várias',
     '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Cole tudo de uma vez. Antes de cada letra, '+
     'ponha <strong>o nome da música sozinho numa linha</strong>, exatamente como está na lista. '+
     'Acento e maiúscula não importam.</p>'+
@@ -2155,25 +2371,36 @@ function modalLetras(){
   function(m){
     el('L-cancelar').onclick=function(){m.remove();};
     el('L-analisar').onclick=function(){
-      var blocos=analisarLote(el('L-txt').value), pv=el('L-previa');
-      if(!blocos.length){
-        pv.innerHTML='<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
+      var blocos=analisarLote(el('L-txt').value,musicas), pv=el('L-previa');
+      var usaveis=blocos.filter(function(b){return !b.repetido;});
+      // nome que casa com duas músicas fica de fora, e o app diz qual
+      var h=blocos.filter(function(b){return b.repetido;}).map(function(b){
+        return '<div class="aviso cuidado">Nome repetido no banco: '+esc(b.repetido)+'. Cole esta pela tela da música.</div>';}).join('');
+      if(!usaveis.length){
+        pv.innerHTML=h||'<div class="aviso cuidado">Não reconheci nenhum nome de música. '+
           'Confira se cada letra vem depois do título sozinho numa linha.</div>';return;}
-      var jaTem=blocos.filter(function(b){return b.item.letra;}).length;
-      var h='<div class="aviso">Achei letra para <strong>'+blocos.length+'</strong> música'+
-        (blocos.length===1?'':'s')+':<br>'+esc(blocos.map(function(b){return b.titulo;}).join(' · '))+'</div>';
-      if(jaTem)h+='<div class="aviso cuidado">'+jaTem+' já tinha letra. Usar vai <strong>substituir</strong>.</div>';
+      // o que vai ser trocado: a letra nos blocos de letra, a cifra nos blocos de cifra (a letra desses não é trocada)
+      var doBanco=(arvore&&arvore.musicas)||{};
+      function jaTem(tipo,campo){
+        return usaveis.filter(function(b){return (b.tipo==='cifra')===(tipo==='cifra')&&(doBanco[b.item.musicaId]||{})[campo];}).length;
+      }
+      var comLetra=jaTem('letra','letra'),comCifra=jaTem('cifra','cifra');
+      h='<div class="aviso"><strong>'+textoDoLote(contarLote(arvore,usaveis))+'</strong><br>'+
+        usaveis.map(function(b){return esc(b.titulo)+': '+(b.tipo==='cifra'?'cifra':'letra');}).join(' · ')+'</div>'+h;
+      if(comLetra)h+='<div class="aviso cuidado">'+comLetra+' já tinha letra. Usar vai <strong>substituir</strong>.</div>';
+      if(comCifra)h+='<div class="aviso cuidado">'+comCifra+' já tinha cifra. Usar vai <strong>substituir</strong>.</div>';
       h+='<div class="form-acoes"><button class="b-cancelar" id="L-nao">Cancelar</button>'+
-         '<button class="b-salvar" id="L-sim">Usar nas '+blocos.length+'</button></div>';
+         '<button class="b-salvar" id="L-sim">Usar nas '+usaveis.length+'</button></div>';
       pv.innerHTML=h;
       el('L-nao').onclick=function(){m.remove();};
       el('L-sim').onclick=function(){
-        var c=caminhosDeLetras(arvore,blocos),n=Object.keys(c).length;
+        var c=caminhosDeLote(arvore,usaveis),n=contarLote(arvore,usaveis);
         // todas as músicas foram apagadas por outro aparelho com esta janela aberta: nada é gravado
-        if(!n){aviso(TXT_NAO_GUARDOU);return;}
+        if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
         gravar(c).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
-          m.remove();aviso(n===1?'1 letra colada.':n+' letras coladas.');
+          m.remove();
+          aviso(n.cifras?textoDoLote(n)+'.':n.letras===1?'1 letra colada.':n.letras+' letras coladas.');
         });
       };
     };
@@ -3121,6 +3348,10 @@ function pintarOrganizar(){
   el('o-editar').hidden=el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
   el('o-ir').hidden=!banco||!idShowAberto;
   el('o-ir').textContent='Organizar o setlist '+(estado.show.nome||'Setlist App');
+  // fila "Falta cifra": as músicas do setlist no Organizar, as do banco em "Todas as músicas"
+  var semCifra=arvore&&(banco||show)?musicasSemCifra(arvore,banco?null:show).length:0;
+  el('o-cifras').hidden=!arvore||(!banco&&!show);
+  el('o-cifras').textContent='Cifras'+(semCifra?' · faltam '+semCifra:'');
   el('o-fora').hidden=!fora;
   el('o-fora').textContent=fora+' fora das regras';
   el('o-fora').setAttribute('aria-pressed',filtrosOrg.soFora?'true':'false');
@@ -3522,6 +3753,7 @@ el('o-fora').onclick=function(){
 // "Filtrar", no celular: mostra e esconde os filtros
 el('o-filtrar').onclick=function(){filtrosAbertosOrg=!filtrosAbertosOrg;pintarOrganizar();};
 el('o-nome').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();criarPelaLinha();}};
+el('o-cifras').onclick=function(){abrirFilaDeCifras(modoAtual==='musicas'?null:setlistDoOrganizar());};
 el('o-pausa').onclick=function(){criarItemPelaTabela('pausa');};
 el('o-bloco').onclick=function(){criarItemPelaTabela('bloco');};
 el('o-cantores').onclick=function(e){
@@ -3799,12 +4031,28 @@ function vazioComLink(it,texto){
        'border-color:var(--brasa);color:var(--brasa)">Abrir letra e cifra no site ↗</a>';
   }
   var busca='https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
-  // no Palco não há "Editar": ali fica só o caminho para achar a letra, sem a instrução de colar
   h+='<p class="sem" style="padding-top:14px;font-size:13px">Não abriu? '+
-     '<a href="'+busca+'" target="_blank" rel="noopener noreferrer" style="color:var(--brasa)">buscar a cifra</a>.'+
-     (noPalco?'':'<br><br>Pra aparecer aqui em letra grande, copie o texto no site e use '+
-     '<strong>Editar → Colar cifra</strong>.')+'</p>';
+     '<a href="'+busca+'" target="_blank" rel="noopener noreferrer" style="color:var(--brasa)">buscar a cifra</a>.</p>';
+  // no Palco não se cola: ali fica só o caminho para achar a letra e a cifra
+  if(!noPalco)h+='<button class="m-btn" data-colar style="width:100%;min-height:54px;font-size:15px">Colar cifra</button>';
   return h;
+}
+// função ligarColar: liga o botão "Colar cifra" da aba sem conteúdo à janela de colar da música aberta.
+function ligarColar(dentro,it){
+  var b=dentro.querySelector('[data-colar]');
+  if(b)b.onclick=function(){modalColar(it.musicaId);};
+}
+// função rodapeDaCifra: recebe a música e o resultado de cifraParaTocar e devolve as linhas que ficam embaixo da
+// cifra: que os acordes já estão no tom do show, em que casa vai o capotraste, o pedido de conferir quando um tom é
+// maior e o outro é menor (a cifra não foi transposta) e, com a cifra transposta, que a tablatura continua no tom
+// em que foi colada.
+function rodapeDaCifra(it,tocar){
+  var linhas=[];
+  if(tocar.semitons!==0)linhas.push('Acordes já no tom do show ('+esc(it.tomShow)+').');
+  if(tocar.capo)linhas.push('Capotraste na '+esc(textoDoCapo(tocar.capo))+'.');
+  if(tocar.aviso==='modo')linhas.push('Confira o tom da cifra.');
+  if(tocar.semitons!==0&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
+  return linhas.length?'<p class="sem" style="padding:4px 0 0">'+linhas.join('<br>')+'</p>':'';
 }
 function renderConteudo(){
   var it=itemAtual(),c=el('m-conteudo');c.innerHTML='';
@@ -3813,7 +4061,7 @@ function renderConteudo(){
       (it.notas?'<br><br>'+esc(it.notas):'')+'</p>';return;
   }
   if(abaAtual==='letra'){
-    if(!it.letra){c.innerHTML=vazioComLink(it,'A letra ainda não está guardada aqui.');return;}
+    if(!it.letra){c.innerHTML=vazioComLink(it,'A letra ainda não está guardada aqui.');ligarColar(c,it);return;}
     blocosVoz(it.letra).forEach(function(b){
       var d=document.createElement('div');d.className='letra-bloco';
       if(b.cor)d.style.borderLeftColor=b.cor;
@@ -3824,13 +4072,11 @@ function renderConteudo(){
     });
   }else if(abaAtual==='cifra'){
     if(!it.cifra){
-      var avisoTom = it.tomShow||it.tomOriginal
-        ? ' No site, transponha para <strong>'+esc(it.tomShow||it.tomOriginal)+'</strong>.' : '';
-      c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+avisoTom);return;}
-    var s=semitons(it);
-    var txt=transporTexto(it.cifra,s,bemol(it.tomShow));
-    c.innerHTML='<pre class="cifra-txt" style="--tam:'+tamanho+'px">'+pintarCifra(txt)+'</pre>'+
-      (s!==0?'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show ('+esc(it.tomShow)+').</p>':'');
+      // não é mais preciso transpor no site: o app passa a cifra colada para o tom do show. No Palco não se cola
+      c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+(noPalco?'':' Copie no site como está; o app passa para o tom do show.'));
+      ligarColar(c,it);return;}
+    var tocar=cifraParaTocar(it);
+    c.innerHTML='<pre class="cifra-txt" style="--tam:'+tamanho+'px">'+pintarCifra(tocar.texto)+'</pre>'+rodapeDaCifra(it,tocar);
   }else{
     c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
       :'<p class="sem">Sem anotações.</p>';
@@ -3855,6 +4101,17 @@ function htmlDasOpcoesDeTom(valor){
 // com o valor guardado escolhido.
 function htmlDoSelectDeTom(id,valor){
   return '<select id="'+esc(id)+'">'+htmlDasOpcoesDeTom(valor)+'</select>';
+}
+// função textoDoCapo: recebe a casa do capotraste e devolve como ela se lê: "3ª casa", ou "Sem capotraste".
+function textoDoCapo(casa){
+  return capoSeguro(casa)?capoSeguro(casa)+'ª casa':'Sem capotraste';
+}
+// função htmlDoSelectDeCapo: recebe o id do campo e a casa guardada e devolve a lista do capotraste da cifra
+// ("Sem capotraste" e da 1ª à 11ª casa), com a casa guardada escolhida. Serve ao formulário e à janela de colar.
+function htmlDoSelectDeCapo(id,valor){
+  var lista=[];
+  for(var casa=0;casa<=11;casa++)lista.push([casa,textoDoCapo(casa)]);
+  return '<select id="'+esc(id)+'">'+opcoes(lista,capoSeguro(valor))+'</select>';
 }
 function abrirForm(){
   var it=itemAtual();
@@ -3903,6 +4160,10 @@ function abrirForm(){
       '<button class="m-btn" id="f-colar" style="width:100%;margin-bottom:7px">📋 Colar cifra de um site</button>'+
       '<textarea id="f-cifra">'+esc(it.cifra||'')+'</textarea>'+
       '<p class="ajuda">Acordes acima da letra. A transposição usa isto.</p></div>'+
+      '<div class="dois"><div class="campo"><label for="f-tomc">A cifra está escrita em</label>'+
+      htmlDoSelectDeTom('f-tomc',it.tomCifra)+'</div>'+
+      '<div class="campo"><label for="f-capo">Capotraste da cifra</label>'+
+      htmlDoSelectDeCapo('f-capo',it.capoCifra)+'</div></div>'+
       '<div class="campo"><label for="f-letra">Letra</label>'+
       '<textarea id="f-letra" class="letra">'+esc(it.letra||'')+'</textarea>'+
       '<p class="ajuda">Uma linha com só o nome e dois pontos (ex.: <strong>Pai:</strong>) troca a voz dali pra frente.</p></div>'+
@@ -3930,7 +4191,7 @@ function abrirForm(){
       };
       mc.appendChild(b);
     });
-    el('f-colar').onclick=modalColar;
+    el('f-colar').onclick=function(){modalColar(it.musicaId);};
     el('f-apagar').onclick=function(){modalApagarMusica(it);};
   }
   el('f-cancelar').onclick=function(){el('m-form').hidden=true;el('m-leitura').hidden=false;};
@@ -3989,6 +4250,9 @@ function lerForm(tipo){
   v.linkCifra=completarLink(el('f-linkc').value);
   v.linkVideo=completarLink(el('f-linkv').value);
   v.cifra=el('f-cifra').value;
+  // em branco e "Sem capotraste" valem null: gravar null tira o campo do banco, e a cifra volta a usar o tom original
+  v.tomCifra=el('f-tomc').value||null;
+  v.capoCifra=capoSeguro(el('f-capo').value)||null;
   v.letra=el('f-letra').value;
   v.cantores=lerMarcados(el('f-cantores'));
   return v;
@@ -4069,63 +4333,184 @@ function abrirModal(titulo,corpoHTML,montar){
   if(montar)montar(m);
   return m;
 }
-function modalColar(){
-  var it=itemAtual();
-  var m=abrirModal('Colar cifra',
+// função abrirSiteDaCifra: recebe o endereço da cifra e abre o site. Em tela larga (a partir de 1100 px) tenta abrir
+// numa janela de meia tela, encostada à direita, para copiar com o app ao lado; devolve falso quando não abriu
+// (tela estreita ou navegador que não deixa), e aí quem chamou deixa o link abrir em aba nova. O navegador pode abrir
+// a janela como aba: não é falha.
+function abrirSiteDaCifra(url){
+  if(!LARGURA_LADO.matches)return false;
+  var tela=window.screen||{},largura=Math.round((tela.availWidth||1280)/2),altura=tela.availHeight||800;
+  var janela=null;
+  try{
+    janela=window.open(url,'cifra-site','width='+largura+',height='+altura+',left='+((tela.availLeft||0)+largura)+',top='+(tela.availTop||0));
+    // o site aberto não pode mexer na janela do app
+    if(janela)janela.opener=null;
+  }catch(e){janela=null;}
+  return !!janela;
+}
+// função restantesDaFila: recebe a fila "Falta cifra" ({idShow, puladas}) e devolve as músicas que ainda faltam nela.
+// A lista é calculada de novo a cada passo, com a árvore de agora: a música que ganhou cifra em outro aparelho sai sozinha.
+function restantesDaFila(arv,fila){
+  return musicasSemCifra(arv,fila.idShow).filter(function(m){return !tem(fila.puladas,m.id);});
+}
+// função abrirFilaDeCifras: abre a fila "Falta cifra" da área: com idShow, as músicas do setlist sem cifra, na ordem;
+// sem ele, as do banco. A janela de colar abre na primeira e passa para a próxima a cada "Usar" ou "Pular".
+function abrirFilaDeCifras(idShow){
+  var fila={idShow:idShow||null,puladas:{},feitas:0};
+  var faltam=restantesDaFila(arvore,fila);
+  if(!faltam.length){aviso('Todas as músicas têm cifra.');return;}
+  modalColar(faltam[0].id,fila);
+}
+// função modalColar: abre a janela "Colar cifra" da música idMusica (do banco). O texto é analisado assim que entra,
+// sem botão de analisar, e a janela mostra o que o app leu, deixa corrigir o tom e o capotraste da cifra e mostra as
+// prévias. Com fila ({idShow, puladas, feitas}), é a fila "Falta cifra": mostra "<n> de <total>", e "Usar e ir para a
+// próxima" e "Pular" passam para a música seguinte. Em falha de gravação a janela continua aberta, com o texto.
+function modalColar(idMusica,fila){
+  var mus=((arvore&&arvore.musicas)||{})[idMusica];
+  if(!mus){aviso(TXT_NAO_GUARDOU);return;}
+  var faltam=fila?restantesDaFila(arvore,fila).length:0;
+  var url=linkSeguro(mus.linkCifra)||buscaCifra(mus);
+  abrirModal('Colar cifra',
+    '<p class="colar-musica"><strong>'+esc(mus.titulo||'Sem título')+'</strong>'+(mus.artista?' · '+esc(mus.artista):'')+
+    (fila?'<span class="etq">'+(fila.feitas+1)+' de '+(fila.feitas+faltam)+'</span>':'')+'</p>'+
     '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Copie o <strong>texto</strong> da cifra no site e cole aqui. '+
     'Colar o link não funciona — a página não consegue ler endereços de fora.</p>'+
+    '<div class="colar-acoes"><button class="texto-btn" id="c-colar">Colar</button>'+
+    '<a class="texto-btn" id="c-site" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir a cifra no site ↗</a></div>'+
+    '<p class="campo-erro" id="c-dica" role="status" hidden>Toque e segure no campo para colar.</p>'+
     '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto copiado</label>'+
     '<textarea id="c-txt" placeholder="Cole aqui…" style="min-height:140px"></textarea></div>'+
-    '<div class="form-acoes" style="margin-top:0"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
-    '<button class="b-salvar" id="c-analisar">Analisar</button></div>'+
-    '<div id="c-previa"></div>',
+    '<div id="c-previa" aria-live="polite"></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">'+(fila?'Pular':'Cancelar')+'</button>'+
+    '<button class="b-salvar" id="c-usar">'+(fila?'Usar e ir para a próxima':'Usar')+'</button></div>',
   function(m){
-    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
-    el('c-analisar').onclick=function(){
-      var r=analisar(el('c-txt').value);
-      var p=el('c-previa');
-      if(!el('c-txt').value.trim()){p.innerHTML='<div class="aviso">Cole algum texto primeiro.</div>';return;}
-      var h='';
-      if(!r.reconheceu){
-        h+='<div class="aviso cuidado"><strong>Não consegui separar os acordes da letra.</strong><br>'+
-          'Vou pôr o texto inteiro na aba Cifra, sem separar — dá pra ajustar à mão depois.</div>';
-      }else{
-        h+='<div class="aviso">Achei <strong>'+r.linhasAcorde+'</strong> linha'+(r.linhasAcorde===1?'':'s')+
-          ' de acordes.'+(r.tom?' Tom lido: <strong>'+esc(r.tom)+'</strong> (sugerido — confira).':
-          ' Não achei o tom no texto.')+'<br><strong>Confira antes de usar.</strong></div>';
+    var campo=el('c-txt'),previa=el('c-previa'),espera=null;
+    // r: a última leitura do texto. escolha: o que a pessoa corrigiu nos campos (null segue o que foi lido).
+    var r=analisar(''),escolha={tomCifra:null,capo:null,trocar:null};
+    // função daMusica: devolve a música como está agora no banco (outro aparelho pode ter mudado com a janela aberta).
+    function daMusica(){return ((arvore&&arvore.musicas)||{})[idMusica]||{};}
+    // função opcoesDaJanela: devolve o que a janela mostra na hora de usar: tom e capotraste da cifra e se troca a letra.
+    function opcoesDaJanela(){
+      return {tomCifra:escolha.tomCifra===null?(r.tomCifra||''):escolha.tomCifra,
+        capo:escolha.capo===null?(r.capo||0):escolha.capo,
+        // sem letra guardada a letra entra; com letra guardada, só se a pessoa marcar
+        trocarLetra:escolha.trocar===null?!daMusica().letra:escolha.trocar,
+        soLetra:!r.reconheceu};
+    }
+    // função oQueConferir: devolve 'capo', 'conta' ou vazio. Enquanto a pessoa não mexe nos campos vale o que a
+    // leitura pediu; depois que ela corrige, o pedido some quando o tom da cifra mais o capotraste dá o tom lido.
+    function oQueConferir(o){
+      if(escolha.tomCifra===null&&escolha.capo===null)return r.confira;
+      if(!r.tom||!o.tomCifra||SEMI[raiz(o.tomCifra)]===undefined)return '';
+      return (SEMI[raiz(o.tomCifra)]+capoSeguro(o.capo))%12===SEMI[raiz(r.tom)]?'':(r.confira||'conta');
+    }
+    // função pintar: redesenha o que o app leu, os campos de correção, os avisos e as prévias.
+    function pintar(){
+      var o=opcoesDaJanela(),temLetra=!!daMusica().letra,h='',usar=el('c-usar');
+      usar.disabled=false;
+      if(!campo.value.trim()){previa.innerHTML='';return;}
+      if(r.grande){
+        previa.innerHTML='<div class="aviso cuidado">Texto grande demais para uma cifra.</div>';
+        usar.disabled=true;return;
       }
-      h+='<div class="previa"><div class="previa-cab">Vai pra aba Cifra</div>'+
-        '<pre class="previa-corpo">'+esc(r.cifra||'(vazio)')+'</pre></div>';
-      if(r.reconheceu)
+      var marcador='<button class="marcador regra" type="button" id="c-trocar" aria-pressed="'+(o.trocarLetra?'true':'false')+'">'+
+        '<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>Trocar também a letra</button>';
+      if(!r.reconheceu){
+        h+='<div class="aviso cuidado">Não achei acordes neste texto. Guardar só como letra?</div>';
+        // a letra guardada pode ter as partes de cada cantor: só é trocada se a pessoa marcar
+        if(temLetra){h+='<div class="colar-acoes">'+marcador+'</div>';usar.disabled=!o.trocarLetra;}
         h+='<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
           '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
-      if(it.cifra||it.letra)
-        h+='<div class="aviso cuidado">Esta música já tem conteúdo. Usar vai <strong>substituir</strong>.</div>';
-      h+='<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">Cancelar</button>'+
-        '<button class="b-salvar" id="c-usar">Usar</button></div>';
-      p.innerHTML=h;
-      el('c-cancelar').onclick=function(){m.remove();};
-      el('c-usar').onclick=function(){
-        var c=caminhosDeColarCifra(arvore,it.musicaId,r);
-        // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
-        if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
-        gravar(c).then(function(ok){
-          if(!ok)return; // em falha a janela continua aberta, com o texto colado
-          m.remove();abrirForm();aviso('Importado.');
-        });
-      };
+        previa.innerHTML=h;
+      }else{
+        var conferir=oQueConferir(o);
+        h+='<div class="aviso">'+(r.tom?'Tom lido: <strong>'+esc(r.tom)+'</strong>':'Não achei o tom no texto.')+
+          '<br>Achei <strong>'+r.linhasAcorde+'</strong> linha'+(r.linhasAcorde===1?'':'s')+' de acordes.'+
+          (r.temTab?'<br>Tem tablatura: fica na cifra, no tom em que foi colada.':'')+'</div>'+
+          '<div class="dois" style="margin-top:11px"><div class="campo"><label for="c-tomc">A cifra está escrita em</label>'+
+          htmlDoSelectDeTom('c-tomc',o.tomCifra)+'</div>'+
+          '<div class="campo"><label for="c-capo">Capotraste da cifra</label>'+htmlDoSelectDeCapo('c-capo',o.capo)+'</div></div>'+
+          (conferir?'<div class="aviso cuidado" style="margin-top:0">'+(conferir==='capo'?'Confira o tom da cifra.':'Confira o tom e o capotraste.')+'</div>':'')+
+          '<div class="colar-acoes">'+marcador+'</div>'+
+          '<div class="previa"><div class="previa-cab">Vai pra aba Cifra</div>'+
+          '<pre class="previa-corpo">'+esc(r.cifra||'(vazio)')+'</pre></div>'+
+          (r.letra&&(!temLetra||o.trocarLetra)?'<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
+          '<pre class="previa-corpo fluido">'+esc(r.letra)+'</pre></div>':'')+
+          (daMusica().cifra?'<div class="aviso cuidado">Esta música já tem cifra. Usar vai trocar.</div>':'');
+        previa.innerHTML=h;
+        el('c-tomc').onchange=function(){escolha.tomCifra=el('c-tomc').value;pintar();};
+        el('c-capo').onchange=function(){escolha.capo=capoSeguro(el('c-capo').value);pintar();};
+      }
+      if(el('c-trocar'))el('c-trocar').onclick=function(){escolha.trocar=!o.trocarLetra;pintar();el('c-trocar').focus();};
+    }
+    // função ler: analisa o texto do campo agora e redesenha.
+    function ler(){
+      clearTimeout(espera);
+      r=analisar(campo.value);
+      // o texto com mais de 20 mil letras não é analisado, mas a janela precisa saber que há texto
+      pintar();
+    }
+    // a análise espera a pessoa parar de digitar ou o texto colado entrar: analisar a cada letra travaria o campo
+    campo.oninput=function(){clearTimeout(espera);espera=setTimeout(ler,250);};
+    // função semColar: quando o navegador não deixa ler o que foi copiado, o foco vai para o campo, com a dica.
+    function semColar(){el('c-dica').hidden=false;campo.focus();}
+    el('c-colar').onclick=function(){
+      try{
+        navigator.clipboard.readText().then(function(t){
+          if(!t){semColar();return;}
+          el('c-dica').hidden=true;campo.value=t;ler();
+        },semColar);
+      }catch(e){semColar();} // navegador sem a função de ler o que foi copiado, ou página sem https
+    };
+    el('c-site').onclick=function(e){if(abrirSiteDaCifra(url))e.preventDefault();};
+    // função proxima: fecha esta janela e abre a da próxima música da fila; sem próxima, a fila acaba.
+    function proxima(){
+      m.remove();
+      fila.feitas++;
+      var resto=restantesDaFila(arvore,fila);
+      if(resto.length)modalColar(resto[0].id,fila);
+      else if(!musicasSemCifra(arvore,fila.idShow).length)aviso('Todas as músicas têm cifra.');
+    }
+    el('c-cancelar').onclick=function(){
+      if(!fila){m.remove();return;}
+      fila.puladas[idMusica]=true;proxima();
+    };
+    el('c-usar').onclick=function(){
+      ler();
+      if(!campo.value.trim()){previa.innerHTML='<div class="aviso">Cole algum texto primeiro.</div>';return;}
+      if(r.grande||el('c-usar').disabled)return;
+      var c=caminhosDeColarCifra(arvore,idMusica,r,opcoesDaJanela());
+      // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
+      if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
+      el('c-usar').disabled=true;
+      gravar(c).then(function(ok){
+        el('c-usar').disabled=false;
+        if(!ok)return; // em falha a janela continua aberta, com o texto colado
+        if(fila)proxima();else m.remove();
+        // com o formulário da música aberto por baixo, ele passa a mostrar o que foi guardado
+        if(!el('tela-musica').hidden&&!el('m-form').hidden)abrirForm();
+        aviso('Cifra guardada.');
+      });
     };
   });
 }
-// função caminhosDeColarCifra: recebe a árvore, o id da música e o resultado de analisar() e devolve os caminhos a gravar:
-// a cifra e, quando o texto foi reconhecido, a letra e o tom lido. Não confere o cantor: isso é só do formulário.
-// Música que não existe mais devolve vazio.
-function caminhosDeColarCifra(arv,idMusica,r){
+// função caminhosDeColarCifra: recebe a árvore, o id da música, o resultado de analisar() e as opções que a janela
+// mostra na hora de usar ({tomCifra, capo, trocarLetra, soLetra}; sem opções, vale o que foi lido) e devolve os
+// caminhos a gravar: a cifra, o tom e o capotraste da cifra (null apaga o campo); a letra, quando o texto foi
+// reconhecido e a música não tem letra ou a pessoa marcou trocar (a letra guardada pode ter as partes de cada cantor);
+// e o tom original, com o tom que soa, só quando ele está vazio. O tom do show nunca é mexido. Com soLetra (texto sem
+// acordes), só a letra. Não confere o cantor: isso é só do formulário. Música que não existe mais devolve vazio.
+function caminhosDeColarCifra(arv,idMusica,r,opcoes){
   var c={},base='musicas/'+idMusica+'/';
   if(!musicaExiste(arv,idMusica))return c;
+  var m=arv.musicas[idMusica];
+  opcoes=opcoes||{tomCifra:r.tomCifra,capo:r.capo};
+  if(opcoes.soLetra){c[base+'letra']=r.letra;return c;}
   c[base+'cifra']=r.cifra;
-  if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
-  if(r.tom)c[base+'tomOriginal']=r.tom;
+  c[base+'tomCifra']=opcoes.tomCifra||null;
+  c[base+'capoCifra']=capoSeguro(opcoes.capo)||null;
+  if(r.reconheceu&&r.letra&&(!m.letra||opcoes.trocarLetra))c[base+'letra']=r.letra;
+  if(r.tom&&!m.tomOriginal)c[base+'tomOriginal']=r.tom;
   return c;
 }
 function modalAjustes(){
@@ -4166,7 +4551,8 @@ function modalAjustes(){
     }
     pint();
     el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
-    el('a-letras').onclick=function(){m.remove();modalLetras();};
+    // a janela procura os nomes nas músicas da área que está na tela: o banco em "Todas as músicas", senão o setlist aberto
+    el('a-letras').onclick=function(){m.remove();modalLetras(musicasDaArea(arvore,modoAtual==='musicas'?null:idShowAberto));};
     // função pintarQuem: mostra no botão o nome de quem usa o aparelho, ou "Escolher" se ninguém foi escolhido.
     function pintarQuem(){
       var eu=pessoa(quemSou());
@@ -4821,10 +5207,165 @@ function verificar(){
   caso('nome da nota por extenso não é lido como outra nota',analisar('Tom: Dó\nC   F\nletra').tom,null);
   caso('nota por extenso com sustenido não é lida',analisar('Tom: Fá#\nF#   B\nletra').tom,null);
   caso('a palavra tom na letra não vira tom',analisar('Am   Dm\nsubiu o tom Demais na canção').tom,null);
+  // desde a Fase 2 o tom lido vai para o tom da cifra; o tom original só é preenchido quando está vazio
+  e=exemplo();e.musicas.i05.tomOriginal='';
   caso('colagem com tom menor grava o tom inteiro',
-    caminhosDeColarCifra(exemplo(),'i05',analisar('Tom: F#m\nF#m   Bm\nletra'))['musicas/i05/tomOriginal'],'F#m');
+    [caminhosDeColarCifra(e,'i05',analisar('Tom: F#m\nF#m   Bm\nletra'))['musicas/i05/tomOriginal'],
+     caminhosDeColarCifra(exemplo(),'i05',analisar('Tom: F#m\nF#m   Bm\nletra'))['musicas/i05/tomCifra']],['F#m','F#m']);
   caso('colagem sem tom não muda o tom da música',
     'musicas/i05/tomOriginal' in caminhosDeColarCifra(exemplo(),'i05',analisar('Am   Dm   G   C\nletra da música')),false);
+
+  // ---- Fase 2, entrega 2: colar cifra completa. Todos os exemplos usam letra inventada ("la la la").
+  // tipo de linha: cabeçalho, seção, acordes, tablatura, letra. Conhecido e aceito: "E" sozinho numa linha é lido como acorde
+  caso('tipo de cada linha da colagem',
+    ['[Refrão]','[Final]','[Intro] C G','C  G/B  Am7 (2x)','(C G)','E|--3--2--0--|','la la la','Tom: Am','Capostraste na 3ª casa','','   ','E'].map(tipoDeLinha),
+    ['secao','secao','acordes','acordes','acordes','tab','letra','cabecalho','cabecalho','vazia','vazia','acordes']);
+  caso('cabeçalho e sobras do site',['Capotraste na 3ª casa','Afinação: E A D G B E','tom Bbm','Cifra Club','Imprimir'].map(tipoDeLinha),
+    ['cabecalho','cabecalho','cabecalho','cabecalho','cabecalho']);
+  caso('tablatura com corda minúscula, com sustenido ou só com barras e hífens',['e|--0--|','B|-3-|','|------0---|'].map(tipoDeLinha),['tab','tab','tab']);
+  // "[Am]" é acorde entre colchetes, não título; a palavra "tom" no começo de um verso não é cabeçalho
+  caso('o que não é seção nem cabeçalho',['[Am]','[Refrão] la la la','Tom maior la la','Final]'].map(tipoDeLinha),['letra','letra','letra','letra']);
+  caso('linha de acordes com barras de compasso',tipoDeLinha('| C | G |'),'acordes');
+  caso('marca de repetição sozinha não é linha de acordes',['(2x)','| |'].map(linhaDeCifra),[false,false]);
+  caso('linha de tablatura nunca é linha de acordes',linhaDeCifra('E|--3--|'),false);
+  // cabeçalho: tom que soa, tom em que os acordes estão escritos e capotraste
+  caso('cabeçalho só com o tom',lerCabecalho(['Tom: Am']),{tom:'Am',forma:null,capo:null});
+  caso('cabeçalho com forma dos acordes e capotraste',
+    lerCabecalho(['Tom: Bb (forma dos acordes no tom de G)','Capotraste na 3ª casa']),{tom:'Bb',forma:'G',capo:3});
+  caso('capotraste com dois pontos, com a grafia do site e fora de 1 a 11',
+    [lerCabecalho(['Capotraste: 2']).capo,lerCabecalho(['Capostraste na 3ª casa']).capo,lerCabecalho(['Capotraste na 12ª casa']).capo,lerCabecalho(['la la']).capo],
+    [2,3,null,null]);
+  caso('cabeçalho: acorde com sétima e nota por extenso não são tom',[lerCabecalho(['Tom: Am7']).tom,lerCabecalho(['Tom: Dó']).tom],[null,null]);
+  // leitura inteira: soa em Bb, escrita em G, capotraste na 3ª casa (G + 3 semitons = G, G#, A, Bb)
+  var TXT_COLADO='Tom: Bb (forma dos acordes no tom de G)\nCapotraste na 3ª casa\n\n[Intro] G  D\n\n[Primeira Parte]\nG        C\nla la la la\nE|--3--|\nB|--0--|';
+  a=analisar(TXT_COLADO);
+  caso('leitura inteira: o que o app leu',[a.tom,a.tomCifra,a.capo,a.confira,a.linhasAcorde,a.temTab,a.reconheceu,a.grande],
+    ['Bb','G',3,'',2,true,true,false]);
+  caso('leitura inteira: a cifra fica sem o cabeçalho',a.cifra,'[Intro] G  D\n\n[Primeira Parte]\nG        C\nla la la la\nE|--3--|\nB|--0--|');
+  caso('leitura inteira: a letra fica sem acordes e sem tablatura',a.letra,'[Primeira Parte]\nla la la la');
+  caso('conta que não fecha pede para conferir',analisar(TXT_COLADO.replace('3ª','2ª')).confira,'conta');
+  a=analisar(TXT_COLADO.replace(' (forma dos acordes no tom de G)',''));
+  caso('capotraste sem forma dos acordes: o tom da cifra é o tom lido, e pede para conferir',[a.tom,a.tomCifra,a.capo,a.confira],['Bb','Bb',3,'capo']);
+  a=analisar('Tom: Am\nAm  F\nla la la');
+  caso('sem forma nem capotraste, o tom da cifra é o tom lido',[a.tom,a.tomCifra,a.capo,a.confira],['Am','Am',null,'']);
+  a=analisar('   C   G\n   la la la');
+  caso('a cifra guarda o desenho, com os espaços da frente',a.cifra,'   C   G\n   la la la');
+  caso('a letra sai sem os espaços da frente',a.letra,'la la la');
+  a=analisar('la la la\nla la');
+  caso('texto sem acordes não é reconhecido como cifra',[a.reconheceu,a.linhasAcorde,a.letra],[false,0,'la la la\nla la']);
+  a=analisar('[C]la la [G]la');
+  caso('acordes entre colchetes no meio da letra contam como acordes, e a letra sai sem eles',[a.reconheceu,a.linhasAcorde,a.cifra,a.letra],
+    [true,1,'[C]la la [G]la','la la la']);
+  var enorme=new Array(4001).join('la la');
+  caso('texto com mais de 20 mil letras é grande demais e não é analisado',
+    [enorme.length,analisar(enorme+'!').grande,analisar(enorme+'!').cifra,analisar(enorme).grande],[20000,true,'',false]);
+  // só acorde anda: subindo 2 semitons com sustenido, C vira D e G vira A
+  caso('título de seção não é transposto',transporTexto('[Final]\nC  G',2,false),'[Final]\nD  A');
+  caso('título na frente dos acordes fica',transporTexto('[Intro] C G',2,false),'[Intro] D A');
+  caso('título com duas palavras na frente dos acordes fica',transporTexto('[Solo Final] C G',2,false),'[Solo Final] D A');
+  caso('acordes entre parênteses andam juntos',transporTexto('(C G)',2,false),'(D A)');
+  caso('o baixo anda com o acorde',transporTexto('D/F#',2,false),'E/G#');
+  caso('o tipo do acorde não muda',transporTexto('C#m7(b5)',1,false),'Dm7(b5)');
+  caso('acorde com parêntese próprio dentro de parênteses',transporLinha('(C#m7(b5)) G',1,false),'(Dm7(b5))  G#');
+  caso('tablatura não é transposta',transporTexto('E|--3--|',2,false),'E|--3--|');
+  caso('acordes entre colchetes são transpostos',transporTexto('[C]la la [G]la',2,false),'[D]la la [A]la');
+  caso('com acordes entre colchetes, o título de seção fica',transporTexto('[Refrão]\n[C]la',2,false),'[Refrão]\n[D]la');
+  caso('marcas de repetição ficam',[transporTexto('C  G (2x)',2,false),transporTexto('| C | G |',2,false)],['D  A (2x)','| D | A |']);
+  caso('numa linha de acordes, o que não é acorde fica',transporTexto('C G Am Final]',2,false),'D A Bm Final]');
+  caso('só os acordes ganham destaque',pintarCifra('[Intro] C G (2x)\nla <la>\nE|--3--|'),'[Intro] <b>C</b> <b>G</b> (2x)\nla &lt;la&gt;\nE|--3--|');
+  // casos que valem sempre: uma oitava, ida e volta, e letra e tablatura intactas
+  var CIFRA_EX='[Intro] G  D/F#\n\n[Primeira Parte]\nG        C\nla la la la\n(Em  C#m7(b5))\nla la\nE|--3--|\nB|--0--|';
+  caso('subir 12 semitons devolve a mesma cifra',[transporTexto(CIFRA_EX,12,false),transporTexto('Bb  Eb/G\nla la',12,true)],[CIFRA_EX,'Bb  Eb/G\nla la']);
+  var idaEVolta=[],intactas=[];
+  for(var semi=1;semi<=11;semi++){
+    var subiu=transporTexto(CIFRA_EX,semi,false).split('\n');
+    idaEVolta.push(transporTexto(transporTexto(CIFRA_EX,semi,false),-semi,false).split(/\s+/).join(' ')===CIFRA_EX.split(/\s+/).join(' '));
+    intactas.push([subiu[2],subiu[4],subiu[6],subiu[7],subiu[8]].join('\n')==='[Primeira Parte]\nla la la la\nla la\nE|--3--|\nB|--0--|');
+  }
+  caso('subir N e descer N devolve os mesmos acordes, de 1 a 11',idaEVolta.indexOf(false),-1);
+  caso('seção, letra e tablatura saem iguais em qualquer transposição',intactas.indexOf(false),-1);
+  caso('texto sem acorde sai igual',transporTexto('la la la\nla la',5,true),'la la la\nla la');
+  // maior e menor não se misturam: de G para Em não se transpõe
+  caso('mesmo modo',[mesmoModo('Am','Fm'),mesmoModo('G','Bb'),mesmoModo('G','Em'),mesmoModo('Am','C'),mesmoModo('F#m','Bbm')],[true,true,false,false,true]);
+  caso('semitons entre tom maior e tom menor é zero',semitons({tomOriginal:'G',tomShow:'Em'}),0);
+  // cifra para tocar: de Am para Fm são -4 (A, G#, G, F#, F): Am, F, C e G viram Fm, Db, Ab e Eb (Fm pede bemol)
+  function tocar(it){var r=cifraParaTocar(it);return [r.texto,r.semitons,r.capo,r.aviso];}
+  caso('cifra em Am no show em Fm',tocar({cifra:'Am F C G',tomCifra:'Am',tomShow:'Fm'}),['Fm Db Ab Eb',-4,0,'']);
+  caso('sem tom da cifra vale o tom original',tocar({cifra:'Am F C G',tomOriginal:'Am',tomShow:'Fm'}),['Fm Db Ab Eb',-4,0,'']);
+  caso('o tom da cifra vale mais que o tom original',tocar({cifra:'Am F C G',tomCifra:'Am',tomOriginal:'Cm',tomShow:'Fm'}),['Fm Db Ab Eb',-4,0,'']);
+  caso('sem tom do show a cifra sai como está',tocar({cifra:'Am F C G',tomCifra:'Am',tomShow:''}),['Am F C G',0,0,'']);
+  caso('sem tom da cifra e sem tom original a cifra sai como está',tocar({cifra:'Am F C G',tomShow:'Fm'}),['Am F C G',0,0,'']);
+  caso('tom do show que não é um tom: a cifra sai como está',tocar({cifra:'Am F C G',tomCifra:'Am',tomShow:'S#'}),['Am F C G',0,0,'']);
+  // formas em G com capotraste na 3ª casa soam em Bb: no show em Bb a cifra fica como está, com o capotraste
+  caso('com capotraste e o show no tom que soa',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'}),['G C D Em',0,3,'']);
+  // no show em A: do tom da cifra G até A são +2: A, D, E e F#m, sem capotraste
+  caso('com capotraste e o show em outro tom',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'A'}),['A D E F#m',2,0,'']);
+  caso('com capotraste e sem tom do show',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:''}),['G C D Em',0,3,'']);
+  caso('cifra em tom maior e show em tom menor: não transpõe e avisa',tocar({cifra:'G C D Em',tomCifra:'G',tomShow:'Em'}),['G C D Em',0,0,'modo']);
+  // capotraste 99 vindo do banco não vale: de G para Bb são +3, com bemol: Bb, Eb, F e Gm
+  caso('capotraste fora de 1 a 11 é tratado como sem capotraste',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:99,tomShow:'Bb'}),['Bb Eb F Gm',3,0,'']);
+  caso('capotraste seguro',[1,11,0,12,99,'3',2.5,null,-1,'x'].map(capoSeguro),[1,11,0,0,0,3,0,0,0,0]);
+  // o item da tela leva o tom e o capotraste da cifra
+  e=exemplo();e.musicas.i05.tomCifra='G';e.musicas.i05.capoCifra=3;e.musicas.i01.capoCifra=99;
+  a=montarEstado(e,'2026-11-07');
+  caso('o item leva tomCifra e capoCifra',[a.itens[2].tomCifra,a.itens[2].capoCifra,a.itens[1].tomCifra,a.itens[1].capoCifra],['G',3,'',0]);
+  // o que a colagem grava
+  e=exemplo();e.musicas.i05.tomOriginal='';
+  a=analisar('Tom: Am\nAm  F\nla la la');
+  caso('colagem em música sem letra e sem tom original',caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false}),
+    {'musicas/i05/cifra':'Am  F\nla la la','musicas/i05/tomCifra':'Am','musicas/i05/capoCifra':null,'musicas/i05/letra':'la la la','musicas/i05/tomOriginal':'Am'});
+  a=analisar('Tom: Fm\nFm  Db\nla la');
+  caso('colagem não mexe no tom original que já existe',caminhosDeColarCifra(exemplo(),'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false}),
+    {'musicas/i05/cifra':'Fm  Db\nla la','musicas/i05/tomCifra':'Fm','musicas/i05/capoCifra':null,'musicas/i05/letra':'la la'});
+  e=exemplo();e.musicas.i05.letra='Leo:\nla la';
+  caso('colagem não troca a letra que já existe',caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false}),
+    {'musicas/i05/cifra':'Fm  Db\nla la','musicas/i05/tomCifra':'Fm','musicas/i05/capoCifra':null});
+  caso('colagem troca a letra quando a pessoa marca',caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:true})['musicas/i05/letra'],'la la');
+  caso('colagem grava o tom e o capotraste que a janela mostra',caminhosDeColarCifra(e,'i05',a,{tomCifra:'G',capo:3,trocarLetra:false}),
+    {'musicas/i05/cifra':'Fm  Db\nla la','musicas/i05/tomCifra':'G','musicas/i05/capoCifra':3});
+  caso('colagem com o tom da cifra em branco na janela',caminhosDeColarCifra(e,'i05',a,{tomCifra:'',capo:0,trocarLetra:false}),
+    {'musicas/i05/cifra':'Fm  Db\nla la','musicas/i05/tomCifra':null,'musicas/i05/capoCifra':null});
+  caso('guardar só como letra grava só a letra',caminhosDeColarCifra(exemplo(),'i05',analisar('la la la\nla la'),{soLetra:true}),{'musicas/i05/letra':'la la la\nla la'});
+  // com capotraste, o tom original vazio recebe o tom que soa (Bb), e o tom da cifra é o das formas (G)
+  e=exemplo();e.musicas.i05.tomOriginal='';a=analisar(TXT_COLADO);
+  a=caminhosDeColarCifra(e,'i05',a,{tomCifra:a.tomCifra,capo:a.capo,trocarLetra:false});
+  caso('colagem com capotraste',[a['musicas/i05/tomCifra'],a['musicas/i05/capoCifra'],a['musicas/i05/tomOriginal']],['G',3,'Bb']);
+  caso('nenhuma colagem grava o tom do show','musicas/i05/tomShow' in a,false);
+  e=exemplo();delete e.musicas.i05;
+  caso('colagem em música apagada não grava nada',caminhosDeColarCifra(e,'i05',analisar('Tom: Am\nAm  F\nla la la'),{tomCifra:'Am',capo:0,trocarLetra:true}),{});
+  // formulário: o tom e o capotraste da cifra são gravados como os outros campos; em branco, o campo sai do banco
+  caso('formulário grava o tom e o capotraste da cifra',
+    camposAlterados('musicas/i05/',{tomCifra:null,capoCifra:null,cantores:{}},{tomCifra:'G',capoCifra:3,cantores:{}}),
+    {'musicas/i05/tomCifra':'G','musicas/i05/capoCifra':3});
+  caso('formulário tira o tom e o capotraste da cifra',
+    camposAlterados('musicas/i05/',{tomCifra:'G',capoCifra:3,cantores:{}},{tomCifra:null,capoCifra:null,cantores:{}}),
+    {'musicas/i05/tomCifra':null,'musicas/i05/capoCifra':null});
+  // fila "Falta cifra": no setlist, na ordem dele; no banco, em ordem alfabética
+  caso('músicas sem cifra do setlist, na ordem',musicasSemCifra(exemplo(),'2026-11-07'),
+    [{id:'i01',titulo:'A Hora É Agora',artista:'Jorge & Mateus',linkCifra:''},{id:'i05',titulo:'Infiel',artista:'Marília Mendonça',linkCifra:''}]);
+  e=exemplo();e.musicas.i01.cifra='Am  F';e.musicas.z9={titulo:'Ábaco',cantores:{leo:true},linkCifra:'https://exemplo.com/abaco'};
+  caso('música com cifra sai da fila do setlist',musicasSemCifra(e,'2026-11-07').map(function(m){return m.id;}),['i05']);
+  caso('músicas sem cifra do banco, em ordem alfabética',musicasSemCifra(e,null),
+    [{id:'z9',titulo:'Ábaco',artista:'',linkCifra:'https://exemplo.com/abaco'},{id:'i05',titulo:'Infiel',artista:'Marília Mendonça',linkCifra:''}]);
+  e.musicas.i05.cifra='C';e.musicas.z9.cifra='C';
+  caso('banco em que todas têm cifra: fila vazia',[musicasSemCifra(e,null),musicasSemCifra(e,'2026-11-07'),musicasSemCifra(e,'2026-12-27')],[[],[],[]]);
+  // colar várias: cada bloco é cifra (tem linha de acordes) ou letra
+  var listaLote=[{musicaId:'i05',titulo:'Infiel'},{musicaId:'i01',titulo:'A Hora É Agora'},{musicaId:'z9',titulo:'Zum'}];
+  a=analisarLote('infiel\nTom: Am\nAm  F\nla la la\n\nA HORA E AGORA\nla la\nla la la\n\nZum\nC  G\nla',listaLote);
+  caso('lote: dois blocos com acordes e um só com letra',a.map(function(b){return [b.item.musicaId,b.tipo];}),[['i05','cifra'],['i01','letra'],['z9','cifra']]);
+  e=exemplo();e.musicas.z9={titulo:'Zum',cantores:{leo:true},letra:'Leo:\nla'};
+  caso('lote grava duas cifras e as letras, sem trocar a letra que já existe',caminhosDeLote(e,a),
+    {'musicas/i05/cifra':'Am  F\nla la la','musicas/i05/tomCifra':'Am','musicas/i05/capoCifra':null,'musicas/i05/letra':'la la la',
+     'musicas/i01/letra':'la la\nla la la',
+     'musicas/z9/cifra':'C  G\nla','musicas/z9/tomCifra':null,'musicas/z9/capoCifra':null});
+  a=analisarLote('Infiel\nla la\n\nZum\nla',[{musicaId:'a1',titulo:'Infiel'},{musicaId:'b2',titulo:'infiél'},{musicaId:'z9',titulo:'Zum'}]);
+  caso('lote: nome que casa com duas músicas fica de fora',a.map(function(b){return b.repetido||b.item.musicaId;}),['Infiel','z9']);
+  caso('lote: nome repetido não grava nada',caminhosDeLote(e,a),{'musicas/z9/letra':'la'});
+  caso('lote: a mesma música duas vezes no setlist não é nome repetido',
+    analisarLote('Infiel\nla la',[{musicaId:'i05',titulo:'Infiel'},{musicaId:'i05',titulo:'Infiel'}]).map(function(b){return b.repetido||b.item.musicaId;}),['i05']);
+  caso('lista de músicas do setlist e do banco para o lote',
+    [musicasDaArea(exemplo(),'2026-11-07').map(function(m){return m.musicaId;}),musicasDaArea(exemplo(),null).map(function(m){return m.musicaId;})],
+    [['i01','i05'],['i01','i05']]);
 
   // ordem de um item movido
   caso('ordem entre dois vizinhos',ordemEntre(2,3),2.5);
@@ -4869,10 +5410,10 @@ function verificar(){
   // colar cifra e colar várias letras numa música sem cantor gravam o mesmo de sempre
   e=exemplo();delete e.musicas.i05.cantores;
   caso('colar cifra não confere o cantor',
-    caminhosDeColarCifra(e,'i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),
-    {'musicas/i05/cifra':'Am  Dm','musicas/i05/letra':'linha','musicas/i05/tomOriginal':'A'});
+    caminhosDeColarCifra(e,'i05',{cifra:'Am  Dm',letra:'linha',tom:'A',tomCifra:'A',capo:null,reconheceu:true}),
+    {'musicas/i05/cifra':'Am  Dm','musicas/i05/tomCifra':'A','musicas/i05/capoCifra':null,'musicas/i05/letra':'linha'});
   caso('colar várias letras não confere o cantor',
-    caminhosDeLetras(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),
+    caminhosDeLote(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),
     {'musicas/i05/letra':'um','musicas/i01/letra':'dois'});
   // música apagada por outro aparelho com o formulário ou a janela aberta: nada é gravado nela
   e=exemplo();delete e.musicas.i05;
@@ -4880,7 +5421,7 @@ function verificar(){
   caso('colar cifra em música apagada não grava nada',
     caminhosDeColarCifra(e,'i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),{});
   caso('colar várias letras pula a música apagada',
-    caminhosDeLetras(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),{'musicas/i01/letra':'dois'});
+    caminhosDeLote(e,[{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),{'musicas/i01/letra':'dois'});
   // item novo no fim do show: a mesma regra para música nova, música do banco e pausa
   caso('pausa nova entra no fim do show',caminhosDeItemNoFim(exemplo(),'2026-11-07','p9',{tipo:'pausa',titulo:'Pausa',notas:''}),
     {'itens/2026-11-07/p9':{tipo:'pausa',ordem:4,titulo:'Pausa',notas:''}});
@@ -5397,7 +5938,7 @@ function verificar(){
     caso('nome vazio não é repetido',musicaComMesmoNome(''),null);
     // colar várias letras: casa pelo nome entre as músicas do show aberto, e a letra vai para a música do banco
     caso('letras em lote casam pelo nome no show aberto',
-      analisarLote('INFIÉL\nlinha um\nlinha dois\n\nMúsica de outro show\nnão entra').map(function(b){
+      analisarLote('INFIÉL\nlinha um\nlinha dois\n\nMúsica de outro show\nnão entra',musicasDaArea(arvore,idShowAberto)).map(function(b){
         return [b.item.musicaId,b.letra];}),
       [['i05','linha um\nlinha dois\n\nMúsica de outro show\nnão entra']]);
 
