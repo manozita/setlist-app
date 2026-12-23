@@ -14,11 +14,12 @@ Para a banda toda, e principalmente para quem monta o repertório. O banco é ab
 ## Regras
 - **Cópia do dia.** Na primeira vez em que o app recebe o banco em cada dia, o aparelho guarda uma cópia com a data. Ficam as 3 cópias mais recentes; a mais antiga sai quando entra uma nova.
 - **Banco que encolheu não vira cópia.** Se o que chega não tem nenhuma música ou nenhum setlist, ou tem menos da metade das músicas da cópia mais recente, o app não guarda cópia nova por cima e avisa.
-- **Antes do sumiço.** Se o banco encolhe desse jeito com o app aberto, o aparelho guarda na hora o que tinha antes, como uma cópia a mais ("antes da mudança"), e avisa.
+- **No dia seguinte, o banco menor vira a referência.** Se a última cópia guardada é uma "antes da mudança" ou "antes de restaurar" de um dia anterior, o aviso já foi dado: o app guarda a cópia do dia do banco como ele está e não avisa de novo. Banco sem nenhuma música ou sem nenhum setlist continua avisando e não vira cópia. A cópia com mais músicas nunca sai do aparelho. Pendente de validação (Manoela).
+- **Antes do sumiço.** Se o banco encolhe desse jeito com o app aberto, o aparelho guarda na hora o que tinha antes, como uma cópia a mais ("antes da mudança"), e avisa. A cópia leva a hora em que aquilo veio do banco: ao abrir o app, é a hora do que estava guardado no aparelho, que pode ser de dias atrás. Se essa hora não é conhecida (aparelho que vem da versão anterior), essa cópia não é guardada; as cópias do dia já guardam o repertório. Pendente de validação (Manoela).
 - O aviso não muda o que está na tela: o app continua mostrando o banco como ele está, para todos verem a mesma coisa. Restaurar é sempre uma escolha de alguém.
 - **Baixar.** Em Ajustes, "Cópia de segurança" lista as cópias do aparelho (data, quantas músicas, quantas com cifra, quantos setlists) e deixa baixar o banco de agora ou uma cópia, num arquivo.
-- **Restaurar.** Restaurar troca, no banco, as músicas, os setlists, as listas, as pessoas e os gêneros pelo que está na cópia, para todos. Antes de trocar, o app mostra o que há hoje e o que há na cópia, pede a confirmação, e guarda o estado de agora como cópia "antes de restaurar".
-- Dá para restaurar de uma cópia do aparelho ou de um arquivo baixado antes. Arquivo que não é uma cópia do app é recusado.
+- **Restaurar.** Restaurar troca, no banco, as músicas, os setlists, as listas, as pessoas e os gêneros pelo que está na cópia, para todos. Antes de trocar, o app mostra o que há hoje e o que há na cópia, pede a confirmação, e guarda o estado de agora como cópia "antes de restaurar" (se o banco estiver sem nenhuma música e nenhum setlist, essa cópia não é guardada: ela não poderia ser restaurada). Cópia sem música não vai por cima de banco com música, e cópia sem setlist não vai por cima de banco com setlist.
+- Dá para restaurar de uma cópia do aparelho ou de um arquivo baixado antes. Arquivo que não é uma cópia do app é recusado, e também o que não tem músicas, setlists e pessoas, ou tem campos estragados (título, cifra, letra ou tom que não são texto): restaurar um arquivo parcial apagaria o resto do banco de todos. Pendente de validação (Manoela).
 - Restaurar e baixar não existem no Palco.
 
 ## Quando está pronta
@@ -32,12 +33,12 @@ Para a banda toda, e principalmente para quem monta o repertório. O banco é ab
 - Quando alguém escolhe um arquivo que não é do app, o app deve recusar sem gravar nada.
 
 ## Situações especiais
-- Sem internet: as cópias do aparelho aparecem e dá para baixar; restaurar pede conexão.
+- Sem internet: as cópias do aparelho aparecem e dá para baixar; restaurar pede conexão. Sem internet e sem nada guardado no aparelho, "Baixar cópia" mostra o aviso de conexão.
 - Aparelho que não deixa guardar (modo privado) ou sem espaço: o app tenta guardar menos cópias; se nem uma couber, avisa uma vez e segue.
 - Aparelho que ficou dias sem abrir o app: só tem as cópias dos dias em que abriu.
 - Cópia restaurada mais antiga que mudanças de hoje: as mudanças de hoje se perdem no banco; o aviso da restauração diz isso, e a cópia "antes de restaurar" permite voltar.
 - Dois aparelhos restauram ao mesmo tempo: vale a última gravação, como no resto do app.
-- Banco que diminuiu de propósito (a banda apagou muitas músicas de teste): o aviso aparece; a pessoa fecha e, no dia seguinte, a cópia nova passa a ser a referência.
+- Banco que diminuiu de propósito (a banda apagou muitas músicas de teste): o aviso aparece; a pessoa fecha e, no dia seguinte, a cópia nova passa a ser a referência. Se o aparelho abre de novo no mesmo dia, o aviso volta, sem dizer que guardou cópia. O mesmo vale depois de restaurar uma cópia menor.
 - Quem apagou o banco também pode restaurar uma cópia errada: a cópia não protege de má-fé, só de acidente. Fechar o banco com login é outra funcionalidade (fora desta fase).
 
 ## O que fica de fora
@@ -61,7 +62,7 @@ Não se aplica.
 
 ### Aviso de banco menor
 - Mostra: o aviso e o caminho para as cópias.
-- Textos: "O banco chegou com muito menos músicas (<antes> → <agora>). Este aparelho guardou uma cópia de antes.", "Ver cópias".
+- Textos: "O banco chegou com muito menos músicas (<antes> → <agora>). Este aparelho guardou uma cópia de antes.", "Ver cópias". A segunda frase só aparece quando o aparelho guardou a cópia naquele momento. Quando o que sumiu foram os setlists (as músicas continuam): "O banco chegou com muito menos setlists (<antes> → <agora>).", com o resto igual. Texto novo: pendente de validação (Manoela).
 
 ## Dúvidas em aberto
 - Todos os textos novos: pendente de validação (Manoela).

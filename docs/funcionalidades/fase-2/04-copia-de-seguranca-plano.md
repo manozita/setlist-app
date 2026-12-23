@@ -1,5 +1,5 @@
 # Plano técnico: Cópia de segurança
-Planejamento: [04-copia-de-seguranca.md](04-copia-de-seguranca.md) · Entrega: 4 da Fase 2 (T1 a T11) · Atualizado em 23/12/2026
+Planejamento: [04-copia-de-seguranca.md](04-copia-de-seguranca.md) · Entrega: 4 da Fase 2 (T1 a T17) · Atualizado em 23/12/2026
 
 Plano escrito com Manoela ausente: opção recomendada, seguida em 23/12/2026; Manoela valida depois.
 
@@ -21,6 +21,14 @@ Telas (frontend-developer):
 - [x] T9 Ajustes: bloco "Cópia de segurança" em `modalAjustes`, com a lista de `listarCopias()`, "Baixar cópia" (arquivo `setlist-app-<aaaa-mm-dd>.json` montado com `Blob` e um link com `download`; se o navegador não baixar, abrir o texto numa aba), "Baixar" e "Restaurar" por cópia, e "Restaurar de um arquivo" (`input type="file"`, lido com `FileReader`, tamanho máximo de 5 MB, conferido por `copiaValida`) — Onde: seção `modais` — Depende de: T3, T6
 - [x] T10 Janela "Restaurar": os dois resumos, o aviso e os botões; o botão fica parado enquanto grava; em falha a janela continua aberta — Onde: seção `modais` — Depende de: T7
 - [x] T11 Aviso de banco menor: `aviso()` com o botão "Ver cópias" (o `aviso` já aceita um botão), que abre os Ajustes no bloco das cópias. No Palco o aviso não aparece: fica para quando a pessoa sair do Palco — Onde: seções `banco` e `modais` — Depende de: T5, T9
+
+Correções da revisão da entrega 4 (23/12/2026, com Manoela ausente: opção recomendada; pendente de validação):
+- [x] T12 Banco que diminuiu de propósito: `encolheuDesdeACopia(copias, agora, dia)` compara com a última cópia guardada (`guardadaEm`: a hora da cópia do dia, ou a do rótulo das cópias de antes); se ela é uma cópia de antes guardada num dia anterior (`diaEmQueGuardou`) e o banco tem música e setlist, o banco de agora vira a referência e a cópia do dia é guardada sem aviso. `deveGuardarCopia` usa a mesma função. `copiaMaior` (a cópia com mais músicas) nunca sai, nem em `limparCopias` nem por falta de espaço. O aviso só diz "guardou uma cópia de antes" quando guardou naquele momento — Onde: seção `banco`
+- [x] T13 Hora do espelho: `guardarCopia` grava `setlist-app:v2:espelho-em` depois do espelho (e apaga antes, para não ficar a hora de outro conteúdo); `receberAviso` passa a `cuidarDasCopias` a hora em que a árvore de antes veio do banco (`ultimoAviso`, ou `quandoDoEspelho()` antes do primeiro aviso); a cópia "antes da mudança" usa essa hora, e sem ela não é guardada — Onde: seção `banco`
+- [x] T14 Arquivo inteiro: `arquivoDeCopiaValido` exige `musicas` e `shows` não vazios e `pessoas`; `copiaValida` confere que título, artista, cifra, letra, tons e notas da música, nome, data e local do setlist, nome e cor da pessoa e tipo, música, título e notas do item são texto, e a ordem do item é número, quando presentes; `podeRestaurarPorCima` recusa cópia sem setlist por cima de banco com setlist; `restaurar` de arquivo e `lerArquivoDeCopia` usam `arquivoDeCopiaValido` — Onde: seção `banco` e `modais`
+- [x] T15 Aviso de setlists: `dadosDoAviso` e `textoDoAviso`; quando as músicas não diminuíram e os setlists sumiram, o aviso fala de setlists — Onde: seções `banco` e `modais`
+- [x] T16 Sugestões da revisão: sem a cópia "antes de restaurar" com o banco vazio; "Baixar cópia" sem banco carregado mostra o aviso de conexão; `nomeDoArquivo` usa `diaEmTexto`, a mesma regra de `hoje()` — Onde: seções `banco`, `shows` e `modais`
+- [x] T17 Casos de regra de T12 a T16 (antes do código; falharam pelo motivo esperado e depois passaram) — Onde: seção `verificações`
 
 ## Verificações
 Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 px. **Todo roteiro de restaurar e de banco vazio roda só no banco de mentira.** Nenhum teste apaga ou restaura o banco real.
@@ -53,3 +61,5 @@ Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 p
 - **Cópias em chaves separadas, e não dentro do espelho.** Por quê: o espelho é regravado a cada mudança; com as cópias dentro, cada gravação reescreveria tudo e um erro de espaço derrubaria também o espelho.
 - **O app não restaura sozinho.** Por quê: se cada aparelho devolvesse a sua cópia ao ver o banco menor, uma limpeza feita de propósito seria desfeita, e dois aparelhos com cópias diferentes brigariam. Alternativa: manter o espelho antigo quando o banco encolhe, descartada porque cada aparelho passaria a mostrar uma coisa.
 - **`PATCH` na raiz com os cinco ramos**, e não `PUT` em `setlistApp`: é a mesma função `gravar` de todo o app, e não apaga ramos que o app não conhece.
+- **Banco menor vira referência no dia seguinte, e a maior cópia fica** (correção da revisão, 23/12/2026): a referência é a última cópia guardada; se ela é uma de antes de outro dia, o banco de agora passa a valer. Por quê: o documento 04 pede que, no dia seguinte, a cópia nova seja a referência; sem isso as cópias do dia paravam e o aviso voltava sempre. Banco sem música ou sem setlist continua avisando, porque isso não acontece de propósito. A cópia com mais músicas nunca sai, para o repertório maior não se perder depois da troca (custa no máximo uma cópia a mais). Pendente de validação (Manoela).
+- **Hora do espelho em chave própria** (correção da revisão, 23/12/2026): `setlist-app:v2:espelho-em`, ao lado das chaves `:quem`, `:aba` e `:menu`, em vez de mudar o formato do espelho, que a versão anterior também lê. Espelho sem hora não gera cópia "antes da mudança". Pendente de validação (Manoela).
