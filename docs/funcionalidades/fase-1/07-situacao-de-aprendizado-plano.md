@@ -5,16 +5,16 @@ Planejamento: [07-situacao-de-aprendizado.md](07-situacao-de-aprendizado.md) · 
 Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `treino` com quem já marcou. O aparelho guarda quem é a pessoa, escolhida uma vez em "Quem é você?". Marcar o treino grava só a entrada da própria pessoa, então duas marcações ao mesmo tempo não se apagam. Resumo, confirmação e filtros são funções sem tela.
 
 ## Tarefas
-- [ ] T1 Integrantes: gravar PH (verde, `#4F9153`) e Jonas (roxo, `#7B5EA7`) em `pessoas`, com `ordem`. As duas cores já estão na paleta de pessoas do app. Aprovado por Manoela em 22/12/2026 — Onde: comando avulso, sem arquivo novo — Depende de: entrega 1
-- [ ] T2 `quemSou`: lê e grava `setlist-app:v2:quem`; se o id não existir mais em `pessoas`, volta a ficar vazio — Onde: `index.html`, seção nova `/* ===== situação ===== */` — Depende de: entrega 1
-- [ ] T3 `resumoTreino(musica, pessoas)`: devolve quantos marcaram, o total de integrantes e os nomes de quem falta, contando só pessoas que existem — Onde: seção `situação` — Depende de: T2
-- [ ] T4 `marcarTreino(idMusica, marcado)`: grava ou apaga só `musicas/<id>/treino/<quemSou>`; sem `quemSou`, abre "Quem é você?" antes — Onde: seção `situação` — Depende de: T2
-- [ ] T5 `mudarSituacao(idMusica, nova)`: para `ensaio` com alguém faltando, pede confirmação com os nomes; nos outros casos grava direto. Nunca apaga o mapa `treino` — Onde: seção `situação` — Depende de: T3
-- [ ] T6 `filtrarPorSituacao(lista, situacao)` e `minhasPendencias(lista, quemSou)`: a segunda devolve as músicas em `treino` que a pessoa não marcou — Onde: seção `situação` — Depende de: T2
-- [ ] T7 Tela "Quem é você?" (frontend-developer): modal com os nomes dos integrantes, aberto na primeira vez e pelos Ajustes; usa `abrirModal` — Onde: seção `modais` — Depende de: T2
-- [ ] T8 Situação na tela da música (frontend-developer): a situação, o resumo "<n> de <total>" que abre quem falta, o botão de marcar o próprio treino e a troca de situação com a confirmação do planejamento — Onde: seções `tela música` e `formulário` — Depende de: T4, T5
-- [ ] T9 Situação e filtros na Lista (frontend-developer): a situação em cada linha e os filtros "Todas as situações", cada situação e "Minhas pendências", ao lado dos chips de pessoas — Onde: seção `lista` — Depende de: T6
-- [ ] T10 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T3, T5, T6
+- [x] T1 Integrantes: gravar PH (verde, `#4F9153`) e Jonas (roxo, `#7B5EA7`) em `pessoas`, com `ordem`. As duas cores já estão na paleta de pessoas do app. Aprovado por Manoela em 22/12/2026 — Onde: comando avulso, sem arquivo novo — Depende de: entrega 1
+- [x] T2 `quemSou`: lê e grava `setlist-app:v2:quem`; se o id não existir mais em `pessoas`, volta a ficar vazio — Onde: `index.html`, seção nova `/* ===== situação ===== */` — Depende de: entrega 1
+- [x] T3 `resumoTreino(musica, pessoas)`: devolve quantos marcaram, o total de integrantes e os nomes de quem falta, contando só pessoas que existem — Onde: seção `situação` — Depende de: T2
+- [x] T4 `marcarTreino(idMusica, marcado)`: grava ou apaga só `musicas/<id>/treino/<quemSou>`; sem `quemSou`, abre "Quem é você?" antes — Onde: seção `situação` — Depende de: T2
+- [x] T5 `mudarSituacao(idMusica, nova)`: para `ensaio` com alguém faltando, pede confirmação com os nomes; nos outros casos grava direto. Nunca apaga o mapa `treino` — Onde: seção `situação` — Depende de: T3
+- [x] T6 `filtrarPorSituacao(lista, situacao)` e `minhasPendencias(lista, quemSou)`: a segunda devolve as músicas em `treino` que a pessoa não marcou — Onde: seção `situação` — Depende de: T2
+- [x] T7 Tela "Quem é você?" (frontend-developer): modal com os nomes dos integrantes, aberto na primeira vez e pelos Ajustes; usa `abrirModal` — Onde: seção `modais` — Depende de: T2
+- [x] T8 Situação na tela da música (frontend-developer): a situação, o resumo "<n> de <total>" que abre quem falta, o botão de marcar o próprio treino e a troca de situação com a confirmação do planejamento — Onde: seções `tela música` e `formulário` — Depende de: T4, T5
+- [x] T9 Situação e filtros na Lista (frontend-developer): a situação em cada linha e os filtros "Todas as situações", cada situação e "Minhas pendências", ao lado dos chips de pessoas — Onde: seção `lista` — Depende de: T6
+- [x] T10 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T3, T5, T6
 
 ## Verificações
 - Primeira abertura pergunta quem é → roteiro: aparelho sem `setlist-app:v2:quem`; abrir, escolher "Manô", recarregar; não pergunta de novo.

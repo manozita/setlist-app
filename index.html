@@ -228,6 +228,33 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .escolha input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--brasa)}
 .escolha:has(input:checked){border-color:var(--brasa);background:var(--brasa-fraca)}
 
+/* ---------- SITUAÇÃO DE APRENDIZADO ---------- */
+/* selo da situação na linha da lista; no botão da tela da música ganha a área de toque */
+.sit{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;border:1px solid var(--linha);
+  background:var(--cartao);color:var(--tinta2);font-size:12px;font-weight:600;white-space:nowrap}
+.sit-ensaio{background:var(--brasa-fraca);color:var(--tinta);border-color:var(--brasa)}
+.sit-pronta{background:var(--ok);color:var(--cartao);border-color:var(--ok)}
+button.sit{min-height:var(--toque);padding:0 12px;border-radius:8px;font-size:13px}
+/* filtros de situação: segunda fileira de chips, com a área de toque inteira */
+.chip.alto{min-height:var(--toque);border-radius:calc(var(--toque) / 2)}
+.quem-lista{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.quem-btn{min-height:54px;border-radius:12px;border:1px solid var(--linha);background:var(--cartao);padding:0 16px;
+  display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;text-align:left;width:100%}
+.quem-btn .ponto{width:12px;height:12px}
+.quem-btn[aria-pressed="true"]{border-color:var(--tinta)}
+.treinos{display:flex;flex-direction:column;gap:7px;margin:12px 0}
+.treino-linha{min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);background:var(--cartao);padding:0 14px;
+  display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;text-align:left;width:100%;color:var(--tinta)}
+.treino-linha .ponto{width:11px;height:11px}
+.treino-linha .nome{flex:1;min-width:0;overflow-wrap:anywhere}
+.treino-linha .feito{font-size:13px;font-weight:500;color:var(--tinta2)}
+.treino-linha.marcou{background:var(--brasa-fraca)}
+/* a linha de quem está usando o aparelho é a única que se toca: ganha borda forte */
+button.treino-linha.eu{border-color:var(--tinta)}
+.situacoes{display:flex;flex-wrap:wrap;gap:8px}
+.situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700}
+.situacoes button[aria-pressed="true"]{outline:2px solid var(--tinta);outline-offset:2px}
+
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
 .faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
@@ -270,6 +297,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
     </div>
     <div class="chips" id="chips"></div>
+    <div class="chips" id="chips-situacao"></div>
   </header>
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
@@ -369,7 +397,7 @@ function montarEstado(arv,id){
       // no banco, cantores é um mapa; a tela usa lista, na ordem das pessoas
       cantores:Object.keys(m.cantores||{}).filter(function(c){return pos[c]!==undefined;})
         .sort(function(a,b){return pos[a]-pos[b];}),
-      tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:m.situacao||'',
+      tomOriginal:m.tomOriginal||'',tomShow:m.tomShow||'',situacao:situacaoDe(m),treino:clonar(m.treino||{}),
       linkCifra:m.linkCifra||'',linkVideo:m.linkVideo||'',cifra:m.cifra||'',letra:m.letra||'',notas:m.notas||''});
   });
   itens.sort(porOrdem);
@@ -386,6 +414,8 @@ function atualizarTela(){
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
   if(pintarShows)pintarShows();
+  if(pintarSituacao)pintarSituacao();
+  perguntarQuemNaPrimeiraVez();
 }
 
 /* ===== banco ===== */
@@ -936,6 +966,206 @@ function modalApagarMusica(it){
   });
 }
 
+/* ===== situação ===== */
+// Cada música tem uma situação (treino, ensaio ou pronta) e um mapa treino com quem já marcou o treino individual.
+// Quem é a pessoa fica só no aparelho, sem senha.
+var NOME_SITUACAO={treino:'Treino individual',ensaio:'Ensaio',pronta:'Pronta'};
+var CHAVE_QUEM=CHAVE2+':quem';
+// quemGuardado: o id escolhido em "Quem é você?". filtroSituacao: 'todas', uma situação ou 'pend' (minhas pendências).
+// perguntouQuem: a pergunta da primeira vez só aparece sozinha uma vez por uso do app.
+// pintarSituacao: redesenha a janela de situação quando ela está aberta e chega mudança.
+var quemGuardado='', filtroSituacao='todas', perguntouQuem=false, pintarSituacao=null;
+try{quemGuardado=localStorage.getItem(CHAVE_QUEM)||'';}catch(e){}
+
+// função situacaoDe: recebe uma música e devolve a situação dela; música gravada sem situação conta como treino.
+function situacaoDe(m){
+  return m&&NOME_SITUACAO[m.situacao]?m.situacao:'treino';
+}
+// função quemValido: recebe um id e a lista de pessoas e devolve o id se a pessoa ainda existe; senão, vazio.
+function quemValido(id,pessoas){
+  return (pessoas||[]).some(function(p){return p.id===id;})?id:'';
+}
+// função quemSou: devolve o id de quem usa este aparelho, ou vazio se ninguém foi escolhido ou a pessoa saiu da banda.
+function quemSou(){
+  return quemValido(quemGuardado,estado.pessoas);
+}
+// função guardarQuem: guarda no aparelho quem é a pessoa.
+function guardarQuem(id){
+  quemGuardado=id;
+  // se o navegador negar a memória do aparelho, a escolha vale até fechar o app
+  try{localStorage.setItem(CHAVE_QUEM,id);}catch(e){}
+}
+// função juntarNomes: recebe uma lista de nomes e devolve o texto corrido ("PH e Jonas", "Leo, PH e Jonas").
+function juntarNomes(nomes){
+  return nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes.join('');
+}
+// função resumoTreino: recebe uma música e as pessoas e devolve quantos marcaram o treino, o total de integrantes
+// e os nomes de quem falta. Só conta quem existe em pessoas: marcação de quem saiu é ignorada, e integrante novo falta.
+function resumoTreino(musica,pessoas){
+  var treino=(musica&&musica.treino)||{},faltam=[],marcaram=0;
+  (pessoas||[]).forEach(function(p){if(treino[p.id])marcaram++;else faltam.push(p.nome);});
+  return {marcaram:marcaram,total:(pessoas||[]).length,faltam:faltam};
+}
+// função rotuloSituacao: recebe uma música e as pessoas e devolve o texto do selo ("Treino individual · 2 de 5", "Ensaio").
+function rotuloSituacao(musica,pessoas){
+  var sit=situacaoDe(musica),r=resumoTreino(musica,pessoas);
+  return NOME_SITUACAO[sit]+(sit==='treino'?' · '+r.marcaram+' de '+r.total:'');
+}
+// função caminhosDeTreino: recebe o id da música, o id de quem marca e se marcou, e devolve o caminho a gravar.
+// É só a entrada da própria pessoa, para duas marcações ao mesmo tempo não se apagarem.
+function caminhosDeTreino(idMusica,quem,marcado){
+  var c={};
+  c['musicas/'+idMusica+'/treino/'+quem]=marcado?true:null;
+  return c;
+}
+// função marcarTreino: marca ou desmarca o treino de quem usa o aparelho. Sem ninguém escolhido, pergunta quem é antes.
+// Devolve uma promessa com verdadeiro se guardou.
+function marcarTreino(idMusica,marcado){
+  var quem=quemSou();
+  if(!quem){modalQuem(function(){marcarTreino(idMusica,marcado);});return Promise.resolve(false);}
+  if(!musicaExiste(arvore,idMusica))return Promise.resolve(false);
+  return gravar(caminhosDeTreino(idMusica,quem,marcado));
+}
+// função pedidoDeSituacao: recebe a música, as pessoas, o id dela e a situação nova e devolve os caminhos a gravar
+// e, quando é para ensaio com alguém sem treino marcado, a pergunta de confirmação com os nomes. Nunca mexe no mapa treino.
+function pedidoDeSituacao(musica,pessoas,idMusica,nova){
+  var c={},faltam=nova==='ensaio'?resumoTreino(musica,pessoas).faltam:[];
+  c['musicas/'+idMusica+'/situacao']=nova;
+  return {caminhos:c,faltam:faltam,
+    pergunta:faltam.length?(faltam.length===1?'Falta ':'Faltam ')+juntarNomes(faltam)+'. Passar para Ensaio mesmo assim?':''};
+}
+// função mudarSituacao: muda a situação de uma música. Para ensaio com alguém faltando, não grava e devolve
+// {pergunta}; quem chama mostra a pergunta e chama de novo com confirmado verdadeiro. Nos outros casos grava direto
+// e devolve {gravou}, com a promessa da gravação.
+function mudarSituacao(idMusica,nova,confirmado){
+  if(!NOME_SITUACAO[nova]||!musicaExiste(arvore,idMusica))return {gravou:Promise.resolve(false)};
+  var p=pedidoDeSituacao(arvore.musicas[idMusica],estado.pessoas,idMusica,nova);
+  if(p.pergunta&&!confirmado)return {pergunta:p.pergunta};
+  return {gravou:gravar(p.caminhos)};
+}
+// função filtrarPorSituacao: recebe uma lista de músicas e uma situação e devolve só as que estão nela.
+function filtrarPorSituacao(lista,situacao){
+  return lista.filter(function(m){return situacaoDe(m)===situacao;});
+}
+// função minhasPendencias: recebe uma lista de músicas e o id de uma pessoa e devolve as que estão em treino
+// e que ela ainda não marcou. Sem pessoa, não há pendência.
+function minhasPendencias(lista,quem){
+  if(!quem)return [];
+  return filtrarPorSituacao(lista,'treino').filter(function(m){return !(m.treino||{})[quem];});
+}
+// função passaNoFiltroDeSituacao: diz se uma música aparece com o filtro de situação escolhido na lista.
+function passaNoFiltroDeSituacao(m){
+  if(filtroSituacao==='todas')return true;
+  if(filtroSituacao==='pend')return minhasPendencias([m],quemSou()).length>0;
+  return situacaoDe(m)===filtroSituacao;
+}
+// função modalQuem: janela "Quem é você?", com os nomes dos integrantes. depois roda quando alguém é escolhido.
+function modalQuem(depois){
+  perguntouQuem=true;
+  var atual=quemSou();
+  abrirModal('Quem é você?',
+    '<p class="ajuda" style="color:var(--tinta2);font-size:14px;margin:0">O app lembra neste aparelho. Dá pra trocar nos Ajustes.</p>'+
+    '<div class="quem-lista">'+estado.pessoas.map(function(p){
+      return '<button class="quem-btn" data-id="'+esc(p.id)+'" aria-pressed="'+(p.id===atual?'true':'false')+'">'+
+        '<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</button>';}).join('')+'</div>',
+  function(m){
+    Array.prototype.forEach.call(m.querySelectorAll('.quem-btn'),function(b){
+      b.onclick=function(){
+        guardarQuem(b.dataset.id);m.remove();
+        // "minhas pendências" e a janela de situação dependem de quem é a pessoa
+        renderChips();renderLista();
+        if(pintarSituacao)pintarSituacao();
+        if(depois)depois();
+      };
+    });
+  });
+}
+// função perguntarQuemNaPrimeiraVez: abre "Quem é você?" sozinha uma vez, quando o aparelho ainda não tem resposta,
+// já há integrantes para mostrar e o músico está na lista, sem nada por cima.
+function perguntarQuemNaPrimeiraVez(){
+  if(perguntouQuem||!arvore||!estado.pessoas.length||quemSou())return;
+  if(!listaNaFrente()||!el('tela-shows').hidden)return;
+  modalQuem();
+}
+// função modalSituacao: janela da situação de uma música: quem já treinou, o botão do próprio treino e a troca de situação.
+function modalSituacao(idMusica){
+  var m=abrirModal('Situação','<div id="st-corpo"></div>');
+  function pintar(){
+    // a janela fechou, ou a música foi apagada por outro aparelho
+    if(!m.isConnected){pintarSituacao=null;return;}
+    if(!musicaExiste(arvore,idMusica)){m.remove();pintarSituacao=null;return;}
+    var mus=arvore.musicas[idMusica],sit=situacaoDe(mus),r=resumoTreino(mus,estado.pessoas),eu=quemSou();
+    m.querySelector('h2').textContent=mus.titulo||'Sem título';
+    var h='<p class="confirma-txt" style="color:var(--tinta2);font-size:14px">'+esc(rotuloSituacao(mus,estado.pessoas))+
+      (sit==='treino'&&r.faltam.length?' · '+(r.faltam.length===1?'falta ':'faltam ')+esc(juntarNomes(r.faltam)):'')+'</p>'+
+      '<div class="treinos">'+estado.pessoas.map(function(p){
+        var marcou=!!(mus.treino||{})[p.id],sou=p.id===eu;
+        var dentro='<span class="ponto" style="background:'+esc(p.cor)+'"></span><span class="nome">'+esc(p.nome)+
+          (sou?' (você)':'')+'</span><span class="feito">'+(marcou?'treinou':'falta')+'</span>';
+        var classe='treino-linha'+(marcou?' marcou':'')+(sou?' eu':'');
+        // só a própria linha marca o treino; sem ninguém escolhido, qualquer linha leva a "Quem é você?"
+        return sou||!eu
+          ? '<button class="'+classe+'" data-id="'+esc(p.id)+'" aria-pressed="'+(marcou?'true':'false')+'">'+dentro+'</button>'
+          : '<div class="'+classe+'">'+dentro+'</div>';
+      }).join('')+'</div><div class="situacoes">'+
+      ['treino','ensaio','pronta'].map(function(k){
+        return '<button class="sit sit-'+k+'" data-sit="'+k+'" aria-pressed="'+(k===sit?'true':'false')+'">'+NOME_SITUACAO[k]+'</button>';
+      }).join('')+'</div>';
+    el('st-corpo').innerHTML=h;
+    Array.prototype.forEach.call(m.querySelectorAll('button.treino-linha'),function(b){
+      b.onclick=function(){
+        if(!eu){modalQuem();return;}
+        marcarTreino(idMusica,b.getAttribute('aria-pressed')!=='true');
+      };
+    });
+    Array.prototype.forEach.call(m.querySelectorAll('[data-sit]'),function(b){
+      b.onclick=function(){
+        if(b.dataset.sit===sit)return;
+        var r2=mudarSituacao(idMusica,b.dataset.sit,false);
+        if(r2.pergunta)modalPassarParaEnsaio(idMusica,r2.pergunta);
+      };
+    });
+  }
+  pintarSituacao=pintar;
+  pintar();
+}
+// função modalPassarParaEnsaio: mostra a pergunta com os nomes de quem falta e só passa para Ensaio com a confirmação.
+function modalPassarParaEnsaio(idMusica,pergunta){
+  abrirModal('Ensaio',
+    '<p class="confirma-txt">'+esc(pergunta)+'</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" data-passar>Passar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    var b=m.querySelector('[data-passar]');
+    b.onclick=function(){
+      // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
+      b.disabled=true;
+      mudarSituacao(idMusica,'ensaio',true).gravou.then(function(ok){
+        if(!ok){b.disabled=false;return;} // em falha a janela continua aberta
+        m.remove();
+      });
+    };
+  });
+}
+// função renderFiltrosDeSituacao: desenha a fileira "Todas as situações", cada situação e "Minhas pendências".
+function renderFiltrosDeSituacao(){
+  var c=el('chips-situacao');c.innerHTML='';
+  c.hidden=!estado.pessoas.length&&!estado.itens.length;
+  [['todas','Todas as situações'],['pend','Minhas pendências'],['treino',NOME_SITUACAO.treino],
+   ['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]].forEach(function(f){
+    var b=document.createElement('button');
+    b.className='chip alto';b.textContent=f[1];
+    b.setAttribute('aria-pressed',filtroSituacao===f[0]?'true':'false');
+    b.onclick=function(){
+      // "minhas pendências" precisa saber quem é a pessoa: pergunta antes e só então filtra
+      if(f[0]==='pend'&&!quemSou()){modalQuem(function(){filtroSituacao='pend';renderChips();renderLista();});return;}
+      filtroSituacao=f[0];renderChips();renderLista();
+    };
+    c.appendChild(b);
+  });
+}
+
 /* ===== transposição (RE-01) ===== */
 var SEMI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,'B#':0,Cb:11};
 var SUS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1151,6 +1381,7 @@ function renderChips(){
     };
     c.appendChild(b);
   });
+  renderFiltrosDeSituacao();
 }
 function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
@@ -1164,6 +1395,8 @@ function renderLista(){
       if(it.tipo!=='musica')return;
       if(!(it.cantores||[]).some(function(c){return filtro.indexOf(c)>=0;}))return;
     }
+    // com filtro de situação só aparecem músicas, como no filtro de quem canta
+    if(filtroSituacao!=='todas'&&(it.tipo!=='musica'||!passaNoFiltroDeSituacao(it)))return;
     vistos++;
     ol.appendChild(it.tipo==='musica'?linhaMusica(it,idx,num):
                    it.tipo==='bloco'?linhaBloco(it,idx):linhaPausa(it,idx));
@@ -1174,7 +1407,7 @@ function renderLista(){
     li.textContent = estado.itens.length===0
       ? (arvore?(idShowAberto?'Nenhuma música ainda. Toque em + Música aqui embaixo.':'Nenhum setlist ainda. Crie um em Setlists.')
           :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''))
-      : (busca?'Nada com esse nome.':'Ninguém canta nada com esse filtro.');
+      : (busca?'Nada com esse nome.':(filtroSituacao!=='todas'?'Nenhuma música com esse filtro.':'Ninguém canta nada com esse filtro.'));
     if(li.textContent)ol.appendChild(li);
   }
   renderCabecalho();
@@ -1237,6 +1470,7 @@ function linhaMusica(it,idx,num){
     '<div class="item-meta">'+(pontos?'<span class="pontos">'+pontos+'</span>':'')+
     (it.artista?'<span>'+esc(it.artista)+'</span>':'')+tom+
     (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+
+    '<span class="sit sit-'+situacaoDe(it)+'">'+esc(rotuloSituacao(it,estado.pessoas))+'</span>'+
     (it.notas?'<svg class="ic-nota" viewBox="0 0 16 16" role="img" aria-label="tem anotação">'+
       '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'')+'</div>';
   corpo.onclick=function(){abrirMusica(it.id);};
@@ -1355,6 +1589,13 @@ function renderMusica(manter){
       e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
       d.appendChild(e);
     });
+    // música que ainda não foi gravada não tem situação para mudar
+    if(!it.nova&&it.musicaId){
+      var bs=document.createElement('button');bs.className='sit sit-'+situacaoDe(it);
+      bs.textContent=rotuloSituacao(it,estado.pessoas);
+      bs.onclick=function(){modalSituacao(it.musicaId);};
+      d.appendChild(bs);
+    }
     d.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
     if(linkSeguro(it.linkCifra))d.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
     if(linkSeguro(it.linkVideo))d.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
@@ -1741,6 +1982,8 @@ function modalAjustes(){
     '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
     '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
     '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
+    '<div class="campo"><label for="a-quem">Quem é você?</label>'+
+    '<button class="m-btn" id="a-quem" style="width:100%;border-color:var(--linha);color:var(--tinta)"></button></div>'+
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
@@ -1772,6 +2015,13 @@ function modalAjustes(){
     pint();
     el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
     el('a-letras').onclick=function(){m.remove();modalLetras();};
+    // função pintarQuem: mostra no botão o nome de quem usa o aparelho, ou "Escolher" se ninguém foi escolhido.
+    function pintarQuem(){
+      var eu=pessoa(quemSou());
+      el('a-quem').innerHTML=eu?'<span class="ponto" style="background:'+esc(eu.cor)+';display:inline-block;margin-right:8px"></span>'+esc(eu.nome):'Escolher';
+    }
+    pintarQuem();
+    el('a-quem').onclick=function(){modalQuem(pintarQuem);};
     el('a-copiar').onclick=function(){copiarLista();};
     // nome e data do show de quando a janela abriu: é com eles que se sabe se o nome era a própria data
     var showAntes={nome:estado.show.nome||'',data:estado.show.data||''};
@@ -2305,7 +2555,54 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
+  // situação de aprendizado: cinco integrantes, como na banda
+  var cinco=[{id:'leo',nome:'Leo'},{id:'mano',nome:'Manô'},{id:'dan',nome:'Daniel'},{id:'ph',nome:'PH'},{id:'jonas',nome:'Jonas'}];
+  caso('só Manô marcou: 1 de 5 e os outros quatro faltam',resumoTreino({treino:{mano:true}},cinco),
+    {marcaram:1,total:5,faltam:['Leo','Daniel','PH','Jonas']});
+  caso('marcação de quem saiu não conta, e integrante novo falta',
+    resumoTreino({treino:{leo:true,saiu:true}},[{id:'leo',nome:'Leo'},{id:'novo',nome:'Bia'}]),
+    {marcaram:1,total:2,faltam:['Bia']});
+  caso('música sem treino marcado',resumoTreino({},cinco).marcaram,0);
+  caso('selo em treino mostra a contagem',rotuloSituacao({situacao:'treino',treino:{mano:true,leo:true}},cinco),'Treino individual · 2 de 5');
+  caso('selo em ensaio não mostra contagem',rotuloSituacao({situacao:'ensaio'},cinco),'Ensaio');
+  caso('música gravada sem situação é treino, sem ninguém marcado',
+    [situacaoDe({titulo:'Antiga'}),rotuloSituacao({titulo:'Antiga'},cinco)],['treino','Treino individual · 0 de 5']);
+  caso('situação desconhecida conta como treino',situacaoDe({situacao:''}),'treino');
+  caso('marcar o treino grava só a entrada da própria pessoa',caminhosDeTreino('i05','leo',true),{'musicas/i05/treino/leo':true});
+  caso('desmarcar apaga só a entrada da própria pessoa',caminhosDeTreino('i05','leo',false),{'musicas/i05/treino/leo':null});
+  var todos={leo:true,mano:true,dan:true,ph:true,jonas:true};
+  caso('5 de 5 vai para ensaio sem pergunta',pedidoDeSituacao({situacao:'treino',treino:todos},cinco,'i05','ensaio'),
+    {caminhos:{'musicas/i05/situacao':'ensaio'},faltam:[],pergunta:''});
+  caso('faltando PH e Jonas, pergunta com os dois nomes',
+    pedidoDeSituacao({situacao:'treino',treino:{leo:true,mano:true,dan:true}},cinco,'i05','ensaio').pergunta,
+    'Faltam PH e Jonas. Passar para Ensaio mesmo assim?');
+  caso('faltando um só, a pergunta fica no singular',
+    pedidoDeSituacao({treino:{leo:true,mano:true,dan:true,ph:true}},cinco,'i05','ensaio').pergunta,
+    'Falta Jonas. Passar para Ensaio mesmo assim?');
+  caso('para pronta não há pergunta, mesmo sem ninguém marcado',pedidoDeSituacao({},cinco,'i05','pronta').pergunta,'');
+  caso('nomes de quem falta, com três',juntarNomes(['Leo','PH','Jonas']),'Leo, PH e Jonas');
+  // voltar de pronta para treino não mexe nas marcações
+  a=exemplo();a.musicas.i05.treino={mano:true,leo:true};
+  a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','pronta').caminhos);
+  a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','treino').caminhos);
+  caso('de pronta de volta para treino, as marcações são as mesmas',[a.musicas.i05.situacao,a.musicas.i05.treino],
+    ['treino',{mano:true,leo:true}]);
+  var tres=[{id:'a',situacao:'treino',treino:{mano:true}},{id:'b',situacao:'treino',treino:{leo:true}},{id:'c',situacao:'pronta',treino:{}},
+    {id:'d',situacao:'ensaio'}];
+  caso('filtro por ensaio',filtrarPorSituacao(tres,'ensaio').map(function(m){return m.id;}),['d']);
+  caso('minhas pendências do Leo',minhasPendencias(tres,'leo').map(function(m){return m.id;}),['a']);
+  caso('sem pessoa escolhida não há pendência',minhasPendencias(tres,''),[]);
+  caso('música nova nasce em treino, sem ninguém marcado',
+    [registroDeMusica({titulo:'Nova'}).situacao,registroDeMusica({titulo:'Nova'}).treino],['treino',undefined]);
+  caso('quem saiu da banda deixa de ser "quem sou"',[quemValido('leo',cinco),quemValido('saiu',cinco),quemValido('',cinco)],['leo','','']);
+  a=montarEstado((function(){var x=exemplo();x.musicas.i05.treino={mano:true};delete x.musicas.i01.situacao;return x;})(),'2026-11-07');
+  caso('o estado leva a situação e o treino de cada música',
+    [a.itens[2].situacao,a.itens[2].treino,a.itens[1].situacao,a.itens[1].treino],['treino',{mano:true},'treino',{}]);
+
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
+  var g4={perguntouQuem:perguntouQuem,pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao,quemGuardado:quemGuardado};
+  // a pergunta "Quem é você?" não pode abrir sozinha no meio das verificações
+  perguntouQuem=true;pintarSituacao=null;filtroSituacao='todas';
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
     pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
@@ -2413,8 +2710,43 @@ function verificar(){
     caso('gravar sem conexão não chama fetch',chamadas,0);
     gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
     caso('gravar só se não existe, sem conexão, não chama fetch',chamadas,0);
+
+    // situação: o que vai para o banco ao marcar o treino e ao mudar a situação
+    var corpos=[];
+    // a promessa nunca termina: assim a gravação de mentira não mostra aviso de falha depois que a verificação acabou
+    window.fetch=function(u,o){corpos.push(JSON.parse(o.body));return new Promise(function(){});};
+    conectado=true;
+    arvore=exemplo();arvore.pessoas.ph={nome:'PH',cor:'#4F9153',ordem:3};arvore.musicas.i05.treino={mano:true};
+    idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+    quemGuardado='leo';
+    marcarTreino('i05',true);
+    caso('Leo só consegue marcar o próprio treino',corpos,[{'musicas/i05/treino/leo':true}]);
+    corpos=[];
+    caso('para ensaio com gente faltando, devolve a pergunta',mudarSituacao('i05','ensaio',false),
+      {pergunta:'Faltam Leo e PH. Passar para Ensaio mesmo assim?'});
+    caso('sem confirmar, nada é gravado',corpos,[]);
+    mudarSituacao('i05','ensaio',true);
+    caso('com a confirmação, grava só a situação',corpos,[{'musicas/i05/situacao':'ensaio'}]);
+    corpos=[];
+    arvore.musicas.i05.treino={leo:true,mano:true,ph:true};
+    caso('com todos marcados, vai para ensaio sem pergunta',!!mudarSituacao('i05','ensaio',false).gravou,true);
+    caso('e grava só a situação',corpos,[{'musicas/i05/situacao':'ensaio'}]);
+    corpos=[];
+    mudarSituacao('i05','pronta',false);
+    caso('para pronta grava direto',corpos,[{'musicas/i05/situacao':'pronta'}]);
+    // filtros na lista: só as músicas da situação escolhida, e as pendências de quem usa o aparelho
+    arvore.musicas.i05.situacao='ensaio';arvore.musicas.i05.treino={mano:true};
+    estado=montarEstado(arvore,idShowAberto);
+    filtroSituacao='ensaio';renderLista();
+    caso('lista filtrada por Ensaio',el('lista').querySelectorAll('.item-titulo').length+' '+el('lista').querySelector('.item-titulo').textContent,'1 Infiel');
+    filtroSituacao='pend';renderLista();
+    caso('lista com as pendências do Leo',el('lista').querySelector('.item-titulo').textContent,'A Hora É Agora');
+    arvore.musicas.i01.treino={leo:true};estado=montarEstado(arvore,idShowAberto);renderLista();
+    caso('lista sem pendência nenhuma',el('lista').textContent,'Nenhuma música com esse filtro.');
+    filtroSituacao='todas';
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;
+    perguntouQuem=g4.perguntouQuem;pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;quemGuardado=g4.quemGuardado;
     arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
