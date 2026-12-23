@@ -16,13 +16,18 @@
    e o modo palco deixou de ser escuro junto. */
 :root,:root[data-theme="dark"],:root[data-theme="light"]{
   color-scheme:light;
-  --papel:#F3F0EA; --cartao:#FFFFFF; --tinta:#1A1714; --tinta2:#6E6659;
-  --linha:#DDD6C9; --brasa:#92600F; --brasa-fraca:#F2E4C6;
+  --papel:#F3F0EA; --cartao:#FFFFFF; --tinta:#1A1714;
+  /* tinta2: só rótulo e dado secundário; mais escura para passar folgado no contraste (6,6 para 1 no papel; proposta
+     visual aprovada por Manoela, 23/12/2026) */
+  --tinta2:#5C5447;
+  --linha:#DDD6C9; --linha-forte:#C9C0AF; --brasa:#92600F; --brasa-fraca:#F2E4C6;
+  /* tom na lista e na tela da música: o laranja do acorde mais escuro, para passar no contraste sobre o papel (5,5 para 1) */
+  --tom:#9A4A0A;
   /* acordes da cifra e artista da música (plano 10 da Fase 2): o laranja do PDF do Cifra Club, mais escuro para
      passar no contraste mínimo de texto sobre o branco (5,0 para 1; decisão de Manoela, 23/12/2026) */
   --acorde:#B45309;
-  --ok:#2F7D4F; --perigo:#A63A2B;
-  --palco-fundo:#FFFFFF; --palco-tinta:#1A1714; --palco-tinta2:#6E6659; --palco-linha:#DDD6C9;
+  --ok:#256B42; --perigo:#A63A2B;
+  --palco-fundo:#FFFFFF; --palco-tinta:#1A1714; --palco-tinta2:#5C5447; --palco-linha:#DDD6C9;
   --t-display:'Barlow Condensed',ui-sans-serif,system-ui,sans-serif;
   --t-texto:'Figtree',ui-sans-serif,system-ui,sans-serif;
   --t-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,monospace;
@@ -67,23 +72,22 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 #lista{list-style:none;margin:0;padding:8px 0 0}
 .item{display:flex;align-items:stretch;gap:11px;width:100%;text-align:left;
   min-height:var(--toque);padding:11px 0;border-bottom:1px solid var(--linha)}
-.num{font-family:var(--t-display);font-size:23px;font-weight:600;color:var(--tinta2);
+.num{font-family:var(--t-display);font-size:22px;font-weight:600;color:var(--tinta);
   min-width:26px;text-align:right;font-variant-numeric:tabular-nums;flex:0 0 auto;line-height:1.15}
 .item-corpo{flex:1;min-width:0}
 .item-titulo{font-family:var(--t-display);font-size:21px;font-weight:600;line-height:1.14;
   text-transform:uppercase;overflow-wrap:anywhere}
 .item-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px;
   color:var(--tinta2);font-size:12.5px}
-.tom{font-family:var(--t-mono);font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:5px;
-  background:var(--brasa-fraca);color:var(--brasa);white-space:nowrap}
+.tom{font-family:var(--t-mono);font-size:13px;font-weight:600;color:var(--tom);white-space:nowrap}
 .marcas{display:flex;gap:4px;font-size:12px;color:var(--tinta2)}
 .ic-nota{width:13px;height:13px;flex:0 0 auto;fill:none;stroke:var(--tinta2);
   stroke-width:1.7;stroke-linecap:round}
 .pontos{display:flex;gap:3px;flex:0 0 auto}
 .pausa{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--linha);width:100%}
-.pausa-txt{font-family:var(--t-display);font-size:14px;font-weight:600;text-transform:uppercase;
-  letter-spacing:.09em;color:var(--tinta2);white-space:nowrap}
-.pausa-risco{flex:1;height:1px;background:var(--linha)}
+.pausa-txt{font-family:var(--t-display);font-size:16px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--tinta);white-space:nowrap}
+.pausa-risco{flex:1;border-top:2px dashed var(--linha-forte)}
 .bloco{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:21px 0 6px;width:100%}
 .bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
   letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
@@ -102,15 +106,14 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   border-top:1px solid var(--linha);display:flex;gap:8px;
   padding:8px max(16px,env(safe-area-inset-left,0px));
   padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
-/* no celular cada modo tem o nome em cima e a dica embaixo, sem ícone */
-.rodape>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
-  background:var(--papel);font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
+/* no celular cada modo é só o nome, sem ícone (as dicas "pra tocar" saíram na proposta visual de 23/12/2026) */
+.rodape>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid transparent;
+  background:transparent;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
   white-space:nowrap;line-height:16px}
-.rodape .dica{font-size:11px;font-weight:400;line-height:12px;color:var(--tinta2)}
 .rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
-.rodape>button.forte .dica{color:var(--cartao)}
-/* o modo atual tem a borda forte; no Palco, que já é cheio, a borda escura por fora do fundo */
-.rodape>button[aria-current="page"]{border:2px solid var(--tinta);background:var(--cartao)}
+/* o modo atual tem fundo de papel e uma barra escura em cima (no computador, à esquerda); o Palco, que já é cheio,
+   ganha só a barra */
+.rodape>button[aria-current="page"]{background:var(--papel);box-shadow:inset 0 3px 0 var(--tinta)}
 .rodape>button.forte[aria-current="page"]{background:var(--brasa)}
 .rodape .ico{display:none;flex:0 0 auto}
 .rodape svg.ico,.set-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -581,11 +584,11 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   @media (pointer:coarse){#alca-menu{right:-12px}}
   .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:8px;border-top:none;border-right:1px solid var(--linha);
     padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
-  /* no computador cada modo é uma linha: ícone, nome e, à direita, a dica */
+  /* no computador cada modo é uma linha: ícone e nome */
   .rodape>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:15px;gap:8px;line-height:1.1}
-  .rodape>button:not(.forte):not([aria-current]){background:var(--cartao);font-weight:600}
+  .rodape>button:not(.forte):not([aria-current]){font-weight:600}
+  .rodape>button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--tinta)}
   .rodape .ico{display:block}
-  .rodape .dica{margin-left:auto;font-size:12px}
   #btn-ajustes{display:flex;margin-top:auto}
   #btn-musicas{display:flex}
   .menu-sep{display:block;width:100%;margin:8px 0;border:0;border-top:1px solid var(--linha)}
@@ -604,7 +607,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   #btn-setlist[aria-expanded="true"] .set-seta{transform:rotate(180deg)}
   /* recolhido: só os ícones, com o nome de cada botão guardado no aria-label */
   body.menu-recolhido{--menu-l:78px}
-  .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido .rodape .dica,.menu-recolhido .menu-rot,
+  .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido .menu-rot,
   .menu-recolhido .menu-resumo,.menu-recolhido .set-txt,.menu-recolhido .set-seta{display:none}
   .menu-recolhido #btn-setlist .ico{display:block}
   .menu-recolhido .rodape>button,.menu-recolhido #btn-setlist{justify-content:center;padding:0}
@@ -685,9 +688,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <button id="btn-setlist" aria-haspopup="dialog" aria-expanded="false" aria-controls="seletor"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4.5h12v10.5H3zM3 8h12M6 2.5v3M12 2.5v3"/></svg><span class="set-txt"><span class="set-rot" aria-hidden="true">Setlist</span><span class="set-nome" id="setlist-nome"></span></span><svg class="set-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button>
     <span class="menu-resumo" id="setlist-resumo"></span>
   </div>
-  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span><span class="dica">pra tocar</span></button>
-  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span><span class="dica">pra ensaiar</span></button>
-  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span><span class="dica">pra montar</span></button>
+  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span></button>
+  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
   <button id="btn-ajustes" aria-label="Ajustes"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h6M13 5h2M3 13h2M9 13h6"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg><span class="rot">Ajustes</span></button>
