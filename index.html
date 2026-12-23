@@ -4286,9 +4286,12 @@ function trocarModoComTransicao(modo){
   var feito=false;
   function trocar(){if(feito)return;feito=true;trocarModo(modo);}
   var t=document.startViewTransition(trocar);
+  // quando a transição é pulada (abaixo), o navegador recusa a promessa "ready" com AbortError: é o esperado, não um
+  // erro. Qualquer outro motivo continua aparecendo no console
+  t.ready.catch(function(e){if(!e||e.name!=='AbortError')throw e;});
   // segurança: se o navegador não fizer a troca logo (aba em segundo plano, transição presa), troca sem animação;
   // no palco, uma animação nunca pode impedir de mudar de tela
-  setTimeout(function(){if(feito)return;try{t.skipTransition();}catch(e){}trocar();},300);
+  setTimeout(function(){if(feito)return;t.skipTransition();trocar();},300);
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
   b.onclick=function(){trocarModoComTransicao(b.dataset.modo);};
