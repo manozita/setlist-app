@@ -142,6 +142,17 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
    em tela larga, no modo Lista, a lista continua rolando ao lado da música (bloco @media no fim) */
 body.musica-aberta{overflow:hidden}
 .ic-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+/* alças de largura (plano 08 da Fase 2): na borda do menu e entre a lista e a música. Só existem no computador (blocos
+   @media no fim). A área de pegar tem 12 px (24 px no toque, metade de --toque arredondada para a escala de 4 em 4);
+   a linha que se vê é a borda que já existe ali, e fica --brasa ao passar o mouse, com o foco e ao arrastar */
+.alca{display:none;width:12px;cursor:col-resize;touch-action:none}
+.alca::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:transparent}
+.alca:hover::before,.alca:focus-visible::before,.alca.arrastada::before{background:var(--brasa)}
+.alca:focus-visible{outline:none}
+@media (pointer:coarse){.alca{width:24px}}
+/* enquanto arrasta, o texto não é selecionado e o cursor de arrastar vale na página toda */
+body.arrastando{-webkit-user-select:none;user-select:none}
+body.arrastando,body.arrastando *{cursor:col-resize}
 
 /* ---------- TELA MÚSICA (palco, sempre escura — D-04/RE-05) ---------- */
 #tela-musica{position:fixed;inset:0;z-index:50;background:var(--palco-fundo);color:var(--palco-tinta);
@@ -559,7 +570,11 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 :focus-visible{outline:2px solid var(--brasa);outline-offset:2px}
 @media(min-width:720px){
   /* menu na lateral esquerda; --menu-l é a largura dele, aberto ou recolhido, e as telas começam depois dela */
-  body{--menu-l:232px;padding-left:var(--menu-l)}
+  /* --menu-aberto é a largura escolhida na alça do menu (posta no style do body por pintarLarguras); o recolhido
+     continua 78 px, porque a regra body.menu-recolhido, mais abaixo, vence a do body */
+  body{--menu-l:var(--menu-aberto,232px);padding-left:var(--menu-l)}
+  #alca-menu{display:block;position:absolute;top:0;bottom:0;right:-6px}
+  @media (pointer:coarse){#alca-menu{right:-12px}}
   .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:8px;border-top:none;border-right:1px solid var(--linha);
     padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
   /* no computador cada modo é uma linha: ícone, nome e, à direita, a dica */
@@ -629,7 +644,13 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   body.modo-lista:not(.palco-aberto){display:flex;align-items:flex-start}
   /* a página continua rolando a lista, mesmo com uma música aberta */
   body.modo-lista.musica-aberta:not(.palco-aberto){overflow:visible;overflow-x:hidden}
-  .modo-lista:not(.palco-aberto) #tela-lista{flex:0 0 clamp(380px,40%,480px);min-width:0}
+  /* --lista-l é a largura escolhida na alça da lista, já presa aos limites da janela (pintarLarguras) */
+  .modo-lista:not(.palco-aberto) #tela-lista{flex:0 0 var(--lista-l,clamp(380px,40%,480px));min-width:0}
+  /* a alça da lista é um item da fileira entre a lista e a música, sem ocupar largura (margens negativas), parada na
+     altura da janela como a música, e acima dela */
+  .modo-lista.musica-aberta:not(.palco-aberto) #alca-lista{display:block;position:sticky;top:0;flex:0 0 auto;
+    height:100vh;height:100dvh;margin-inline:-6px;z-index:51}
+  @media (pointer:coarse){.modo-lista.musica-aberta:not(.palco-aberto) #alca-lista{margin-inline:-12px}}
   /* sem música aberta a lista ocupa todo o espaço ao lado do menu (plano 07 da Fase 2) */
   .modo-lista:not(.palco-aberto):not(.musica-aberta) #tela-lista{flex:1 1 auto}
   /* o lado da música cresce da borda direita ao abrir e encolhe até sumir ao fechar: a lista começa (ou termina)
@@ -645,7 +666,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .modo-lista:not(.palco-aberto) #tela-musica .m-topo{padding-top:12px}
 }
 @media(min-width:1100px) and (prefers-reduced-motion:no-preference){
-  .modo-lista.lado-movendo:not(.palco-aberto) #tela-lista{transition:flex-basis .2s ease-out}
+  .modo-lista.lado-movendo:not(.palco-aberto):not(.arrastando) #tela-lista{transition:flex-basis .2s ease-out}
 }
 </style>
 
@@ -666,6 +687,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
   <button id="btn-ajustes" aria-label="Ajustes"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h6M13 5h2M3 13h2M9 13h6"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg><span class="rot">Ajustes</span></button>
+  <div class="alca" id="alca-menu" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Largura do menu" aria-controls="rodape-lista" title="Arraste para mudar a largura. Dois cliques voltam ao tamanho padrão."></div>
 </nav>
 
 <!-- seletor de setlist: um painel só; folha embaixo no celular, lista suspensa no computador (CSS) -->
@@ -701,6 +723,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </header>
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
+
+<div class="alca" id="alca-lista" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Largura da lista e da música" aria-controls="tela-lista" title="Arraste para mudar a largura. Dois cliques voltam ao tamanho padrão."></div>
 
 <section id="tela-musica" hidden>
   <div class="m-topo gutter">
@@ -4048,16 +4072,71 @@ function teclaDaAlca(tecla,shift,atual,limites){
   else return null;
   return Math.max(limites.min,Math.min(limites.max,v));
 }
+// largurasDaSessao: as larguras escolhidas com o app aberto valem primeiro, para valerem também quando o aparelho
+// não deixa guardar (modo privado, memória cheia). null quer dizer "a padrão".
+var largurasDaSessao={};
+// função lerLargura: recebe a chave da largura e devolve o texto escolhido nesta sessão ou guardado no aparelho.
+function lerLargura(chave){
+  if(tem(largurasDaSessao,chave))return largurasDaSessao[chave];
+  try{return localStorage.getItem(chave);}catch(e){return null;}
+}
+// função guardarLargura: recebe a chave e a largura (null volta à padrão) e guarda na sessão e no aparelho.
+function guardarLargura(chave,largura){
+  largurasDaSessao[chave]=largura===null?null:String(largura);
+  // o navegador pode negar a memória do aparelho: a largura vale até fechar o app
+  try{if(largura===null)localStorage.removeItem(chave);else localStorage.setItem(chave,String(largura));}catch(e){}
+}
+// função larguraDoMenu: devolve a largura escolhida para o menu aberto (a guardada ou a padrão).
+function larguraDoMenu(){
+  var g=larguraGuardada(lerLargura(CHAVE_LARGURA_MENU),LARGURAS.menuMin,LARGURAS.menuMax);
+  return g===null?LARGURAS.menuPadrao:g;
+}
+// função menuNaTela: devolve a largura que o menu lateral ocupa agora, aberto ou recolhido.
+function menuNaTela(){
+  return document.body.classList.contains('menu-recolhido')?LARGURAS.menuRecolhido:larguraDoMenu();
+}
+// função limitesDaListaAgora: os limites da lista com a janela e o menu de agora. A janela é medida sem a barra de
+// rolagem, como o espaço que o CSS divide.
+function limitesDaListaAgora(){
+  return limitesDaLista(document.documentElement.clientWidth,menuNaTela());
+}
+// função larguraDaListaAgora: a largura da lista lado a lado: a escolhida (ou a padrão), presa aos limites de agora.
+function larguraDaListaAgora(){
+  var janela=document.documentElement.clientWidth,menu=menuNaTela();
+  return larguraNaTela(larguraGuardada(lerLargura(CHAVE_LARGURA_LISTA),LARGURAS.listaMin,Infinity),
+    limitesDaLista(janela,menu),listaPadrao(janela,menu));
+}
+// função pintarLarguras: põe no body as larguras do menu aberto e da lista (variáveis --menu-aberto e --lista-l do
+// CSS) e acerta o que as alças dizem ao leitor de tela. Roda ao abrir o app, ao mudar o menu e a janela.
+function pintarLarguras(){
+  var b=document.body,lista=larguraDaListaAgora(),lim=limitesDaListaAgora(),recolhido=b.classList.contains('menu-recolhido');
+  b.style.setProperty('--menu-aberto',larguraDoMenu()+'px');
+  b.style.setProperty('--lista-l',lista+'px');
+  pintarAlca(el('alca-menu'),recolhido?LARGURAS.menuRecolhido:LARGURAS.menuMin,LARGURAS.menuMax,menuNaTela(),
+    recolhido?'Menu recolhido':menuNaTela()+' pixels');
+  pintarAlca(el('alca-lista'),lim.min,lim.max,lista,lista+' pixels');
+}
+// função pintarAlca: recebe a alça, a menor e a maior largura, a de agora e o texto dela e põe tudo nos atributos que
+// o leitor de tela anuncia.
+function pintarAlca(a,min,max,agora,texto){
+  a.setAttribute('aria-valuemin',min);a.setAttribute('aria-valuemax',max);
+  a.setAttribute('aria-valuenow',agora);a.setAttribute('aria-valuetext',texto);
+}
+// função depoisDeMudarLargura: tudo o que acompanha uma largura nova: as variáveis do CSS, a tabela do Organizar, que
+// pode passar a caber ou deixar de caber, e a cifra aberta, que ganha ou perde colunas.
+function depoisDeMudarLargura(){
+  pintarLarguras();
+  ajustarCaixaOrg();
+  conferirLarguraDaCifra();
+}
 // função mostrarMenu: deixa o menu lateral aberto ou recolhido e acerta o nome do botão que faz a troca.
+// Aberto de novo, o menu volta à última largura escolhida (--menu-aberto).
 function mostrarMenu(recolhido){
   document.body.classList.toggle('menu-recolhido',recolhido);
   var b=el('btn-recolher');
   b.setAttribute('aria-label',recolhido?'Abrir o menu':'Recolher o menu');
   b.setAttribute('aria-expanded',recolhido?'false':'true');
-  // com o menu mais largo ou mais estreito, a tabela do Organizar pode passar a caber ou deixar de caber
-  ajustarCaixaOrg();
-  // e a cifra aberta ao lado ganha ou perde colunas
-  conferirLarguraDaCifra();
+  depoisDeMudarLargura();
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
   b.onclick=function(){trocarModo(b.dataset.modo);};
@@ -6554,6 +6633,117 @@ window.addEventListener('resize',function(){
 });
 // a fonte da cifra chega depois da página: a letra muda de largura, e as colunas são conferidas de novo
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',conferirLarguraDaCifra);
+
+/* larguras arrastáveis (plano 08 da Fase 2) */
+// arrasto: a alça que está sendo arrastada agora, ou null. qual é 'menu' ou 'lista'; desvio é a distância entre o
+// ponteiro e a borda no começo (a largura não pula para onde o dedo pegou a alça); x0 e x, o começo e o fim do
+// arrasto; limites, os da lista no começo; quadro, o desenho pedido e ainda não feito; conferidoEm, a última vez que a
+// tabela e a cifra foram conferidas.
+var arrasto=null;
+// função resultadoDoArrasto: devolve o que soltarAlca decide para a posição de agora do arrasto.
+function resultadoDoArrasto(a){
+  if(a.qual==='menu')return soltarAlca('menu',a.x-a.desvio);
+  return soltarAlca('lista',a.x-a.desvio-el('tela-lista').getBoundingClientRect().left,a.limites);
+}
+// função desenharArrasto: mostra na tela, uma vez por quadro, a largura aonde a alça foi arrastada. O menu abaixo do
+// ponto de recolher aparece recolhido; a música que vai fechar aparece esmaecida. A tabela do Organizar e a cifra são
+// conferidas no máximo a cada 150 ms (a mesma espera do resize da janela), para uma cifra longa não ser refeita a
+// cada quadro.
+function desenharArrasto(){
+  var a=arrasto,b=document.body;
+  if(!a)return;
+  a.quadro=0;
+  var r=resultadoDoArrasto(a);
+  if(a.qual==='menu'){
+    b.classList.toggle('menu-recolhido',!!r.recolhido);
+    if(!r.recolhido)b.style.setProperty('--menu-aberto',r.largura+'px');
+  }else{
+    el('tela-musica').style.opacity=r.fecharMusica?'.4':'';
+    b.style.setProperty('--lista-l',(r.fecharMusica?a.limites.max:r.largura)+'px');
+  }
+  var agora=Date.now();
+  if(agora-a.conferidoEm>=150){a.conferidoEm=agora;ajustarCaixaOrg();conferirLarguraDaCifra();}
+}
+// função comecarArrasto: o dedo, o mouse ou a caneta pegou uma alça (eventos de ponteiro, que cobrem os três).
+function comecarArrasto(e){
+  if(e.button!==0||arrasto)return;
+  var alca=e.currentTarget,qual=alca===el('alca-menu')?'menu':'lista';
+  // o seletor de setlist foi posto embaixo do botão do menu de antes: fecha
+  fecharSeletor();
+  var borda=qual==='menu'?menuNaTela():el('tela-lista').getBoundingClientRect().right;
+  arrasto={qual:qual,alca:alca,desvio:e.clientX-borda,x0:e.clientX,x:e.clientX,limites:limitesDaListaAgora(),quadro:0,conferidoEm:0};
+  // com a captura, o arrasto continua mesmo com o ponteiro fora da alça ou da janela
+  try{alca.setPointerCapture(e.pointerId);}catch(er){}
+  document.body.classList.add('arrastando');alca.classList.add('arrastada');
+}
+function moverArrasto(e){
+  if(!arrasto)return;
+  arrasto.x=e.clientX;
+  if(!arrasto.quadro)arrasto.quadro=requestAnimationFrame(desenharArrasto);
+}
+// função terminarArrasto: soltou a alça. Um clique sem arrastar (menos de 3 px) não muda nada: é o começo dos dois
+// cliques. O menu solto abaixo de 160 px recolhe (como o botão de recolher); a lista solta além do ponto de fechar
+// fecha a música, com a transição, sem mudar a largura guardada.
+function terminarArrasto(e){
+  var a=arrasto;
+  if(!a)return;
+  arrasto=null;
+  if(a.quadro)cancelAnimationFrame(a.quadro);
+  if(e.type==='pointerup')a.x=e.clientX;
+  document.body.classList.remove('arrastando');a.alca.classList.remove('arrastada');
+  el('tela-musica').style.opacity='';
+  var r=resultadoDoArrasto(a);
+  if(Math.abs(a.x-a.x0)<3){depoisDeMudarLargura();return;}
+  if(a.qual==='menu'){
+    if(!r.recolhido)guardarLargura(CHAVE_LARGURA_MENU,r.largura);
+    try{localStorage.setItem(CHAVE_MENU,r.recolhido?'recolhido':'aberto');}catch(er){}
+    mostrarMenu(!!r.recolhido);
+    return;
+  }
+  if(!r.fecharMusica)guardarLargura(CHAVE_LARGURA_LISTA,r.largura);
+  // a saída do lado começa antes de a lista voltar à largura guardada: a transição parte de onde o arrasto deixou a
+  // lista (medir a tela no meio faria o navegador partir da guardada). Com o formulário "Editar" alterado a música não
+  // fecha, como no botão "Fechar", e a lista volta à largura guardada
+  if(r.fecharMusica&&podeSairDoForm())fecharMusica();
+  depoisDeMudarLargura();
+}
+// função teclaNaAlca: setas, Home, End e Enter na alça com o foco (padrão de divisória de janelas do W3C). Na alça as
+// setas só mudam a largura: não chegam ao documento, onde trocariam de música.
+function teclaNaAlca(e){
+  var menu=e.currentTarget===el('alca-menu'),recolhido=document.body.classList.contains('menu-recolhido');
+  var atual=menu?menuNaTela():larguraDaListaAgora();
+  var r=teclaDaAlca(e.key,e.shiftKey,atual,menu?{min:LARGURAS.menuMin,max:LARGURAS.menuMax}:limitesDaListaAgora());
+  if(r===null)return;
+  e.preventDefault();e.stopPropagation();
+  if(r==='alternar'){
+    if(menu)el('btn-recolher').click();
+    else if(podeSairDoForm())fecharMusica();
+    return;
+  }
+  if(!menu){guardarLargura(CHAVE_LARGURA_LISTA,r);depoisDeMudarLargura();return;}
+  // recolhido, encolher mais não faz nada; alargar abre o menu
+  if(recolhido&&(e.key==='ArrowLeft'||e.key==='Home'))return;
+  guardarLargura(CHAVE_LARGURA_MENU,r);
+  if(recolhido){
+    try{localStorage.setItem(CHAVE_MENU,'aberto');}catch(er){}
+    mostrarMenu(false);
+  }else depoisDeMudarLargura();
+}
+['alca-menu','alca-lista'].forEach(function(id){
+  var a=el(id);
+  a.addEventListener('pointerdown',comecarArrasto);
+  a.addEventListener('pointermove',moverArrasto);
+  a.addEventListener('pointerup',terminarArrasto);
+  a.addEventListener('pointercancel',terminarArrasto);
+  a.addEventListener('keydown',teclaNaAlca);
+  // dois cliques voltam à largura padrão
+  a.addEventListener('dblclick',function(){
+    guardarLargura(id==='alca-menu'?CHAVE_LARGURA_MENU:CHAVE_LARGURA_LISTA,null);
+    depoisDeMudarLargura();
+  });
+});
+// a janela mudou de largura: as larguras escolhidas são presas de novo aos limites dela, sem esquecer a escolhida
+window.addEventListener('resize',pintarLarguras);
 
 /* arrastar pro lado (RF-17) */
 var x0=null,y0=null;
