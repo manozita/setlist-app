@@ -15,7 +15,7 @@ App web com a ordem dos shows da banda Nota 6. É genérico, para vários shows:
 
 ## Como o app funciona
 
-- O app inteiro é o `index.html`: HTML, CSS, JavaScript e os dados do show, sem biblioteca e sem etapa de montagem. Ele é publicado no Vercel (serviço de hospedagem de sites) e a banda abre pelo link, sem login. O mockup das telas é que é um artefato do Claude.
+- O app inteiro é o `index.html`: HTML, CSS, JavaScript e os dados do show, sem biblioteca (exceção abaixo, em "Padrões de código") e sem etapa de montagem. Ele é publicado no Vercel (serviço de hospedagem de sites) e a banda abre pelo link, sem login. O mockup das telas é que é um artefato do Claude.
 - Até a versão 26, o repertório fica no bloco `<script id="estado-inicial">` do próprio arquivo e o que cada pessoa altera fica só no `localStorage` (memória do navegador) do celular dela. Na Fase 1 os dados passam para o Firebase (banco de dados do Google); o formato está em `docs/tecnico/arquitetura.md`.
 - Por isso a cópia local do `index.html` pode estar atrás da publicada. Antes de alterar o arquivo, confirme com Manoela que ele é a versão mais recente.
 - Não altere músicas, tons, cantores, letras ou notas dos dados sem pedido explícito. O repertório é da banda.
@@ -68,7 +68,7 @@ Valem para todo código do projeto. O `index.html` já tem um jeito próprio; si
 
 - Ao escrever ou mudar código, mesmo fora da skill `developer`, siga as regras permanentes de `.claude/skills/developer/SKILL.md`.
 - Nomes de funções e variáveis em português, em camelCase (decisão de Manoela em 22/12/2026), como já estão: `transporAcorde`, `renderLista`.
-- JavaScript puro, no estilo do arquivo (`var` e `function`, dentro da função que envolve todo o script), sem biblioteca.
+- JavaScript puro, no estilo do arquivo (`var` e `function`, dentro da função que envolve todo o script), sem biblioteca. Única exceção: a pdf.js (biblioteca da Mozilla que lê PDF), só para importar o PDF de cifra do Cifra Club, carregada na hora de importar (decisão de Manoela em 23/12/2026). Outra biblioteca é decisão dela.
 - Comentários em português. O arquivo é dividido em seções com uma divisória: `/* ===== transposição ===== */`. Código novo entra na seção certa ou ganha uma seção com divisória igual. Códigos como `(D-01)` nas divisórias apontam decisões antigas; não invente códigos novos.
 - Antes de cada função nova, um comentário (o código que já existe não tem; não saia comentando as funções antigas): `// função transporAcorde: recebe um acorde e os semitons e devolve o acorde transposto, inclusive o baixo depois da barra.`
 - Comente as lógicas que não são óbvias, explicando o porquê.
