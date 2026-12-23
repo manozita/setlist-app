@@ -5523,8 +5523,9 @@ function mostrarMusica(idItem,idAvulsa){
   }
   atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual=abaParaAbrir(abaGuardada(),itemAtual());
   el('tela-musica').hidden=false;
-  // a música entra deslizando da direita (CSS #tela-musica.entrando); no lado a lado quem anima é a largura (abrirLado)
-  if(estavaFechada&&!ladoALado()){
+  // a música entra deslizando da direita (CSS #tela-musica.entrando); no lado a lado quem anima é a largura (abrirLado).
+  // Com menos movimento o CSS não anima, o animationend nunca chegaria e a classe ficaria presa: nem se põe
+  if(estavaFechada&&!ladoALado()&&!movimentoReduzido()){
     var tm=el('tela-musica');tm.classList.remove('entrando');void tm.offsetWidth;tm.classList.add('entrando');
     tm.addEventListener('animationend',function fim(){tm.classList.remove('entrando');tm.removeEventListener('animationend',fim);});
   }
