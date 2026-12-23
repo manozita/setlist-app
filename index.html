@@ -4447,7 +4447,6 @@ function modalColar(idMusica,fila){
     function ler(){
       clearTimeout(espera);
       r=analisar(campo.value);
-      // o texto com mais de 20 mil letras não é analisado, mas a janela precisa saber que há texto
       pintar();
     }
     // a análise espera a pessoa parar de digitar ou o texto colado entrar: analisar a cada letra travaria o campo
@@ -4479,17 +4478,19 @@ function modalColar(idMusica,fila){
       ler();
       if(!campo.value.trim()){previa.innerHTML='<div class="aviso">Cole algum texto primeiro.</div>';return;}
       if(r.grande||el('c-usar').disabled)return;
-      var c=caminhosDeColarCifra(arvore,idMusica,r,opcoesDaJanela());
+      var o=opcoesDaJanela(),c=caminhosDeColarCifra(arvore,idMusica,r,o);
       // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
       if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
       el('c-usar').disabled=true;
       gravar(c).then(function(ok){
         el('c-usar').disabled=false;
         if(!ok)return; // em falha a janela continua aberta, com o texto colado
+        // guardada só como letra, a música continua sem cifra: na fila ela conta como pulada, senão voltaria na hora
+        if(fila&&o.soLetra)fila.puladas[idMusica]=true;
         if(fila)proxima();else m.remove();
         // com o formulário da música aberto por baixo, ele passa a mostrar o que foi guardado
         if(!el('tela-musica').hidden&&!el('m-form').hidden)abrirForm();
-        aviso('Cifra guardada.');
+        aviso(o.soLetra?'1 letra colada.':'Cifra guardada.');
       });
     };
   });
