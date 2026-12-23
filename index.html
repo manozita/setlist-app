@@ -39,7 +39,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
         padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* ---------- TELA LISTA ---------- */
-#tela-lista{padding-bottom:calc(var(--toque) + 34px + env(safe-area-inset-bottom,0px))}
+#tela-lista{padding-bottom:calc(var(--toque) + 40px + env(safe-area-inset-bottom,0px))}
 .topo{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;background:var(--papel);
   border-bottom:1px solid var(--linha);padding-block:12px 10px}
 .topo-linha{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
@@ -81,32 +81,48 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
   letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
 .vazio{padding:36px 0;text-align:center;color:var(--tinta2);font-size:14px;line-height:1.5}
+/* saída de um aviso de vazio: um botão embaixo do texto ("Abrir o Organizar", "Novo setlist") */
+.vazio p{margin:0}
+.vazio-acao{display:flex;justify-content:center;margin-top:16px}
 /* linha do item aberto na tela da música: só se vê em tela larga, com a lista ao lado da música (bloco @media no fim).
    Usa a mesma marca do modo atual no menu: fundo claro e borda forte */
 #lista li.aberta{background:var(--cartao);outline:2px solid var(--tinta);border-radius:8px;margin-inline:-8px;padding-inline:8px}
 /* orientação do lado direito sem música aberta: só existe em tela larga, no modo Lista */
 #lado-vazio{display:none}
 
-/* menu dos modos: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
-   Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas. */
+/* menu: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
+   Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas.
+   Os espaços do menu saem da escala 4, 8, 12, 16 e 24 px. */
 .rodape{position:fixed;left:0;right:0;bottom:0;z-index:46;background:var(--cartao);
-  border-top:1px solid var(--linha);display:flex;gap:7px;
-  padding:7px max(16px,env(safe-area-inset-left,0px));
-  padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
-.rodape>button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
-  background:var(--papel);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
-  white-space:nowrap;line-height:1.1}
+  border-top:1px solid var(--linha);display:flex;gap:8px;
+  padding:8px max(16px,env(safe-area-inset-left,0px));
+  padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* no celular cada modo tem o nome em cima e a dica embaixo, sem ícone */
+.rodape>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
+  background:var(--papel);font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  white-space:nowrap;line-height:16px}
+.rodape .dica{font-size:11px;font-weight:400;line-height:12px;color:var(--tinta2)}
 .rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
+.rodape>button.forte .dica{color:var(--cartao)}
 /* o modo atual tem a borda forte; no Palco, que já é cheio, a borda escura por fora do fundo */
 .rodape>button[aria-current="page"]{border:2px solid var(--tinta);background:var(--cartao)}
 .rodape>button.forte[aria-current="page"]{background:var(--brasa)}
-/* os ícones dos modos só aparecem com o menu recolhido; o do Palco e o dos Ajustes aparecem sempre */
 .rodape .ico{display:none;flex:0 0 auto}
-.rodape svg.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
-#btn-palco .ico,#btn-ajustes .ico{display:inline}
-#btn-ajustes{flex:0 0 var(--toque)}
-#btn-ajustes .ico{font-size:19px;font-weight:400}
-#btn-ajustes .rot{display:none}
+.rodape svg.ico,.set-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* o seletor de setlist no menu: no celular é o primeiro item da linha, com o rótulo em cima do nome */
+.menu-setlist{flex:1.4 1 0;min-width:0;display:flex}
+.menu-rot,.menu-resumo{display:none}
+#btn-setlist{flex:1;min-width:0;min-height:var(--toque);padding:0 8px;border-radius:10px;border:1px solid var(--linha);
+  background:var(--papel);display:flex;align-items:center;gap:4px;text-align:left}
+#btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
+.set-txt{flex:1;min-width:0;display:flex;flex-direction:column}
+.set-rot{font-size:11px;font-weight:700;letter-spacing:.06em;line-height:12px;text-transform:uppercase;color:var(--tinta2)}
+.set-nome{font-family:var(--t-display);font-size:20px;font-weight:700;line-height:20px;text-transform:uppercase;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* no celular a folha sobe: a seta aponta para cima */
+.set-seta{flex:0 0 auto;width:16px;height:16px;transform:rotate(180deg)}
+/* no celular os Ajustes ficam na folha do seletor */
+#btn-ajustes{display:none}
 .menu-topo{display:none}
 /* com uma música aberta o menu sai da frente: no celular a tela é toda da letra e da cifra */
 .musica-aberta .rodape{display:none}
@@ -214,32 +230,58 @@ body.musica-aberta{overflow:hidden}
 .cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
 .cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
 
-/* ---------- TELA SHOWS ---------- */
-.topo-botoes{display:flex;gap:8px;flex:0 0 auto}
-.texto-btn{min-height:var(--toque);padding:0 14px;border-radius:10px;border:1px solid var(--linha);
+/* ---------- SELETOR DE SETLIST ---------- */
+/* um painel só (#seletor), posicionado pela largura: no celular é uma folha que sobe de baixo, com fundo escuro;
+   no computador é uma lista suspensa embaixo do botão do menu (bloco @media no fim).
+   Fica acima do menu e da tela da música e abaixo das janelas. Espaços na escala 4, 8, 12, 16 e 24 px. */
+.texto-btn{min-height:var(--toque);padding:0 12px;border-radius:10px;border:1px solid var(--linha);
   background:var(--cartao);font-size:13px;font-weight:600}
-#tela-shows{position:fixed;inset:0;z-index:50;background:var(--papel);overflow-y:auto;overscroll-behavior:contain;
-  padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
-.s-topo{position:sticky;top:0;z-index:2;background:var(--papel);border-bottom:1px solid var(--linha);
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding-block:14px;padding-top:calc(14px + env(safe-area-inset-top,0px))}
-.s-corpo{padding-block:14px}
-.b-largo{width:100%;min-height:var(--toque);border-radius:10px;background:var(--brasa);color:var(--cartao);
+.b-largo{width:100%;min-height:var(--toque);padding:0 16px;border-radius:10px;background:var(--brasa);color:var(--cartao);
   font-size:14px;font-weight:700}
-.shows{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-.show-cartao{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:14px;
-  display:flex;flex-direction:column;gap:10px}
-.show-cartao.proximo{border-color:var(--brasa)}
-.show-topo{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.show-nome{font-size:24px;line-height:1.1;text-transform:uppercase;min-width:0;overflow-wrap:anywhere}
-.selo{flex:0 0 auto;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-  padding:3px 8px;border-radius:5px;background:var(--brasa);color:var(--cartao);white-space:nowrap}
-.show-resumo{color:var(--tinta2);font-size:13px}
-.show-acoes{display:flex;gap:8px}
-.show-acoes button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700}
-.b-abrir{background:var(--tinta);color:var(--cartao)}
+.selo{flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:4px 8px;border-radius:6px;background:var(--brasa);color:var(--cartao);white-space:nowrap}
+#seletor{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+body.seletor-aberto{overflow:hidden}
+.sel-folha{width:100%;max-width:640px;max-height:92vh;overflow-y:auto;overscroll-behavior:contain;background:var(--cartao);
+  border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.sel-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;
+  border-bottom:1px solid var(--linha)}
+.sel-topo h2{font-size:22px;text-transform:uppercase}
+.sel-corpo{padding:16px;display:flex;flex-direction:column;gap:16px}
+#sel-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#sel-lista:empty{display:none}
+.sel-grupo{padding:4px 4px 0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+.sel-linha{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--cartao);
+  border:1px solid var(--linha)}
+.sel-linha.aberto{border-color:var(--brasa)}
+.sel-abrir{flex:1;min-width:0;min-height:var(--toque);padding:0;text-align:left;display:flex;flex-direction:column;
+  justify-content:center;gap:4px}
+.sel-nome-linha{display:flex;align-items:center;gap:8px;min-width:0}
+.sel-nome{min-width:0;font-family:var(--t-display);font-size:20px;font-weight:700;line-height:1;text-transform:uppercase;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel-resumo{font-size:13px;color:var(--tinta2)}
+.ic-linha{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sel-marca{stroke:var(--brasa);stroke-width:2}
+.sel-pe{border-top:1px solid var(--linha);padding-top:16px;display:flex;gap:8px}
+.sel-pe>button{flex:1 1 0;min-width:0;font-size:14px}
+/* janelas "Novo setlist" e "Editar setlist": os blocos ficam separados por 16 px, sem as margens do formulário antigo */
+.jan-setlist{display:flex;flex-direction:column;gap:16px}
+.jan-setlist .campo,.jan-setlist .escolhas{margin:0}
+.jan-setlist .dois{gap:8px}
+.jan-setlist .form-acoes{margin:0;gap:8px}
+.jan-setlist .campo-erro{margin:0}
+.jan-setlist .aviso{margin:0}
+/* quem participa e gêneros: botões de marcar com a área de toque inteira; o marcado ganha o fundo claro e o sinal */
+.regras{display:flex;flex-wrap:wrap;gap:8px}
+.marcador.regra{min-height:var(--toque);border-radius:23px;border-color:var(--linha);background:var(--cartao);color:var(--tinta);gap:8px}
+.marcador.regra[aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca)}
+.marcador.regra .ic-linha{width:14px;height:14px;stroke:var(--brasa);stroke-width:2;display:none}
+.marcador.regra[aria-pressed="true"] .ic-linha{display:block}
+.marcador.regra .ponto{width:8px;height:8px}
+.regras-ajuda{margin:0;font-size:13px;line-height:1.5;color:var(--tinta2)}
+.regras-ajuda strong{color:var(--tinta)}
 /* o botão de apagar reaproveita .b-excluir, que sozinho ocupa a linha inteira; ao lado de outro botão, divide a linha */
-.show-acoes .b-excluir,.form-acoes .b-excluir{width:auto;margin-top:0}
+.form-acoes .b-excluir{width:auto;margin-top:0}
 .confirma-txt{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .campo-erro{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--perigo)}
 /* escolha única da janela "Novo setlist": dois botões de rádio com a área de toque inteira */
@@ -389,28 +431,46 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 @media(min-width:720px){
   /* menu na lateral esquerda; --menu-l é a largura dele, aberto ou recolhido, e as telas começam depois dela */
   body{--menu-l:232px;padding-left:var(--menu-l)}
-  body.menu-recolhido{--menu-l:76px}
-  .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:6px;border-top:none;border-right:1px solid var(--linha);
-    padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px}
-  .rodape>button{flex:0 0 auto;justify-content:flex-start;padding:0 14px;font-size:15px;gap:9px}
-  #btn-ajustes{flex:0 0 auto;margin-top:auto;font-size:14px;font-weight:600}
-  #btn-ajustes .rot{display:inline}
-  #btn-ajustes .ico{display:none}
-  .menu-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+  .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:8px;border-top:none;border-right:1px solid var(--linha);
+    padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
+  /* no computador cada modo é uma linha: ícone, nome e, à direita, a dica */
+  .rodape>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:15px;gap:8px;line-height:1.1}
+  .rodape>button:not(.forte):not([aria-current]){background:var(--cartao);font-weight:600}
+  .rodape .ico{display:block}
+  .rodape .dica{margin-left:auto;font-size:12px}
+  #btn-ajustes{display:flex;margin-top:auto}
+  .menu-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .menu-nome{font-family:var(--t-display);font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;
     white-space:nowrap;overflow:hidden}
+  /* o seletor fica no alto do menu, acima do Palco: rótulo, botão com o nome e, embaixo, a data e o número de músicas */
+  .menu-setlist{flex:0 0 auto;flex-direction:column;gap:4px;margin-bottom:8px}
+  .menu-rot{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+  .menu-resumo{display:block;font-size:13px;color:var(--tinta2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #btn-setlist{flex:0 0 auto;padding:0 12px;gap:8px;justify-content:space-between}
+  .set-rot,#btn-setlist .ico{display:none}
+  .set-seta{width:18px;height:18px;transform:none}
+  #btn-setlist[aria-expanded="true"] .set-seta{transform:rotate(180deg)}
   /* recolhido: só os ícones, com o nome de cada botão guardado no aria-label */
-  .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido #btn-ajustes .rot{display:none}
-  .menu-recolhido .rodape .ico,.menu-recolhido #btn-ajustes .ico{display:inline}
-  .menu-recolhido .rodape svg.ico{display:block}
-  .menu-recolhido .rodape>button{justify-content:center;padding:0}
+  body.menu-recolhido{--menu-l:78px}
+  .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido .rodape .dica,.menu-recolhido .menu-rot,
+  .menu-recolhido .menu-resumo,.menu-recolhido .set-txt,.menu-recolhido .set-seta{display:none}
+  .menu-recolhido #btn-setlist .ico{display:block}
+  .menu-recolhido .rodape>button,.menu-recolhido #btn-setlist{justify-content:center;padding:0}
   .menu-recolhido .menu-topo{justify-content:center}
   .menu-recolhido .ic-seta{transform:rotate(180deg)}
-  /* a Lista ocupa o espaço ao lado do menu; a tela "Setlists" continua numa coluna no meio */
+  /* o seletor vira uma lista suspensa embaixo do botão do menu, por cima da tela e sem fundo escuro; a posição do
+     botão é medida ao abrir (abrirSeletor) e chega pelas variáveis --sel-topo e --sel-esq */
+  #seletor{inset:auto;top:var(--sel-topo,16px);left:var(--sel-esq,16px);width:336px;max-width:calc(100vw - 32px);
+    background:none;display:block}
+  body.seletor-aberto{overflow:visible;overflow-x:hidden}
+  .sel-folha{max-width:none;max-height:calc(100vh - var(--sel-topo,16px) - 16px);background:var(--papel);
+    border:1px solid var(--linha);border-radius:12px;padding-bottom:0;box-shadow:0 8px 24px rgba(26,23,20,.16)}
+  .sel-topo,.sel-pe{display:none}
+  .sel-corpo{padding:8px;gap:8px}
+  /* a Lista ocupa o espaço ao lado do menu */
   #tela-lista{padding-bottom:24px}
   #tela-lista .gutter{padding-inline:40px}
   #tela-lista .faixa{margin-inline:-40px;padding-inline:40px}
-  #tela-shows .envelope{max-width:680px;margin:0 auto}
   #tela-organizar,#tela-palco{left:var(--menu-l);padding-bottom:16px}
   /* no computador o menu continua ao lado da música aberta; só o Palco fica em tela inteira */
   .musica-aberta:not(.palco-aberto) .rodape{display:flex}
@@ -447,11 +507,31 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <span class="menu-nome">Setlist App</span>
     <button class="icone-btn" id="btn-recolher" aria-label="Recolher o menu" aria-expanded="true"><svg class="ic-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4L6 9l5 5"/></svg></button>
   </div>
-  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><span class="ico" aria-hidden="true">▶</span><span class="rot">Palco</span></button>
-  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
-  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
-  <button id="btn-ajustes" aria-label="Ajustes"><span class="ico" aria-hidden="true">⚙</span><span class="rot">Ajustes</span></button>
+  <div class="menu-setlist">
+    <span class="menu-rot" aria-hidden="true">Setlist</span>
+    <button id="btn-setlist" aria-haspopup="dialog" aria-expanded="false" aria-controls="seletor"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4.5h12v10.5H3zM3 8h12M6 2.5v3M12 2.5v3"/></svg><span class="set-txt"><span class="set-rot" aria-hidden="true">Setlist</span><span class="set-nome" id="setlist-nome"></span></span><svg class="set-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button>
+    <span class="menu-resumo" id="setlist-resumo"></span>
+  </div>
+  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span><span class="dica">pra tocar</span></button>
+  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span><span class="dica">pra ensaiar</span></button>
+  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span><span class="dica">pra montar</span></button>
+  <button id="btn-ajustes" aria-label="Ajustes"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h6M13 5h2M3 13h2M9 13h6"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg><span class="rot">Ajustes</span></button>
 </nav>
+
+<!-- seletor de setlist: um painel só; folha embaixo no celular, lista suspensa no computador (CSS) -->
+<div id="seletor" hidden>
+  <section class="sel-folha" role="dialog" aria-label="Setlists">
+    <header class="sel-topo">
+      <h2>Setlists</h2>
+      <button class="icone-btn" id="sel-fechar" aria-label="Fechar">✕</button>
+    </header>
+    <div class="sel-corpo">
+      <ul id="sel-lista"></ul>
+      <button class="b-largo" id="sel-novo">Novo setlist</button>
+      <div class="sel-pe"><button class="texto-btn" id="sel-ajustes">Ajustes</button></div>
+    </div>
+  </section>
+</div>
 
 <div id="tela-lista" class="envelope">
   <header class="topo gutter">
@@ -460,9 +540,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <div style="min-width:0">
         <h1 class="titulo-show" id="nome-show">Setlist App</h1>
         <p class="sub-show" id="sub-show"></p>
-      </div>
-      <div class="topo-botoes">
-        <button class="texto-btn" id="btn-shows">Setlists</button>
       </div>
     </div>
     <div class="busca-caixa">
@@ -510,19 +587,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </div>
 </section>
 
-<section id="tela-shows" hidden>
-  <div class="envelope">
-    <header class="s-topo gutter">
-      <h2 class="titulo-show">Setlists</h2>
-      <button class="icone-btn" id="s-fechar" aria-label="Fechar">✕</button>
-    </header>
-    <div class="s-corpo gutter">
-      <button class="b-largo" id="s-novo">Novo setlist</button>
-      <ul class="shows" id="s-lista"></ul>
-    </div>
-  </div>
-</section>
-
 <section id="tela-organizar" hidden>
   <div class="gutter">
     <header class="org-topo">
@@ -545,9 +609,15 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 <section id="tela-palco" hidden>
   <div class="gutter">
     <header class="org-topo">
-      <h2 class="titulo-show">Palco</h2>
+      <div style="min-width:0">
+        <h2 class="titulo-show">Palco</h2>
+        <p class="sub-show" id="p-resumo"></p>
+      </div>
     </header>
-    <p class="vazio" id="p-aviso" role="status"></p>
+    <div class="vazio">
+      <p id="p-aviso" role="status"></p>
+      <div class="vazio-acao"><button class="texto-btn" id="p-acao" hidden></button></div>
+    </div>
   </div>
 </section>
 
@@ -614,7 +684,7 @@ function montarEstado(arv,id){
     if(mus)itens.push(mus); // item que aponta para uma música que não existe mais não tem o que mostrar
   });
   itens.sort(porOrdem);
-  return {show:{nome:sh.nome||'',data:sh.data||'',local:sh.local||''},pessoas:pessoas,itens:itens};
+  return {show:{nome:sh.nome||'',data:sh.data||'',local:sh.local||'',regras:regrasDoSetlist(sh)},pessoas:pessoas,itens:itens};
 }
 // função atualizarTela: remonta o estado a partir da árvore e redesenha a lista e, se houver, a música aberta,
 // sem trocar de música, de aba nem mexer no formulário.
@@ -623,13 +693,14 @@ function atualizarTela(){
   if(!idShowAberto||!arvore||!(arvore.shows||{})[idShowAberto])idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
   estado=montarEstado(arvore,idShowAberto);
   temAtualizacao=false;
-  filtro=filtro.filter(function(f){return !!pessoa(f);});
+  // filtro de quem deixou de existir ou de participar do setlist aberto sai sozinho
+  filtro=filtro.filter(function(f){return quemParticipa().some(function(q){return q.id===f;});});
   // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
   if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
   acertarPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
-  if(pintarShows)pintarShows();
+  pintarSeletor();
   if(pintarSituacao)pintarSituacao();
   if(pintarQuem)pintarQuem();
   pintarOrganizar();
@@ -800,18 +871,125 @@ document.addEventListener('visibilitychange',function(){
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
 // veioDoBanco: verdadeiro depois do primeiro aviso do banco; antes disso a árvore é só a cópia do aparelho.
 // diaDaEscolha: o dia (aaaa-mm-dd) em que o show aberto foi escolhido; null antes de o app abrir.
-// pintarShows: redesenha a tela "Setlists" enquanto ela está aberta; null com ela fechada.
-var showFixo=false, veioDoBanco=false, diaDaEscolha=null, pintarShows=null;
+// seletorAberto: o seletor de setlist do menu está aberto.
+var showFixo=false, veioDoBanco=false, diaDaEscolha=null, seletorAberto=false;
+// LARGURA_MENU: a largura a partir da qual o menu fica na lateral (a mesma do bloco @media do CSS). O seletor de
+// setlist muda de desenho nessa largura, e por isso fecha quando a janela passa de uma para a outra.
+var LARGURA_MENU=window.matchMedia('(min-width:720px)');
+// função regrasDoSetlist: recebe o registro de um show e devolve as regras dele, {pessoas, generos}: quem participa e
+// quais gêneros valem, cada um um mapa {chave: true} ou null. null quer dizer "todos", e é o que vale quando o mapa
+// não existe, está vazio ou não é um mapa (o banco é aberto). A chave de generos é o id do gênero (idDeGenero).
+function regrasDoSetlist(show){
+  // função mapa: devolve só as chaves marcadas de um mapa do banco, ou null se não sobrar nenhuma.
+  function mapa(v){
+    if(!v||typeof v!=='object'||Array.isArray(v))return null;
+    var m={},n=0;
+    Object.keys(v).forEach(function(k){if(v[k]){m[k]=true;n++;}});
+    return n?m:null;
+  }
+  show=show||{};
+  return {pessoas:mapa(show.pessoas),generos:mapa(show.generos)};
+}
+// função encaixaNoSetlist: recebe uma música do banco e as regras de um setlist e diz se ela se encaixa nele: o gênero
+// dela vale no setlist e pelo menos um dos cantores participa. Música sem gênero ou sem cantor se encaixa sempre:
+// dado que falta não esconde a música. Sem regra (null), vale tudo.
+function encaixaNoSetlist(musica,regras){
+  musica=musica||{};regras=regras||{};
+  var idGenero=idDeGenero(musica.genero);
+  var cantores=Object.keys(musica.cantores||{}).filter(function(p){return musica.cantores[p];});
+  var generoVale=!regras.generos||!idGenero||!!regras.generos[idGenero];
+  var alguemParticipa=!regras.pessoas||!cantores.length||cantores.some(function(p){return !!regras.pessoas[p];});
+  return generoVale&&alguemParticipa;
+}
+// função contarQueEncaixam: recebe a árvore e as regras de um setlist e devolve quantas músicas do banco se encaixam.
+function contarQueEncaixam(arv,regras){
+  var doBanco=(arv&&arv.musicas)||{};
+  return Object.keys(doBanco).filter(function(k){return encaixaNoSetlist(doBanco[k],regras);}).length;
+}
+// função foraDasRegras: recebe a árvore, o id de um show e as regras e devolve os ids dos itens de música do show que
+// não se encaixam nelas, na ordem do show. Sem as regras, usa as do próprio show.
+function foraDasRegras(arv,idShow,regras){
+  var doBanco=(arv&&arv.musicas)||{},doShow=((arv&&arv.itens)||{})[idShow]||{};
+  regras=regras||regrasDoSetlist(((arv&&arv.shows)||{})[idShow]);
+  return Object.keys(doShow).map(function(k){return {id:k,ordem:doShow[k].ordem||0,tipo:doShow[k].tipo,musica:doShow[k].musica};})
+    .filter(function(it){return it.tipo==='musica'&&!!doBanco[it.musica]&&!encaixaNoSetlist(doBanco[it.musica],regras);})
+    .sort(porOrdem).map(function(it){return it.id;});
+}
+// função opcoesDeRegras: recebe a árvore e as regras de um setlist e devolve o que as janelas "Novo setlist" e
+// "Editar setlist" oferecem: {pessoas: [{id, nome, cor, marcado}], generos: [{id, nome, marcado}]}.
+// Pessoas: todas as da banda, na ordem delas. Gêneros: os da lista do banco que têm pelo menos uma música, mais os que
+// já estão marcados no setlist, em ordem alfabética. Lado sem regra (null) vem todo marcado.
+function opcoesDeRegras(arv,regras){
+  arv=arv||{};regras=regras||{pessoas:null,generos:null};
+  var doBanco=arv.musicas||{},nomes=arv.generos||{},comMusica={};
+  Object.keys(doBanco).forEach(function(k){var id=idDeGenero(doBanco[k].genero);if(id)comMusica[id]=true;});
+  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){
+    var q=arv.pessoas[k];return {id:k,nome:q.nome||'',cor:corSegura(q.cor),ordem:q.ordem||0};}).sort(porOrdem)
+    .map(function(q){return {id:q.id,nome:q.nome,cor:q.cor,marcado:!regras.pessoas||!!regras.pessoas[q.id]};});
+  var ids=Object.keys(nomes).filter(function(id){return comMusica[id];});
+  Object.keys(regras.generos||{}).forEach(function(id){if(ids.indexOf(id)<0)ids.push(id);});
+  var generos=ids.map(function(id){return {id:id,nome:String(nomes[id]||id),marcado:!regras.generos||!!regras.generos[id]};})
+    .sort(function(a,b){return a.nome.localeCompare(b.nome,'pt-BR');});
+  return {pessoas:pessoas,generos:generos};
+}
+// função regrasDaJanela: recebe as opções de opcoesDeRegras e o que está marcado na janela ({pessoas: {id: true},
+// generos: {id: true}}) e devolve as regras como a janela as mostra agora: null no lado em que todas as opções estão
+// marcadas (ou em que não há opções) e, quando é só uma parte, o mapa das marcadas, que pode estar vazio.
+// Serve à contagem ao vivo das janelas; quem grava é regrasMarcadas.
+function regrasDaJanela(opcoes,marcados){
+  var r={};
+  ['pessoas','generos'].forEach(function(lado){
+    var lista=opcoes[lado]||[],m=(marcados&&marcados[lado])||{};
+    var marcadas=lista.filter(function(o){return !!m[o.id];});
+    if(!lista.length||marcadas.length===lista.length){r[lado]=null;return;}
+    r[lado]={};marcadas.forEach(function(o){r[lado][o.id]=true;});
+  });
+  return r;
+}
+// função regrasMarcadas: recebe o mesmo que regrasDaJanela e devolve as regras a gravar, {pessoas, generos}, ou
+// {falta:'regras'} quando um lado que tem opções ficou sem nenhuma marcada: um setlist precisa de pelo menos uma pessoa
+// e um gênero.
+function regrasMarcadas(opcoes,marcados){
+  var r=regrasDaJanela(opcoes,marcados);
+  var falta=['pessoas','generos'].some(function(lado){return !!r[lado]&&!Object.keys(r[lado]).length;});
+  return falta?{falta:'regras'}:r;
+}
+// função caminhosDeEditarSetlist: recebe o que a janela "Editar setlist" mostrava ao abrir e o que mostra ao salvar
+// (antes e agora: {nome, data, local, pessoas, generos}, com pessoas e generos como em regrasDoSetlist), o id do show
+// e a árvore, e devolve só os caminhos do que a janela mudou. As regras são gravadas com o mapa inteiro, ou null
+// (apaga o mapa) quando voltam a valer para todos. O nome passa por nomeNosAjustes; sem nome possível, ele não entra.
+// Show que outro aparelho apagou com a janela aberta devolve vazio: gravar um campo solto o recriaria pela metade.
+function caminhosDeEditarSetlist(antes,agora,idShow,arv){
+  var c={},base='shows/'+idShow+'/';
+  if(!idShow||!((arv&&arv.shows)||{})[idShow])return c;
+  var nome=nomeNosAjustes({nome:antes.nome,data:antes.data},{nome:agora.nome,data:agora.data});
+  if(nome!==null&&nome!==antes.nome)c[base+'nome']=nome;
+  if(agora.data!==antes.data)c[base+'data']=agora.data;
+  if(agora.local!==antes.local)c[base+'local']=agora.local;
+  ['pessoas','generos'].forEach(function(lado){
+    if(!mesmoValor(antes[lado]||null,agora[lado]||null))c[base+lado]=agora[lado]||null;
+  });
+  return c;
+}
+// função gruposDoSeletor: recebe os shows do banco e a data de hoje e devolve os três grupos do seletor de setlist,
+// {proximos, anteriores, semData}, cada item como o de ordenarShows. proximos: de hoje em diante, do mais próximo ao
+// mais distante; anteriores: do mais recente ao mais antigo; semData: na ordem de criação.
+function gruposDoSeletor(shows,dia){
+  var lista=ordenarShows(shows,dia);
+  return {proximos:lista.filter(function(sh){return !!sh.data&&sh.data>=dia;}),
+    anteriores:lista.filter(function(sh){return !!sh.data&&sh.data<dia;}).reverse(),
+    semData:lista.filter(function(sh){return !sh.data;})};
+}
 // função listaLivre: recebe o que está acontecendo na tela e diz se a lista está livre para trocar de show sozinha:
-// sem música aberta, sem janela por cima, sem a tela "Setlists" aberta, fora dos modos Organizar e Palco
+// sem música aberta, sem janela por cima, sem o seletor de setlist aberto, fora dos modos Organizar e Palco
 // e sem busca digitada.
 function listaLivre(t){
-  return !t.musica&&!t.janela&&!t.setlists&&!t.organizar&&!t.palco&&!t.busca;
+  return !t.musica&&!t.janela&&!t.seletor&&!t.organizar&&!t.palco&&!t.busca;
 }
 // função listaNaFrente: diz se o músico está vendo a Lista, sem nada por cima e sem estar no meio de uma busca.
 function listaNaFrente(){
   return listaLivre({musica:!el('tela-musica').hidden,janela:el('modais').children.length>0,
-    setlists:!el('tela-shows').hidden,organizar:noOrganizar,palco:modoAtual==='palco',busca:!!el('busca').value});
+    seletor:seletorAberto,organizar:noOrganizar,palco:modoAtual==='palco',busca:!!el('busca').value});
 }
 // função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
 // de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
@@ -903,32 +1081,40 @@ function nomePelaData(data){
 // função dadosDoShowNovo: recebe a escolha da janela "Novo setlist" ('data' ou 'nome') e o que foi digitado e devolve
 // o show a criar ({nome, data, local}). Pela data, o nome é a própria data; pelo nome, o show fica sem data.
 // Quando falta o campo da escolha, devolve {falta:'data'} ou {falta:'nome'}.
-function dadosDoShowNovo(tipo,data,nome,local){
+// regras é o que regrasMarcadas devolveu: {falta:'regras'} é repassado, e os mapas de pessoas e de gêneros só entram
+// no registro quando não valem para todos (o banco não guarda o que é "todos").
+function dadosDoShowNovo(tipo,data,nome,local,regras){
   data=String(data||'').trim();nome=String(nome||'').trim();local=String(local||'').trim();
-  if(tipo==='data')return data?{nome:nomePelaData(data),data:data,local:local}:{falta:'data'};
-  return nome?{nome:nome,data:'',local:local}:{falta:'nome'};
+  if(tipo==='data'&&!data)return {falta:'data'};
+  if(tipo!=='data'&&!nome)return {falta:'nome'};
+  if(regras&&regras.falta)return {falta:regras.falta};
+  var r=tipo==='data'?{nome:nomePelaData(data),data:data,local:local}:{nome:nome,data:'',local:local};
+  if(regras&&regras.pessoas)r.pessoas=regras.pessoas;
+  if(regras&&regras.generos)r.generos=regras.generos;
+  return r;
 }
-// função trocarShow: abre outro show na lista; funciona sem internet, com a árvore que o aparelho já tem.
+// função trocarShow: abre outro show; funciona sem internet, com a árvore que o aparelho já tem. Vale nos três modos:
+// o modo continua o mesmo e a música aberta fecha, porque é do setlist anterior.
 function trocarShow(id){
   if(!podeSairDoForm())return;
-  // em tela larga a lista e o botão "Setlists" ficam à mão com uma música aberta ao lado: a música é do setlist
-  // anterior e fecha junto com a troca
   if(!el('tela-musica').hidden){esconderMusica();noPalco=false;}
   idShowAberto=id;showFixo=true;diaDaEscolha=hoje();
   el('busca').value='';
   atualizarTela();
-  window.scrollTo(0,0);
+  // no Palco, entra de novo com o setlist escolhido: a primeira música pronta dele, ou o aviso de nenhuma pronta
+  if(modoAtual==='palco'){el('tela-palco').hidden=true;entrarNoPalco();}
+  else if(modoAtual==='lista')window.scrollTo(0,0);
 }
-// função criarShow: grava um show novo, com a lista vazia, e abre nele.
+// função criarShow: recebe o registro de dadosDoShowNovo, grava o show novo, com a lista vazia, e abre nele.
 // Devolve uma promessa com verdadeiro se guardou.
 // Conta o primeiro a criar: se outro aparelho gravou o mesmo id antes, o banco recusa e este show entra
 // com o sufixo seguinte, sem apagar o do outro.
 // São no máximo 5 tentativas; se todas forem recusadas, nada mais é criado e o app avisa que não guardou.
-function criarShow(nome,data,local){
-  var base=data||hoje(),tomados={},id=null;
+function criarShow(registro){
+  var base=registro.data||hoje(),tomados={},id=null;
   Object.keys((arvore&&arvore.shows)||{}).forEach(function(k){tomados[k]=true;});
   // o momento da criação é um só para todas as tentativas
-  var valor={nome:nome,data:data,local:local,criadoEm:Date.now()};
+  var valor=clonar(registro);valor.criadoEm=Date.now();
   // função gravarUm: tenta gravar o show no próximo id livre; o id recusado na tentativa anterior conta como ocupado.
   function gravarUm(){
     if(id)tomados[id]=true;
@@ -958,59 +1144,134 @@ function apagarShow(id){
   if(!Object.keys(c).length)return Promise.resolve(false);
   return gravar(c,TXT_NAO_GUARDOU_CURTO);
 }
-// função abrirShows: abre a tela "Setlists", com os shows em ordem de data e o próximo em destaque.
-function abrirShows(){
-  pintarShows=function(){
-    var ul=el('s-lista');ul.innerHTML='';
-    var lista=ordenarShows(arvore&&arvore.shows,hoje());
-    lista.forEach(function(sh){
-      var li=document.createElement('li');li.className='show-cartao'+(sh.proximo?' proximo':'');
-      // com um show só, "Apagar setlist" não aparece: o último show não pode ser apagado
-      var nome=esc(sh.nome||'Setlist App');
-      // o nome do show entra no nome dos botões, para o leitor de tela dizer qual show cada um abre ou apaga
-      li.innerHTML='<div class="show-topo"><h3 class="show-nome">'+nome+'</h3>'+
-        (sh.proximo?'<span class="selo">Próximo setlist</span>':'')+'</div>'+
-        '<span class="show-resumo">'+esc(resumoShow(sh.data,sh.local,contarMusicas(arvore,sh.id)))+'</span>'+
-        '<div class="show-acoes"><button class="b-abrir" aria-label="Abrir '+nome+'">Abrir</button>'+
-        (lista.length>1?'<button class="b-excluir" aria-label="Apagar setlist '+nome+'">Apagar setlist</button>':'')+'</div>';
-      li.querySelector('.b-abrir').onclick=function(){fecharShows();trocarShow(sh.id);};
-      var ap=li.querySelector('.b-excluir');
-      if(ap)ap.onclick=function(){modalApagarShow(sh);};
-      ul.appendChild(li);
-    });
-    if(!lista.length&&!arvore&&semConexao){
-      var li=document.createElement('li');li.className='vazio';
-      li.textContent='Sem conexão. Conecte à internet para abrir a lista.';
-      ul.appendChild(li);
-    }
-  };
-  pintarShows();
-  el('tela-shows').hidden=false;el('tela-shows').scrollTop=0;
-  document.body.style.overflow='hidden';
+// função resumoNoSeletor: recebe a data de um setlist e quantas músicas ele tem e devolve a linha de baixo dele no
+// seletor ("27/12/2026 · 45 músicas"); sem data, só a contagem; vazio, "nenhuma música".
+function resumoNoSeletor(data,n){
+  var p=[];
+  if(data)p.push(data.split('-').reverse().join('/'));
+  p.push(n?n+' música'+(n===1?'':'s'):'nenhuma música');
+  return p.join(' · ');
 }
-// função fecharShows: fecha a tela "Setlists" e volta para a lista.
-function fecharShows(){
-  pintarShows=null;
-  el('tela-shows').hidden=true;
-  document.body.style.overflow='';
-  // a escolha do show que ficou esperando esta tela fechar acontece agora
+// função pintarMenuSetlist: escreve no botão do menu o setlist aberto: o nome e, no computador, a data e o número de
+// músicas. O nome para o leitor de tela diz também o que o botão abre.
+function pintarMenuSetlist(){
+  var nome=idShowAberto?(estado.show.nome||'Setlist App'):'Nenhum';
+  el('setlist-nome').textContent=nome;
+  el('setlist-resumo').textContent=idShowAberto?resumoNoSeletor(estado.show.data,contarMusicas(arvore,idShowAberto)):'';
+  // no celular a folha traz também os Ajustes
+  el('btn-setlist').setAttribute('aria-label','Setlist: '+nome+'. Trocar de setlist'+(LARGURA_MENU.matches?'':' e ajustes'));
+}
+// função pintarSeletor: desenha a lista do seletor enquanto ele está aberto: os setlists de hoje em diante, depois
+// "Anteriores" e "Sem data", com o aberto marcado e um botão de editar em cada um.
+function pintarSeletor(){
+  if(!seletorAberto)return;
+  var g=gruposDoSeletor(arvore&&arvore.shows,hoje());
+  // função linha: devolve a linha de um setlist. O nome dele entra no nome dos botões, para o leitor de tela dizer
+  // qual setlist cada um abre ou edita.
+  function linha(sh){
+    var nome=sh.nome||'Setlist App',aberto=sh.id===idShowAberto;
+    return '<li class="sel-linha'+(aberto?' aberto':'')+'" data-id="'+esc(sh.id)+'">'+
+      '<button class="sel-abrir" data-abrir aria-label="'+esc('Abrir o setlist '+nome)+'"'+(aberto?' aria-current="true"':'')+'>'+
+      '<span class="sel-nome-linha"><span class="sel-nome">'+esc(nome)+'</span>'+
+      (sh.proximo?'<span class="selo">Próximo setlist</span>':'')+'</span>'+
+      '<span class="sel-resumo">'+esc(resumoNoSeletor(sh.data,contarMusicas(arvore,sh.id)))+'</span></button>'+
+      (aberto?'<svg class="ic-linha sel-marca" viewBox="0 0 18 18" role="img" aria-label="Setlist aberto"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>':'')+
+      '<button class="icone-btn" data-editar aria-label="'+esc('Editar o setlist '+nome)+'">'+
+      '<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15l1-4 8.5-8.5 3 3L7 14z"/></svg></button></li>';
+  }
+  var h=g.proximos.map(linha).join('')+
+    (g.anteriores.length?'<li class="sel-grupo">Anteriores</li>'+g.anteriores.map(linha).join(''):'')+
+    (g.semData.length?'<li class="sel-grupo">Sem data</li>'+g.semData.map(linha).join(''):'');
+  if(!h&&!arvore&&semConexao)h='<li class="vazio">Sem conexão. Conecte à internet para abrir a lista.</li>';
+  el('sel-lista').innerHTML=h;
+}
+// função abrirSeletor: abre o seletor de setlist. No computador ele fica embaixo do botão do menu: a posição do botão
+// é medida agora e passada ao CSS. O foco vai para o setlist aberto.
+function abrirSeletor(){
+  // a lista suspensa abre embaixo do bloco inteiro do seletor (o botão e a linha da data), sem cobrir a linha
+  var b=el('btn-setlist'),r=b.parentNode.getBoundingClientRect(),s=el('seletor');
+  seletorAberto=true;
+  s.style.setProperty('--sel-topo',Math.round(r.bottom+4)+'px');
+  s.style.setProperty('--sel-esq',Math.round(r.left)+'px');
+  s.hidden=false;b.setAttribute('aria-expanded','true');
+  document.body.classList.add('seletor-aberto');
+  pintarSeletor();
+  var primeiro=s.querySelector('.sel-abrir[aria-current]')||s.querySelector('.sel-abrir')||el('sel-novo');
+  primeiro.focus();
+}
+// função fecharSeletor: fecha o seletor de setlist. A escolha do setlist que ficou esperando ele fechar (o dia virou,
+// o banco chegou) acontece agora.
+function fecharSeletor(){
+  if(!seletorAberto)return;
+  seletorAberto=false;
+  el('seletor').hidden=true;el('btn-setlist').setAttribute('aria-expanded','false');
+  document.body.classList.remove('seletor-aberto');
   retomarEscolhaDoShow();
 }
+// função textoDeEncaixe: recebe quantas músicas do banco se encaixam nas regras e devolve a frase das janelas.
+function textoDeEncaixe(n){
+  return !n?'Nenhuma música se encaixa.':n===1?'1 música se encaixa.':n+' músicas se encaixam.';
+}
+// função textoDeForaDasRegras: recebe quantas músicas do setlist ficaram fora das regras e devolve o aviso da janela
+// "Editar setlist"; com zero, vazio.
+function textoDeForaDasRegras(n){
+  if(!n)return '';
+  return n===1?'1 música do setlist não bate mais com essas regras. Ela continua na lista até alguém tirar.'
+    :n+' músicas do setlist não batem mais com essas regras. Elas continuam na lista até alguém tirar.';
+}
+// função htmlDasRegras: recebe as opções de opcoesDeRegras e devolve os blocos "Quem participa" e "Gêneros" das janelas
+// de setlist, com um botão de marcar por opção. Lado sem opções não aparece (banco sem gênero com música).
+function htmlDasRegras(opcoes){
+  var sinal='<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>';
+  // função bloco: devolve um dos dois blocos; só as pessoas têm o ponto de cor.
+  function bloco(lado,titulo){
+    if(!opcoes[lado].length)return '';
+    return '<div class="campo"><label>'+titulo+'</label><div class="regras" data-lado="'+lado+'" role="group" aria-label="'+titulo+'">'+
+      opcoes[lado].map(function(o){
+        return '<button class="marcador regra" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(o.marcado?'true':'false')+'">'+
+          (lado==='pessoas'?'<span class="ponto" style="background:'+esc(o.cor)+'"></span>':'')+esc(o.nome)+sinal+'</button>';
+      }).join('')+'</div></div>';
+  }
+  return bloco('pessoas','Quem participa')+bloco('generos','Gêneros');
+}
+// função ligarRegras: faz os botões de "Quem participa" e "Gêneros" de uma janela marcarem e desmarcarem, e chama
+// aoMudar a cada toque. Devolve a função que lê o que está marcado ({pessoas: {id: true}, generos: {id: true}}).
+function ligarRegras(m,aoMudar){
+  // função ler: devolve o que está marcado nos dois blocos da janela.
+  function ler(){
+    var r={pessoas:{},generos:{}};
+    Array.prototype.forEach.call(m.querySelectorAll('.regras'),function(d){r[d.dataset.lado]=lerMarcados(d);});
+    return r;
+  }
+  Array.prototype.forEach.call(m.querySelectorAll('.marcador.regra'),function(b){
+    b.onclick=function(){
+      b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
+      aoMudar(ler());
+    };
+  });
+  return ler;
+}
 // função modalNovoShow: abre a janela "Novo setlist". A escolha única entre "Data da Apresentação" e "Nome" decide
-// os campos: pela data aparecem Data e Local; pelo nome, Nome do Setlist e Local. Ao salvar, cria o show e abre
-// a lista dele, vazia, sem aviso.
+// os campos: pela data aparecem Data e Local; pelo nome, Nome do Setlist e Local. "Quem participa" e "Gêneros" nascem
+// com tudo marcado, e a janela diz quantas músicas do banco se encaixam. Ao salvar, cria o show e abre a Lista dele,
+// vazia, sem aviso.
 function modalNovoShow(){
-  abrirModal('Novo setlist',
+  // as opções são as de quando a janela abriu
+  var op=opcoesDeRegras(arvore,null);
+  abrirModal('Novo setlist','<div class="jan-setlist">'+
     '<fieldset class="escolhas" aria-label="Novo setlist">'+
     '<label class="escolha"><input type="radio" name="n-tipo" value="data" checked>Data da Apresentação</label>'+
     '<label class="escolha"><input type="radio" name="n-tipo" value="nome">Nome</label></fieldset>'+
-    '<div class="campo" id="n-campo-data"><label for="n-data">Data</label><input id="n-data" type="date">'+
+    '<div class="dois"><div class="campo" id="n-campo-data"><label for="n-data">Data</label><input id="n-data" type="date">'+
     '<p class="campo-erro" id="n-erro-data" role="alert" hidden>Escolha a data.</p></div>'+
     '<div class="campo" id="n-campo-nome" hidden><label for="n-nome">Nome do Setlist</label><input id="n-nome" autocomplete="off">'+
     '<p class="campo-erro" id="n-erro-nome" role="alert" hidden>Escreva o nome do setlist.</p></div>'+
-    '<div class="campo"><label for="n-local">Local</label><input id="n-local" autocomplete="off"></div>'+
+    '<div class="campo"><label for="n-local">Local</label><input id="n-local" autocomplete="off" placeholder="Opcional"></div></div>'+
+    htmlDasRegras(op)+
+    '<p class="regras-ajuda">Só entram músicas dessas pessoas e desses gêneros. Dá pra mudar depois. <strong id="n-conta"></strong></p>'+
+    '<p class="campo-erro" id="n-erro-regras" role="alert" hidden>Marque pelo menos uma pessoa e um gênero.</p>'+
     '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
-    '<button class="b-salvar" id="n-salvar">Salvar</button></div>',
+    '<button class="b-salvar" id="n-salvar">Salvar</button></div></div>',
   function(m){
     // função tipo: devolve a escolha marcada, 'data' ou 'nome'.
     function tipo(){return m.querySelector('input[name="n-tipo"]:checked').value;}
@@ -1021,16 +1282,84 @@ function modalNovoShow(){
         el('n-erro-data').hidden=true;el('n-erro-nome').hidden=true;
       };
     });
+    // função contar: escreve quantas músicas do banco se encaixam no que está marcado agora.
+    function contar(marcados){
+      el('n-conta').textContent=textoDeEncaixe(contarQueEncaixam(arvore,regrasDaJanela(op,marcados)));
+      el('n-erro-regras').hidden=true;
+    }
+    var ler=ligarRegras(m,contar);
+    contar(ler());
     m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
     el('n-salvar').onclick=function(){
-      var d=dadosDoShowNovo(tipo(),el('n-data').value,el('n-nome').value,el('n-local').value);
-      el('n-erro-data').hidden=d.falta!=='data';el('n-erro-nome').hidden=d.falta!=='nome';
+      var d=dadosDoShowNovo(tipo(),el('n-data').value,el('n-nome').value,el('n-local').value,regrasMarcadas(op,ler()));
+      el('n-erro-data').hidden=d.falta!=='data';el('n-erro-nome').hidden=d.falta!=='nome';el('n-erro-regras').hidden=d.falta!=='regras';
+      if(d.falta==='regras'){el('n-erro-regras').scrollIntoView({block:'nearest'});return;}
       if(d.falta){el('n-'+d.falta).focus();return;}
       // o botão fica parado enquanto grava, para dois toques não criarem dois shows
       var b=el('n-salvar');b.disabled=true;
-      criarShow(d.nome,d.data,d.local).then(function(ok){
+      criarShow(d).then(function(ok){
         if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
-        m.remove();fecharShows();
+        m.remove();
+        // o setlist novo abre na Lista, em qualquer modo em que o músico estivesse
+        if(modoAtual!=='lista')trocarModo('lista');
+      });
+    };
+  });
+}
+// função modalEditarShow: abre a janela "Editar setlist" de um show, que pode não ser o aberto: nome, data, local, quem
+// participa, gêneros e o botão de apagar. A janela guarda o que mostrava ao abrir e grava só o que o músico mudou nela.
+// Mudar as regras não tira música nenhuma: a janela só avisa quantas músicas do setlist ficaram fora delas.
+function modalEditarShow(id){
+  var sh=((arvore&&arvore.shows)||{})[id];
+  if(!sh)return;
+  var op=opcoesDeRegras(arvore,regrasDoSetlist(sh)),podeApagar=Object.keys(arvore.shows).length>1;
+  abrirModal('Editar setlist','<div class="jan-setlist">'+
+    '<div class="dois"><div class="campo"><label for="e-nome">Nome do Setlist</label><input id="e-nome" autocomplete="off" value="'+esc(sh.nome||'')+'">'+
+    '<p class="campo-erro" id="e-erro-nome" role="alert" hidden>Escreva o nome do setlist.</p></div>'+
+    '<div class="campo"><label for="e-data">Data</label><input id="e-data" type="date" value="'+esc(sh.data||'')+'"></div></div>'+
+    '<div class="campo"><label for="e-local">Local</label><input id="e-local" autocomplete="off" placeholder="Opcional" value="'+esc(sh.local||'')+'"></div>'+
+    htmlDasRegras(op)+
+    '<p class="aviso cuidado" id="e-fora" role="status" hidden></p>'+
+    '<p class="campo-erro" id="e-erro-regras" role="alert" hidden>Marque pelo menos uma pessoa e um gênero.</p>'+
+    '<div class="form-acoes">'+(podeApagar?'<button class="b-excluir" id="e-apagar">Apagar setlist</button>':'')+
+    '<button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="e-salvar">Salvar</button></div></div>',
+  function(m){
+    // função avisarFora: escreve quantas músicas do setlist ficam fora do que está marcado agora; com zero, o aviso some.
+    function avisarFora(marcados){
+      var t=textoDeForaDasRegras(foraDasRegras(arvore,id,regrasDaJanela(op,marcados)).length);
+      el('e-fora').textContent=t;el('e-fora').hidden=!t;
+      el('e-erro-regras').hidden=true;
+    }
+    var ler=ligarRegras(m,avisarFora);
+    avisarFora(ler());
+    // função lerJanela: devolve o que a janela mostra agora; as regras vêm de regrasMarcadas (null quer dizer todos).
+    function lerJanela(){
+      var r=regrasMarcadas(op,ler());
+      return {nome:el('e-nome').value.trim(),data:el('e-data').value,local:el('e-local').value.trim(),
+        pessoas:r.falta?null:r.pessoas,generos:r.falta?null:r.generos,falta:r.falta||''};
+    }
+    // o que a janela mostrava ao abrir: é com isso que se sabe o que o músico mudou, e não com o banco de agora
+    var antes=lerJanela();
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    if(podeApagar)el('e-apagar').onclick=function(){
+      // a confirmação toma o lugar desta janela: depois de apagar não há mais o que editar
+      m.remove();modalApagarShow({id:id,nome:sh.nome||''});
+    };
+    el('e-salvar').onclick=function(){
+      var agora=lerJanela();
+      var semNome=nomeNosAjustes({nome:antes.nome,data:antes.data},{nome:agora.nome,data:agora.data})===null;
+      el('e-erro-nome').hidden=!semNome;el('e-erro-regras').hidden=!agora.falta;
+      if(semNome){el('e-nome').focus();return;}
+      if(agora.falta){el('e-erro-regras').scrollIntoView({block:'nearest'});return;}
+      // setlist apagado por outro aparelho com esta janela aberta: nada é gravado
+      if(!((arvore&&arvore.shows)||{})[id]){aviso(TXT_NAO_GUARDOU);return;}
+      var c=caminhosDeEditarSetlist(antes,agora,id,arvore);
+      if(!Object.keys(c).length){m.remove();return;}
+      var b=el('e-salvar');b.disabled=true;
+      gravar(c).then(function(ok){
+        if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
+        m.remove();aviso('Salvo.');
       });
     };
   });
@@ -1364,7 +1693,7 @@ function devePerguntarQuem(jaPerguntou,veio,pessoas,quem,naLista){
 }
 // função perguntarQuemNaPrimeiraVez: abre "Quem é você?" sozinha uma vez, quando devePerguntarQuem deixa.
 function perguntarQuemNaPrimeiraVez(){
-  if(devePerguntarQuem(perguntouQuem,veioDoBanco,estado.pessoas,quemSou(),listaNaFrente()&&el('tela-shows').hidden))modalQuem();
+  if(devePerguntarQuem(perguntouQuem,veioDoBanco,estado.pessoas,quemSou(),listaNaFrente()))modalQuem();
 }
 // função modalSituacao: janela da situação de uma música: quem já treinou, o botão do próprio treino e a troca de situação.
 function modalSituacao(idMusica){
@@ -1655,11 +1984,26 @@ function resumoShow(data,local,n){
 }
 function renderCabecalho(){
   el('nome-show').textContent=estado.show.nome||'Setlist App';
-  el('sub-show').textContent=resumoShow(estado.show.data,estado.show.local,musicas().length);
+  var proximo=ordenarShows(arvore&&arvore.shows,hoje()).some(function(sh){return sh.id===idShowAberto&&sh.proximo;});
+  el('sub-show').textContent=resumoShow(estado.show.data,estado.show.local,musicas().length)+(proximo?' · Próximo setlist':'');
+  pintarMenuSetlist();
+}
+// função quemParticipa: devolve as pessoas da banda que participam do setlist aberto, na ordem delas; sem regra de
+// pessoas no setlist, todas.
+function quemParticipa(){
+  var regra=estado.show.regras&&estado.show.regras.pessoas;
+  return estado.pessoas.filter(function(p){return !regra||!!regra[p.id];});
+}
+// função vazioComBotao: preenche um aviso de vazio (um elemento .vazio) com o texto e, embaixo, um botão que tira o
+// músico dali ("Abrir o Organizar", "Novo setlist").
+function vazioComBotao(caixa,texto,rotulo,acao){
+  caixa.innerHTML='<p>'+esc(texto)+'</p><div class="vazio-acao"><button class="texto-btn">'+esc(rotulo)+'</button></div>';
+  caixa.querySelector('button').onclick=acao;
 }
 function renderChips(){
   var c=el('chips');c.innerHTML='';
-  estado.pessoas.forEach(function(p){
+  // os filtros de pessoa mostram só quem participa do setlist aberto
+  quemParticipa().forEach(function(p){
     var b=document.createElement('button');
     b.className='chip';b.setAttribute('aria-pressed',filtro.indexOf(p.id)>=0?'true':'false');
     b.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
@@ -1692,9 +2036,12 @@ function renderLista(){
   if(!vistos){
     var li=document.createElement('li');li.className='vazio';
     // sem árvore ainda: ou o banco está respondendo (lista em branco) ou não há conexão nem cópia guardada
-    li.textContent = estado.itens.length===0
-      ? (arvore?(idShowAberto?'Nenhuma música neste setlist. Monte a lista no Organizar.':'Nenhum setlist ainda. Crie um em Setlists.')
-          :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''))
+    // lista vazia tem saída: o Organizar do setlist ou, sem nenhum setlist, a janela "Novo setlist"
+    if(estado.itens.length===0&&arvore){
+      if(idShowAberto)vazioComBotao(li,'Nenhuma música neste setlist. Monte a lista no Organizar.','Abrir o Organizar',abrirOrganizarDoSetlist);
+      else vazioComBotao(li,'Nenhum setlist ainda.','Novo setlist',modalNovoShow);
+    }else li.textContent = estado.itens.length===0
+      ? (semConexao?'Sem conexão. Conecte à internet para abrir a lista.':'')
       : (busca?'Nada com esse nome.':(filtroSituacao!=='todas'?'Nenhuma música com esse filtro.':'Ninguém canta nada com esse filtro.'));
     if(li.textContent)ol.appendChild(li);
   }
@@ -1849,7 +2196,7 @@ function itensDaTela(){
 // função textoDoPalco: recebe a contagem de contarProntas e se há um setlist aberto e devolve o que o Palco diz
 // ao entrar: quantas estão prontas ou por que não há o que mostrar.
 function textoDoPalco(n,temSetlist){
-  if(!temSetlist)return 'Nenhum setlist ainda. Crie um em Setlists.';
+  if(!temSetlist)return 'Nenhum setlist ainda.';
   if(!n.prontas)return 'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.';
   return n.prontas+' de '+n.total+' prontas. As outras não aparecem.';
 }
@@ -1870,9 +2217,21 @@ function mostrarPalcoVazio(){
   modoAtual='palco';
   el('tela-palco').hidden=false;
   palcoSemArvore=!arvore;
-  el('p-aviso').textContent=arvore?textoDoPalco(contarProntas(estado.itens),!!idShowAberto)
+  var n=contarProntas(estado.itens),acao=el('p-acao');
+  el('p-aviso').textContent=arvore?textoDoPalco(n,!!idShowAberto)
     :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':'');
+  // de qual setlist é e quantas estão prontas; e a saída: o Organizar do mesmo setlist ou, sem setlist, criar um
+  el('p-resumo').textContent=arvore&&idShowAberto?'Setlist '+(estado.show.nome||'Setlist App')+' · '+n.prontas+' de '+n.total+' prontas':'';
+  acao.hidden=!arvore;
+  acao.textContent=idShowAberto?'Abrir o Organizar':'Novo setlist';
+  acao.onclick=idShowAberto?abrirOrganizarDoSetlist:modalNovoShow;
   marcarModo();
+}
+// função abrirOrganizarDoSetlist: leva ao Organizar já com o setlist aberto no filtro. É a saída dos avisos de vazio
+// da Lista e do Palco.
+function abrirOrganizarDoSetlist(){
+  filtrosOrg.show=idShowAberto||'';
+  trocarModo('organizar');
 }
 // função pintarPalco: escreve o aviso do Palco quando a lista chega pela primeira vez, se ele foi aberto sem ela.
 // Fora isso, a tela do Palco não se redesenha sozinha.
@@ -2572,7 +2931,7 @@ function editarCampo(b){
     var marcados={};
     ordenarShows(arvore&&arvore.shows,hoje()).forEach(function(sh){if(itemDaMusica(arvore,sh.id,id))marcados[sh.id]=true;});
     modalEscolha(nome,ordenarShows(arvore&&arvore.shows,hoje()).map(function(sh){return {id:sh.id,nome:sh.nome||'Setlist App'};}),
-      marcados,false,'Nenhum setlist ainda. Crie um em Setlists.',function(mudancas){
+      marcados,false,'Nenhum setlist ainda.',function(mudancas){
         return musicaExiste(arvore,id)?{caminhos:caminhosDeShowsDaMusica(arvore,id,mudancas,novoId),erro:''}
           :{caminhos:{},erro:TXT_NAO_GUARDOU};});
     return;
@@ -3236,10 +3595,7 @@ function caminhosDeColarCifra(arv,idMusica,r){
 }
 function modalAjustes(){
   abrirModal('Ajustes',
-    '<div class="campo"><label for="a-nome">Nome do Setlist</label><input id="a-nome" value="'+esc(estado.show.nome||'')+'">'+
-    '<p class="campo-erro" id="a-erro-nome" role="alert" hidden>Escreva o nome do setlist.</p></div>'+
-    '<div class="dois"><div class="campo"><label for="a-data">Data</label><input id="a-data" type="date" value="'+esc(estado.show.data||'')+'"></div>'+
-    '<div class="campo"><label for="a-local">Local</label><input id="a-local" value="'+esc(estado.show.local||'')+'"></div></div>'+
+    '<p class="regras-ajuda" style="margin-bottom:16px">Nome, data e local agora ficam em Editar setlist.</p>'+
     '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
     '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
     '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
@@ -3284,21 +3640,14 @@ function modalAjustes(){
     pintarQuem();
     el('a-quem').onclick=function(){modalQuem(pintarQuem);};
     el('a-copiar').onclick=function(){copiarLista();};
-    // nome e data do show de quando a janela abriu: é com eles que se sabe se o nome era a própria data
-    var showAntes={nome:estado.show.nome||'',data:estado.show.data||''};
-    // função lerAjustes: devolve os valores que estão na janela de Ajustes (dados do show e pessoas com nome).
-    // O nome do show passa por nomeNosAjustes; fica null quando falta o nome e não há data para dar nome ao show.
+    // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
     function lerAjustes(){
-      var data=el('a-data').value;
-      return {show:{nome:nomeNosAjustes(showAntes,{nome:el('a-nome').value,data:data}),data:data,local:el('a-local').value.trim()},
-        pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
+      return {pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
     }
     // guarda os valores de quando a janela abriu, para gravar só o que esta janela mudou
-    var antes=lerAjustes(), showAberto=idShowAberto;
+    var antes=lerAjustes();
     el('a-salvar').onclick=function(){
       var agora=lerAjustes();
-      el('a-erro-nome').hidden=agora.show.nome!==null;
-      if(agora.show.nome===null){el('a-nome').focus();return;}
       // quem canta sozinho alguma música não sai da banda: a música ficaria sem cantor
       var so=pessoaQueCantaSozinha(antes.pessoas,agora.pessoas,arvore),erro=el('a-erro-pessoa');
       erro.hidden=!so;
@@ -3307,14 +3656,15 @@ function modalAjustes(){
         erro.scrollIntoView({block:'nearest'});return;
       }
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
-      var c=ajustesAlterados(antes,agora,showAberto,arvore,maior);
+      var c=ajustesAlterados(antes,agora,arvore,maior);
       function fim(){m.remove();aviso('Ajustes salvos.');}
       if(!Object.keys(c).length){fim();return;}
       gravar(c).then(function(ok){if(ok)fim();});
     };
   });
 }
-// função nomeNosAjustes: recebe o nome e a data do show de quando os Ajustes abriram e os de agora e devolve o nome a salvar.
+// função nomeNosAjustes: recebe o nome e a data do show de quando a janela "Editar setlist" abriu e os de agora e devolve
+// o nome a salvar. (O nome da função vem de quando esses campos ficavam nos Ajustes.)
 // O show criado pela data tem a data como nome ("27/12"): se a data muda e o nome não foi mexido, o nome acompanha.
 // Nome apagado num show com data volta a ser a data; nome apagado num show sem data devolve null (não dá para salvar).
 function nomeNosAjustes(antes,agora){
@@ -3354,15 +3704,14 @@ function textoDeQuemCantaSozinho(so){
   return nomes+(varias?' cantam sozinhos(as) em ':' canta sozinho(a) em ')+so.n+(so.n===1?' música':' músicas')+
     '. Escolha outro cantor para elas antes.';
 }
-// função ajustesAlterados: compara os Ajustes de quando a janela abriu com os de agora e devolve os caminhos a gravar.
+// função ajustesAlterados: compara as pessoas dos Ajustes de quando a janela abriu ({pessoas}) com as de agora e
+// devolve os caminhos a gravar. Nome, data e local do setlist não são mais daqui: ficam em "Editar setlist".
 // Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
 // arv é a árvore do banco de agora e maiorOrdem é a maior ordem de pessoa que existe hoje.
-// Show ou pessoa que outro aparelho apagou com a janela aberta não recebe campo: gravar um campo solto
+// Pessoa que outro aparelho apagou com a janela aberta não recebe campo: gravar um campo solto
 // recriaria o registro pela metade.
-function ajustesAlterados(antes,agora,idDoShow,arv,maiorOrdem){
-  var c={},musicas=(arv&&arv.musicas)||{},pessoasDoBanco=(arv&&arv.pessoas)||{};
-  if(idDoShow&&((arv&&arv.shows)||{})[idDoShow])Object.keys(agora.show).forEach(function(k){
-    if(agora.show[k]!==antes.show[k])c['shows/'+idDoShow+'/'+k]=agora.show[k];});
+function ajustesAlterados(antes,agora,arv,maiorOrdem){
+  var c={},musicas=(arv&&arv.musicas)||{},pessoasDoBanco=(arv&&arv.pessoas)||{},shows=(arv&&arv.shows)||{};
   function achar(lista,id){for(var i=0;i<lista.length;i++)if(lista[i].id===id)return lista[i];return null;}
   agora.pessoas.forEach(function(p){
     var a=achar(antes.pessoas,p.id);
@@ -3371,12 +3720,17 @@ function ajustesAlterados(antes,agora,idDoShow,arv,maiorOrdem){
     if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
     if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
   });
-  // só sai a pessoa que esta janela tirou; ela sai também de "quem canta" de todas as músicas do banco
+  // só sai a pessoa que esta janela tirou; ela sai também de "quem canta" de todas as músicas do banco e de
+  // "quem participa" de cada setlist que a tenha marcada. Se ela era a única marcada num setlist, o mapa some e o
+  // setlist volta a valer para todas as pessoas.
   antes.pessoas.forEach(function(p){
     if(achar(agora.pessoas,p.id))return;
     c['pessoas/'+p.id]=null;
     Object.keys(musicas).forEach(function(k){
       if((musicas[k].cantores||{})[p.id])c['musicas/'+k+'/cantores/'+p.id]=null;});
+    Object.keys(shows).forEach(function(k){
+      var participa=shows[k]&&shows[k].pessoas;
+      if(participa&&typeof participa==='object'&&participa[p.id])c['shows/'+k+'/pessoas/'+p.id]=null;});
   });
   return c;
 }
@@ -3418,9 +3772,31 @@ function aviso(txt){
 
 /* ===== ações ===== */
 el('btn-ajustes').onclick=modalAjustes;
-el('btn-shows').onclick=abrirShows;
-el('s-fechar').onclick=fecharShows;
-el('s-novo').onclick=modalNovoShow;
+// seletor de setlist: o botão do menu abre e fecha; escolher um setlist, editar, "Novo setlist" e "Ajustes" fecham
+el('btn-setlist').onclick=function(){if(seletorAberto)fecharSeletor();else abrirSeletor();};
+el('sel-fechar').onclick=fecharSeletor;
+el('sel-novo').onclick=function(){fecharSeletor();modalNovoShow();};
+el('sel-ajustes').onclick=function(){fecharSeletor();modalAjustes();};
+el('sel-lista').onclick=function(e){
+  var linha=e.target.closest('.sel-linha');
+  if(!linha)return;
+  var id=linha.dataset.id;
+  if(e.target.closest('[data-editar]')){fecharSeletor();modalEditarShow(id);}
+  else if(e.target.closest('[data-abrir]')){fecharSeletor();trocarShow(id);}
+};
+// clique fora do seletor fecha: no celular é o fundo escuro, no computador é qualquer ponto da tela
+document.addEventListener('click',function(e){
+  if(!seletorAberto||!e.target.closest)return;
+  if(e.target.closest('.sel-folha')||e.target.closest('#btn-setlist'))return;
+  fecharSeletor();
+});
+// a janela passou da largura do celular para a do computador (ou o contrário): o seletor muda de desenho e fecha,
+// e o nome do botão para o leitor de tela acompanha
+(function(){
+  function aoMudar(){fecharSeletor();pintarMenuSetlist();}
+  if(LARGURA_MENU.addEventListener)LARGURA_MENU.addEventListener('change',aoMudar);
+  else if(LARGURA_MENU.addListener)LARGURA_MENU.addListener(aoMudar);
+})();
 el('btn-atualizar').onclick=atualizarTela;
 el('busca').oninput=function(){
   renderLista();
@@ -3453,8 +3829,8 @@ zona.addEventListener('touchend',function(e){
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)irPara(dx<0?1:-1);
 },{passive:true});
 document.addEventListener('keydown',function(e){
-  // Esc fecha a tela "Setlists" quando não há janela aberta por cima dela
-  if(e.key==='Escape'&&!el('tela-shows').hidden&&!el('modais').children.length){fecharShows();return;}
+  // Esc fecha o seletor de setlist quando não há janela aberta por cima dele, e o foco volta para o botão do menu
+  if(e.key==='Escape'&&seletorAberto&&!el('modais').children.length){fecharSeletor();el('btn-setlist').focus();return;}
   if(el('tela-musica').hidden||!el('m-form').hidden)return;
   // em tela larga dá para digitar na busca da lista com uma música aberta ao lado: as setas e o Esc dentro de um
   // campo são do campo, e não trocam nem fecham a música
@@ -3513,9 +3889,9 @@ function verificar(){
   caso('música com musicaId e campos do banco',
     [a.itens[2].musicaId,a.itens[2].titulo,a.itens[2].tomOriginal,a.itens[2].tomShow,a.itens[2].notas],
     ['i05','Infiel','Am','Fm','nota']);
-  caso('show do estado',a.show,{nome:'Niver Jonas',data:'2026-11-07',local:''});
+  caso('show do estado',a.show,{nome:'Niver Jonas',data:'2026-11-07',local:'',regras:{pessoas:null,generos:null}});
   caso('pessoas em ordem',a.pessoas.map(function(p){return p.id;}),['leo','mano']);
-  caso('árvore vazia dá estado vazio',montarEstado(null,null),{show:{nome:'',data:'',local:''},pessoas:[],itens:[]});
+  caso('árvore vazia dá estado vazio',montarEstado(null,null),{show:{nome:'',data:'',local:'',regras:{pessoas:null,generos:null}},pessoas:[],itens:[]});
 
   // shows: qual abre, a ordem da lista de shows, o id do show novo e o que apagar grava
   var doisShows=exemplo().shows;
@@ -3557,6 +3933,94 @@ function verificar(){
     dadosDoShowNovo('nome','2026-12-27',' Ensaio aberto ',''),{nome:'Ensaio aberto',data:'',local:''});
   caso('pela data sem data: falta a data',dadosDoShowNovo('data','','',''),{falta:'data'});
   caso('pelo nome só com espaços: falta o nome',dadosDoShowNovo('nome','','  ',''),{falta:'nome'});
+  // regras do setlist (entrega 8): quem participa e quais gêneros valem. Mapa ausente quer dizer "todos"
+  caso('setlist sem regras vale para todos',regrasDoSetlist({nome:'27/12'}),{pessoas:null,generos:null});
+  caso('setlist só com regra de pessoas',regrasDoSetlist({nome:'27/12',pessoas:{leo:true}}),{pessoas:{leo:true},generos:null});
+  caso('mapa vazio ou que não é mapa vale como todos',
+    [regrasDoSetlist({pessoas:{}}),regrasDoSetlist({pessoas:'x'}),regrasDoSetlist({generos:{rock:false}}),regrasDoSetlist(null)],
+    [{pessoas:null,generos:null},{pessoas:null,generos:null},{pessoas:null,generos:null},{pessoas:null,generos:null}]);
+  caso('o estado traz as regras do setlist aberto',
+    montarEstado({shows:{S:{nome:'S',pessoas:{leo:true},generos:{rock:true}}}},'S').show.regras,{pessoas:{leo:true},generos:{rock:true}});
+  var soLeoSertanejo={pessoas:{leo:true},generos:{sertanejo:true}};
+  caso('encaixar: Sertanejo do Leo; Rock do Leo; Sertanejo da Manô; Sertanejo de Manô e Leo; sem gênero do Leo; Sertanejo sem cantor; "sertanejo "',
+    [encaixaNoSetlist({genero:'Sertanejo',cantores:{leo:true}},soLeoSertanejo),
+     encaixaNoSetlist({genero:'Rock',cantores:{leo:true}},soLeoSertanejo),
+     encaixaNoSetlist({genero:'Sertanejo',cantores:{mano:true}},soLeoSertanejo),
+     encaixaNoSetlist({genero:'Sertanejo',cantores:{mano:true,leo:true}},soLeoSertanejo),
+     encaixaNoSetlist({genero:'',cantores:{leo:true}},soLeoSertanejo),
+     encaixaNoSetlist({genero:'Sertanejo'},soLeoSertanejo),
+     encaixaNoSetlist({genero:'sertanejo ',cantores:{leo:true}},soLeoSertanejo)],
+    [true,false,false,true,true,true,true]);
+  // quatro músicas: duas de Sertanejo do Leo, uma de Rock do Leo e uma sem gênero da Manô; Pop está na lista sem música
+  var arvRegras={pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},mano:{nome:'Manô',cor:'#C4557F',ordem:2}},
+    generos:{sertanejo:'Sertanejo',rock:'Rock',pop:'Pop'},
+    musicas:{a:{titulo:'A',genero:'Sertanejo',cantores:{leo:true}},b:{titulo:'B',genero:'Sertanejo',cantores:{leo:true}},
+      c:{titulo:'C',genero:'Rock',cantores:{leo:true}},d:{titulo:'D',genero:'',cantores:{mano:true}}},
+    shows:{S:{nome:'S',data:'',local:'',criadoEm:1}},
+    itens:{S:{ic:{tipo:'musica',ordem:3,musica:'c'},ia:{tipo:'musica',ordem:1,musica:'a'},ib:{tipo:'musica',ordem:2,musica:'b'},
+      id:{tipo:'musica',ordem:4,musica:'d'},p1:{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''}}}};
+  caso('toda música se encaixa num setlist sem regras',
+    Object.keys(arvRegras.musicas).every(function(k){return encaixaNoSetlist(arvRegras.musicas[k],{pessoas:null,generos:null})&&encaixaNoSetlist(arvRegras.musicas[k],null);}),true);
+  caso('quantas se encaixam: Sertanejo e Leo; Sertanejo e todos; sem regras',
+    [contarQueEncaixam(arvRegras,soLeoSertanejo),contarQueEncaixam(arvRegras,{pessoas:null,generos:{sertanejo:true}}),contarQueEncaixam(arvRegras,{pessoas:null,generos:null})],[2,3,4]);
+  caso('fora das regras: o Rock e a música da Manô, na ordem do setlist',foraDasRegras(arvRegras,'S',soLeoSertanejo),['ic','id']);
+  caso('fora das regras sem dizer as regras usa as do próprio setlist',foraDasRegras(arvRegras,'S'),[]);
+  var opTodos=opcoesDeRegras(arvRegras,{pessoas:null,generos:null});
+  caso('opções: todas as pessoas e só os gêneros com música, tudo marcado',opTodos,
+    {pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',marcado:true},{id:'mano',nome:'Manô',cor:'#C4557F',marcado:true}],
+     generos:[{id:'rock',nome:'Rock',marcado:true},{id:'sertanejo',nome:'Sertanejo',marcado:true}]});
+  caso('opções: o gênero já marcado aparece mesmo sem música',
+    opcoesDeRegras(arvRegras,{pessoas:{leo:true},generos:{pop:true}}),
+    {pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',marcado:true},{id:'mano',nome:'Manô',cor:'#C4557F',marcado:false}],
+     generos:[{id:'pop',nome:'Pop',marcado:true},{id:'rock',nome:'Rock',marcado:false},{id:'sertanejo',nome:'Sertanejo',marcado:false}]});
+  caso('tudo marcado não grava regra',regrasMarcadas(opTodos,{pessoas:{leo:true,mano:true},generos:{rock:true,sertanejo:true}}),{pessoas:null,generos:null});
+  caso('só Leo marcado',regrasMarcadas(opTodos,{pessoas:{leo:true},generos:{rock:true,sertanejo:true}}),{pessoas:{leo:true},generos:null});
+  caso('nenhuma pessoa marcada: faltam as regras',regrasMarcadas(opTodos,{pessoas:{},generos:{rock:true,sertanejo:true}}),{falta:'regras'});
+  caso('nenhum gênero marcado: faltam as regras',regrasMarcadas(opTodos,{pessoas:{leo:true,mano:true},generos:{}}),{falta:'regras'});
+  caso('banco sem gênero com música: o setlist vale para todos os gêneros, sem falta',
+    regrasMarcadas(opcoesDeRegras({pessoas:arvRegras.pessoas,generos:arvRegras.generos,musicas:{d:arvRegras.musicas.d}},null),{pessoas:{leo:true,mano:true},generos:{}}),
+    {pessoas:null,generos:null});
+  caso('a janela conta com o que está marcado, mesmo sem ninguém',
+    contarQueEncaixam(arvRegras,regrasDaJanela(opTodos,{pessoas:{},generos:{rock:true,sertanejo:true}})),0);
+  caso('frase de quantas se encaixam',[textoDeEncaixe(0),textoDeEncaixe(1),textoDeEncaixe(54)],
+    ['Nenhuma música se encaixa.','1 música se encaixa.','54 músicas se encaixam.']);
+  caso('aviso de fora das regras',[textoDeForaDasRegras(0),textoDeForaDasRegras(1),textoDeForaDasRegras(9)],
+    ['','1 música do setlist não bate mais com essas regras. Ela continua na lista até alguém tirar.',
+     '9 músicas do setlist não batem mais com essas regras. Elas continuam na lista até alguém tirar.']);
+  caso('setlist novo com tudo marcado não leva regras',
+    dadosDoShowNovo('data','2026-12-27','','',{pessoas:null,generos:null}),{nome:'27/12',data:'2026-12-27',local:''});
+  caso('setlist novo só com Leo leva as pessoas',
+    dadosDoShowNovo('data','2026-12-27','','',{pessoas:{leo:true},generos:null}),{nome:'27/12',data:'2026-12-27',local:'',pessoas:{leo:true}});
+  caso('setlist novo sem regra marcada: faltam as regras',dadosDoShowNovo('data','2026-12-27','','',{falta:'regras'}),{falta:'regras'});
+  caso('sem data e sem regras: a data vem primeiro',dadosDoShowNovo('data','','','',{falta:'regras'}),{falta:'data'});
+  // editar setlist: só o que a janela mudou
+  var jan={nome:'27/12',data:'2026-12-27',local:'',pessoas:null,generos:null},janDepois;
+  caso('editar setlist sem mexer não grava nada',
+    [caminhosDeEditarSetlist(jan,clonar(jan),'2026-12-27',exemplo()),
+     caminhosDeEditarSetlist({nome:'Niver Jonas',data:'2026-11-07',local:'',pessoas:null,generos:null},
+       {nome:'Niver Jonas',data:'2026-11-07',local:'',pessoas:null,generos:null},'2026-11-07',exemplo())],[{},{}]);
+  janDepois=clonar(jan);janDepois.pessoas={leo:true};
+  caso('editar setlist: de todos para só Leo',caminhosDeEditarSetlist(jan,janDepois,'2026-12-27',exemplo()),{'shows/2026-12-27/pessoas':{leo:true}});
+  caso('editar setlist: de só Leo para todos apaga o mapa',caminhosDeEditarSetlist(janDepois,jan,'2026-12-27',exemplo()),{'shows/2026-12-27/pessoas':null});
+  janDepois=clonar(jan);janDepois.data='2026-12-28';
+  caso('editar setlist: o nome que era a data acompanha a data nova',
+    caminhosDeEditarSetlist(jan,janDepois,'2026-12-27',exemplo()),{'shows/2026-12-27/nome':'28/12','shows/2026-12-27/data':'2026-12-28'});
+  janDepois=clonar(jan);janDepois.local='Bar';janDepois.generos={rock:true};
+  caso('editar setlist: local e gêneros',
+    caminhosDeEditarSetlist(jan,janDepois,'2026-12-27',exemplo()),{'shows/2026-12-27/local':'Bar','shows/2026-12-27/generos':{rock:true}});
+  caso('editar setlist apagado por outro aparelho não grava nada',caminhosDeEditarSetlist(jan,janDepois,'2026-12-31',exemplo()),{});
+  // seletor: de hoje em diante, depois os anteriores do mais recente ao mais antigo, depois os sem data
+  var showsSel={a:{nome:'01/10',data:'2026-10-01',criadoEm:1},b:{nome:'Niver Jonas',data:'2026-11-07',criadoEm:2},
+    c:{nome:'27/12',data:'2026-12-27',criadoEm:3},d:{nome:'10/01',data:'2027-01-10',criadoEm:4},e:{nome:'Ensaio aberto',data:'',criadoEm:5}};
+  function idsDosGrupos(gr){
+    function ids(l){return l.map(function(sh){return sh.id+(sh.proximo?'*':'');});}
+    return [ids(gr.proximos),ids(gr.anteriores),ids(gr.semData)];
+  }
+  caso('grupos do seletor',idsDosGrupos(gruposDoSeletor(showsSel,'2026-12-23')),[['c*','d'],['b','a'],['e']]);
+  caso('no dia do setlist ele continua entre os próximos',idsDosGrupos(gruposDoSeletor(showsSel,'2026-12-27')),[['c*','d'],['b','a'],['e']]);
+  caso('seletor sem nenhum setlist',idsDosGrupos(gruposDoSeletor(null,'2026-12-23')),[[],[],[]]);
+  caso('linha de baixo do setlist no seletor',[resumoNoSeletor('2026-12-27',45),resumoNoSeletor('2027-01-10',0),resumoNoSeletor('',12),resumoNoSeletor('',1)],
+    ['27/12/2026 · 45 músicas','10/01/2027 · nenhuma música','12 músicas','1 música']);
   // Ajustes: o nome que era a data acompanha a data nova; nome próprio fica
   caso('nome que era a data acompanha a data nova',
     nomeNosAjustes({nome:'27/12',data:'2026-12-27'},{nome:'27/12',data:'2026-12-28'}),'28/12');
@@ -3751,24 +4215,31 @@ function verificar(){
       {titulo:'Infiel',tomShow:'Gm',notas:'n',cantores:{leo:true}}),
     {'musicas/i05/tomShow':'Gm','musicas/i05/cantores/mano':null,'musicas/i05/cantores/leo':true});
 
-  // Ajustes: B abre a janela; A cria a pessoa "dan" e muda o local; B salva sem mexer e não desfaz nada
-  var abertura={show:{nome:'Niver Jonas',data:'2026-11-07',local:''},
-    pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',ordem:1},{id:'mano',nome:'Manô',cor:'#C4557F',ordem:2}]};
+  // Ajustes: B abre a janela; A cria a pessoa "dan"; B salva sem mexer e não desfaz nada.
+  // Nome, data e local do setlist não são mais dos Ajustes: nenhum caminho de show sai daqui, a não ser o da pessoa tirada
+  var abertura={pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',ordem:1},{id:'mano',nome:'Manô',cor:'#C4557F',ordem:2}]};
   var bancoDepois={shows:{'2026-11-07':{nome:'Niver Jonas',data:'2026-11-07',local:'',criadoEm:5}},
     pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},mano:{nome:'Manô',cor:'#C4557F',ordem:2},dan:{nome:'Dan',cor:'#8A6E52',ordem:3}},
     musicas:{i05:{cantores:{mano:true,dan:true}},i01:{cantores:{leo:true,mano:true}}}};
-  caso('Ajustes sem mexer não grava nada',ajustesAlterados(abertura,clonar(abertura),'2026-11-07',bancoDepois,3),{});
-  e=clonar(abertura);e.show.local='Bar';e.pessoas[0].cor='#4F9153';e.pessoas.splice(1,1);
+  caso('Ajustes sem mexer não grava nada',ajustesAlterados(abertura,clonar(abertura),bancoDepois,3),{});
+  e=clonar(abertura);e.pessoas[0].cor='#4F9153';e.pessoas.splice(1,1);
   e.pessoas.push({id:'nova',nome:'Bia',cor:'#E05A47'});
-  caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,'2026-11-07',bancoDepois,3),
-    {'shows/2026-11-07/local':'Bar','pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4},
+  caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,bancoDepois,3),
+    {'pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4},
      'pessoas/mano':null,'musicas/i05/cantores/mano':null,'musicas/i01/cantores/mano':null});
-  // Ajustes abertos em A; B apaga o show e a pessoa "leo"; A muda o local, o nome e a cor de "leo" e salva
+  // Ajustes abertos em A; B apaga a pessoa "leo"; A muda o nome e a cor de "leo" e salva
   var bancoSem={shows:{'2026-12-27':{nome:'27/12',data:'2026-12-27',local:'',criadoEm:9}},
     pessoas:{mano:{nome:'Manô',cor:'#C4557F',ordem:2}},musicas:bancoDepois.musicas};
-  e=clonar(abertura);e.show.local='Bar';e.pessoas[0].nome='Leonardo';e.pessoas[0].cor='#4F9153';e.pessoas[1].cor='#E05A47';
-  caso('Ajustes não recriam show nem pessoa apagados por outro aparelho',
-    ajustesAlterados(abertura,e,'2026-11-07',bancoSem,2),{'pessoas/mano/cor':'#E05A47'});
+  e=clonar(abertura);e.pessoas[0].nome='Leonardo';e.pessoas[0].cor='#4F9153';e.pessoas[1].cor='#E05A47';
+  caso('Ajustes não recriam pessoa apagada por outro aparelho',
+    ajustesAlterados(abertura,e,bancoSem,2),{'pessoas/mano/cor':'#E05A47'});
+  // pessoa tirada nos Ajustes sai de "quem participa" de cada setlist que a tenha marcada, e só deles
+  var comJonas={pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',ordem:1},{id:'jonas',nome:'Jonas',cor:'#7B5EA7',ordem:2}]};
+  var bancoJonas={pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},jonas:{nome:'Jonas',cor:'#7B5EA7',ordem:2}},musicas:{},
+    shows:{um:{nome:'Um',data:'',local:'',pessoas:{jonas:true,leo:true}},dois:{nome:'Dois',data:'',local:''},
+      tres:{nome:'Três',data:'',local:'',pessoas:{leo:true}}}};
+  caso('tirar Jonas nos Ajustes tira ele de quem participa, sem mexer em nome, data ou local',
+    ajustesAlterados(comJonas,{pessoas:[comJonas.pessoas[0]]},bancoJonas,2),{'pessoas/jonas':null,'shows/um/pessoas/jonas':null});
 
   // cantor obrigatório: pelo menos uma pessoa marcada
   caso('sem cantor',[temCantor({}),temCantor({leo:false}),temCantor(null)],[false,false,false]);
@@ -3989,7 +4460,7 @@ function verificar(){
   caso('nenhuma música pronta: contagem',contarProntas(semProntas),{prontas:0,total:2});
   caso('aviso de nenhuma música pronta',textoDoPalco({prontas:0,total:2},true),
     'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.');
-  caso('aviso do palco sem setlist',textoDoPalco({prontas:0,total:0},false),'Nenhum setlist ainda. Crie um em Setlists.');
+  caso('aviso do palco sem setlist',textoDoPalco({prontas:0,total:0},false),'Nenhum setlist ainda.');
   caso('setlist vazio no palco',[itensDoPalco([]),contarProntas([])],[[],{prontas:0,total:0}]);
   caso('música sem situação não está pronta',idsDoPalco([itemP('a','musica',''),itemP('b','musica','pronta')]),['b']);
   caso('bloco sem música pronta não aparece',
@@ -4053,9 +4524,9 @@ function verificar(){
   caso('semitons de Am para Gm',semitons({tomOriginal:'Am',tomShow:'Gm'}),-2);
 
   // a troca de show sozinha espera a lista estar livre
-  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,organizar:false,palco:false,busca:false}),true);
-  caso('lista ocupada: música, janela, tela Setlists, Organizar, Palco e busca',
-    ['musica','janela','setlists','organizar','palco','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
+  caso('lista livre',listaLivre({musica:false,janela:false,seletor:false,organizar:false,palco:false,busca:false}),true);
+  caso('lista ocupada: música, janela, seletor de setlist, Organizar, Palco e busca',
+    ['musica','janela','seletor','organizar','palco','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
     [false,false,false,false,false,false]);
   caso('tirar quem não canta sozinho passa',
     pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),null);
@@ -4143,7 +4614,7 @@ function verificar(){
   // a pergunta "Quem é você?" não pode abrir sozinha no meio das verificações
   perguntouQuem=true;pintarSituacao=null;filtroSituacao='todas';
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
-    pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
+    filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
     hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg};
   // os casos redesenham o Organizar com árvores de exemplo, e o redesenho limpa o filtro de um setlist que não existe
@@ -4177,7 +4648,7 @@ function verificar(){
 
     // show aberto: a primeira árvore do banco escolhe de novo; depois, uma mudança do banco não troca o show.
     // Nestes casos hoje é 23/12/2026, e o próximo show é o de 27/12
-    pintarShows=null;noPalco=false;
+    noPalco=false;
     arvore=exemplo();idShowAberto='2026-11-07';showFixo=false;veioDoBanco=false;
     fixarShow();
     caso('sem aviso do banco o show da cópia continua',[idShowAberto,showFixo],['2026-11-07',false]);
@@ -4209,8 +4680,8 @@ function verificar(){
       atual:atualId,copia:copiaAtual,novas:novasOrg,editando:editandoOrg,busca:el('busca').value,falsa:listaNaFrente,
       form:el('m-form').hidden,leitura:el('m-leitura').hidden};
     // estes casos usam a listaNaFrente de verdade, que olha o modo. Se as verificações rodarem com uma janela ou a
-    // tela "Setlists" aberta, a Lista não está na frente e a escolha continua esperando
-    var telaLimpa=!el('modais').children.length&&el('tela-shows').hidden;
+    // o seletor de setlist aberto, a Lista não está na frente e a escolha continua esperando
+    var telaLimpa=!el('modais').children.length&&!seletorAberto;
     try{
       listaNaFrente=g.listaNaFrente;el('busca').value='';
       // um formulário "Editar" que o músico deixou aberto não entra nestes casos
@@ -4327,12 +4798,53 @@ function verificar(){
     caso('o dia virou no palco: não troca',idShowAberto,'2026-12-27');
     noPalco=false;fixarShow();
     caso('ao sair do palco, troca',idShowAberto,'2026-12-30');
+    // dia novo com o seletor de setlist aberto: o setlist não troca; ao fechar o seletor, troca.
+    // Usa a listaNaFrente de verdade, que olha o seletor
+    (function(){
+      var gs={aberto:seletorAberto,escondido:el('seletor').hidden,expandido:el('btn-setlist').getAttribute('aria-expanded'),
+        falsa:listaNaFrente,modo:modoAtual,org:noOrganizar,musica:el('tela-musica').hidden,busca:el('busca').value,
+        classes:document.body.className};
+      var semJanela=!el('modais').children.length;
+      try{
+        listaNaFrente=g.listaNaFrente;modoAtual='lista';noOrganizar=false;el('tela-musica').hidden=true;el('busca').value='';
+        viradaDoDia();diaFalso='2026-12-28';
+        seletorAberto=true;
+        conferirDia();
+        caso('o dia virou com o seletor de setlist aberto: não troca',idShowAberto,'2026-12-27');
+        fecharSeletor();
+        caso('ao fechar o seletor, troca',idShowAberto,semJanela?'2026-12-30':'2026-12-27');
+        // trocar de setlist à mão mantém o modo: no Palco sem prontas, o aviso passa a falar do setlist escolhido
+        modoAtual='palco';
+        trocarShow('2026-11-07');
+        caso('trocar de setlist no Palco continua no Palco, com o setlist escolhido',
+          [modoAtual,idShowAberto,el('p-resumo').textContent,el('p-acao').textContent,el('p-acao').hidden],
+          ['palco','2026-11-07','Setlist Niver Jonas · 0 de 2 prontas','Abrir o Organizar',false]);
+      }finally{
+        noPalco=false;el('tela-palco').hidden=true;
+        seletorAberto=gs.aberto;el('seletor').hidden=gs.escondido;el('btn-setlist').setAttribute('aria-expanded',gs.expandido);
+        listaNaFrente=gs.falsa;modoAtual=gs.modo;noOrganizar=gs.org;el('tela-musica').hidden=gs.musica;el('busca').value=gs.busca;
+        document.body.className=gs.classes;marcarModo();
+      }
+    })();
     viradaDoDia();veioDoBanco=false;showFixo=false;diaFalso='2026-12-28';conferirDia();
     caso('o dia virou sem conexão: troca com a cópia do aparelho, e o banco ainda escolhe de novo',
       [idShowAberto,showFixo],['2026-12-30',false]);
     // sem nenhum show, a lista convida a criar um
     arvore={pessoas:exemplo().pessoas};idShowAberto=null;diaFalso='2026-12-23';atualizarTela();
-    caso('lista sem nenhum setlist',el('lista').textContent,'Nenhum setlist ainda. Crie um em Setlists.');
+    caso('lista sem nenhum setlist: o aviso e a saída',
+      [el('lista').querySelector('.vazio p').textContent,el('lista').querySelector('.vazio button').textContent,el('setlist-nome').textContent],
+      ['Nenhum setlist ainda.','Novo setlist','Nenhum']);
+    // setlist vazio: a saída é o Organizar; e só quem participa aparece nos filtros de pessoa da Lista
+    arvore=exemplo();arvore.shows['2026-12-27'].pessoas={leo:true};idShowAberto='2026-12-27';filtro=['mano','leo'];atualizarTela();
+    caso('lista de setlist vazio: o aviso e a saída',
+      [el('lista').querySelector('.vazio p').textContent,el('lista').querySelector('.vazio button').textContent],
+      ['Nenhuma música neste setlist. Monte a lista no Organizar.','Abrir o Organizar']);
+    caso('filtros de pessoa só com quem participa, e o filtro de quem não participa sai',
+      [Array.prototype.map.call(el('chips').children,function(b){return b.textContent;}),filtro],[['Leo'],['leo']]);
+    caso('o menu mostra o setlist aberto e o subtítulo diz que é o próximo',
+      [el('setlist-nome').textContent,el('setlist-resumo').textContent,el('sub-show').textContent],
+      ['27/12','27/12/2026 · nenhuma música','27/12/2026 · 0 músicas · Próximo setlist']);
+    filtro=[];
     arvore=exemplo();
 
     // sem conexão, gravar não chama fetch; com um show só, apagar não grava nada mesmo com conexão
@@ -4443,7 +4955,7 @@ function verificar(){
     // os casos do show aberto redesenharam a lista com o exemplo: volta a tela para o estado de verdade
     renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
     if(!el('tela-musica').hidden)renderMusica(true);
-    pintarShows=g.pintarShows;if(pintarShows)pintarShows();
+    pintarSeletor();
     // o Organizar, se estiver aberto, volta a mostrar os dados de verdade
     pintarOrganizar();
   }
