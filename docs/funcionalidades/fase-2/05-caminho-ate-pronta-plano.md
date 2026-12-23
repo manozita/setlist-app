@@ -23,6 +23,7 @@ Telas (frontend-developer):
 - Palco → roteiro: a situação não aparece.
 - Dois aparelhos → roteiro: A com a janela aberta em Treino individual; B passa para Ensaio; em A o botão "Pronta" liga sozinho.
 - Sem internet → roteiro: mudar a situação mostra o aviso de conexão.
+  - Medido em 23/12/2026 (entrega 5), em 390 px, na mesma música sem artista do banco de mentira ("Caso Indefinido"): topo da tela da música (`.m-cabeca`) de 154 px para 137 px; a fileira dos dados de 84 px (duas linhas) para 38 px (uma); a letra começa em 280 px, e não mais em 297 px.
 - Não precisa de verificação: as cores dos selos, que já existem.
 
 ## Dados e publicação
@@ -31,4 +32,7 @@ Telas (frontend-developer):
 - Publicação: aparelho com a cópia antiga do app aberta ainda pula para Pronta até recarregar.
 
 ## Decisões deste plano
+- **Rótulo curto da tabela na tela da música** (entrega 5, 23/12/2026): a situação na linha do artista usa `rotuloCurtoDaSituacao`, como o plano pede, e por isso mostra "Treino · 2 de 5", "Ensaio" e "Pronta", o mesmo texto da tabela do Organizar; o documento 05 dá "Treino 2/5" como exemplo. Por quê: é a mesma regra, e um terceiro formato do mesmo selo deixaria o app com dois textos para a mesma coisa. Pendente de validação (Manoela).
+- **De Pronta para Ensaio continua com a pergunta de quem falta** (entrega 5): o plano pede que, fora de treino para pronta, `pedidoDeSituacao` devolva o de hoje, e hoje a passagem para Ensaio pergunta quando falta alguém, venha de onde vier. Pendente de validação (Manoela): voltar de Pronta para Ensaio talvez não devesse perguntar.
+- **A situação na tela da música é um botão com a altura de `--toque`**, com margens negativas para a linha do artista não crescer por causa dele (26 px de altura), e um nome para leitor de tela "Situação: <selo da lista>" (por exemplo "Situação: Treino individual · 2 de 5").
 - A regra fica só no app: o banco é aberto e não confere nada. É o mesmo limite das outras regras (cantor obrigatório, regras do setlist).
