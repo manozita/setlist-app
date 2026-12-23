@@ -9,7 +9,7 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 ## O que o músico consegue fazer
 - Como quem usa o computador, quero arrastar a borda do menu para deixá-lo mais largo ou mais estreito, e recolhê-lo, para dar espaço ao que estou fazendo.
 - Como quem lê a cifra no computador, quero arrastar a divisa entre a lista e a música, para a cifra caber sem quebrar.
-- Como quem lê a cifra, quero recolher o lado da música numa faixa estreita sem fechar a música, e abrir de novo com um toque.
+- Como quem lê a cifra, quero arrastar o lado da música até o fim para fechá-la e ficar só com a lista.
 - Como quem usa teclado ou leitor de tela, quero fazer o mesmo pelas setas.
 
 ## Regras
@@ -23,7 +23,7 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 ### Divisa entre a lista e a música (a partir de 1100 px, modo Lista, com música aberta)
 - Entre a lista e a música há uma alça. Arrastar muda a largura da lista; a música fica com o resto.
 - A lista tem no mínimo 320 px; a música, no mínimo 420 px. Se a janela não comporta as duas, vale o mínimo da música e a lista encolhe até o mínimo dela.
-- **Recolher a música.** Arrastar a alça para a direita até a música ficar abaixo do mínimo recolhe a música numa faixa estreita à direita, com o botão "Abrir a música". A música continua aberta (marcada na lista); "Próxima" e "Anterior" não aparecem na faixa. Tocar em "Abrir a música", tocar noutra música da lista ou arrastar a alça para a esquerda abre de novo, na última largura.
+- **Fechar a música arrastando.** Arrastar a alça para a direita até a música ficar abaixo do mínimo fecha a música, como o botão "Fechar" do documento 07: a lista ocupa a largura toda e a largura da lista guardada não muda. Tocar numa música da lista abre o lado de novo, na última largura (decisão de Manoela em 23/12/2026: "pode fechar mesmo").
 - "Fechar" (documento 07) continua fechando a música de vez.
 - Dois cliques na alça voltam à largura padrão (a de hoje: 40% do espaço, entre 380 e 480 px de lista).
 
@@ -39,7 +39,7 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 - Quando alguém arrasta a borda do menu de 232 para 300 px, o app deve mostrar o menu com 300 px e as telas começando depois dele; ao recarregar a página, o menu continua com 300 px.
 - Quando alguém arrasta a borda do menu para menos de 160 px, o app deve recolher o menu; tocando no botão de abrir, ele volta com 300 px.
 - Quando alguém arrasta a divisa da lista para a direita com a cifra aberta, o app deve refazer a quebra na largura nova, sem nenhuma linha passando da borda e com cada acorde em cima da sílaba dele. 🎵
-- Quando alguém arrasta a divisa até a música ficar com menos de 420 px, o app deve recolher a música numa faixa com "Abrir a música", mantendo a música marcada na lista.
+- Quando alguém arrasta a divisa até a música ficar com menos de 420 px, o app deve fechar a música, e a lista ocupa a largura toda.
 - Quando a alça tem o foco e alguém aperta a seta para a direita, o app deve alargar 16 px e o leitor de tela deve anunciar a largura nova, sem trocar de música.
 - Quando alguém dá dois cliques na alça, o app deve voltar à largura padrão.
 - Quando o Organizar está aberto e alguém alarga o menu, o app deve recalcular se a tabela cabe (rolando dentro da caixa dela se não couber), sem a página rolar para o lado.
@@ -50,7 +50,6 @@ Para quem usa o app no computador. Hoje o menu tem duas larguras fixas (aberto o
 - Valor estranho guardado no aparelho (texto, número fora dos limites): vale a largura padrão (ou o limite mais próximo).
 - Arrastar e soltar fora da janela: a largura fica onde o dedo ou o mouse saiu.
 - Arrastar com o formulário "Editar" aberto: permitido (não troca de música).
-- Música recolhida e "Fechar"/Esc: Esc fecha a música, como hoje.
 - Seletor de setlist aberto no computador e alguém arrasta o menu: o seletor fecha (a posição dele foi medida com o menu antigo).
 - Tablet entre 720 e 1099 px: só a alça do menu.
 
@@ -69,11 +68,11 @@ Não se aplica (a quebra da cifra segue o documento 03).
 - Textos: nome da alça para leitor de tela "Largura do menu"; dica ao passar o mouse "Arraste para mudar a largura. Dois cliques voltam ao tamanho padrão."
 
 ### Lista e música lado a lado
-- Mostra: a alça entre as duas; com a música recolhida, a faixa à direita com o botão "Abrir a música".
-- Permite: arrastar, dois cliques, setas, Home, End e Enter na alça; "Abrir a música".
-- Textos: "Largura da lista e da música" (leitor de tela), "Abrir a música", "Recolher a música" (nome do Enter para leitor de tela), a mesma dica de arrastar.
+- Mostra: a alça entre as duas.
+- Permite: arrastar, dois cliques, setas, Home, End e Enter na alça (Enter fecha a música).
+- Textos: "Largura da lista e da música" (leitor de tela) e a mesma dica de arrastar.
 
 ## Dúvidas em aberto
 - Limites (menu de 200 a 360 px; lista de 320 px no mínimo; música de 420 px no mínimo): opção recomendada; Manoela valida no uso.
-- "Minimizar" a música como faixa que mantém a música aberta (e não como fechar): opção recomendada, porque fechar já existe no documento 07; Manoela valida.
+- Decidido por Manoela em 23/12/2026: arrastar a música até o fim fecha a música (não vira faixa).
 - Os textos novos seguem a decisão de 23/12/2026 (ficam como escritos e são ajustados no uso).
