@@ -1,5 +1,5 @@
 # Plano técnico: Situação de aprendizado
-Planejamento: [07-situacao-de-aprendizado.md](07-situacao-de-aprendizado.md) · Entrega: 4, situação de aprendizado · Atualizado em 22/12/2026
+Planejamento: [07-situacao-de-aprendizado.md](07-situacao-de-aprendizado.md) · Entrega: 4, situação de aprendizado · Atualizado em 23/12/2026
 
 ## Resumo da solução
 Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `treino` com quem já marcou. O aparelho guarda quem é a pessoa, escolhida uma vez em "Quem é você?". Marcar o treino grava só a entrada da própria pessoa, então duas marcações ao mesmo tempo não se apagam. Resumo, confirmação e filtros são funções sem tela.
@@ -40,6 +40,7 @@ Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `trein
 
 ## Decisões deste plano
 - Quem é a pessoa fica só no aparelho, sem senha: qualquer um pode escolher outro nome. Risco aceito por Manoela em 22/12/2026.
-- Esta entrega vem antes do Organizar e do menu, porque os dois dependem da situação.
+- Esta é a entrega 4: vem antes do Organizar (plano 04, entrega 5) e do menu (plano 06, entrega 6), porque os dois dependem da situação.
+- PH e Jonas (T1) entram como integrantes e passam a poder ser escolhidos em "quem canta"; isso não muda o cantor de nenhuma música. A regra de pelo menos um cantor por música é do plano 03 (T12 a T15).
 - O filtro de situação no Organizar é a tarefa T17 do plano 04.
-- As telas seguem o mockup "Mockup Nota 6 - Show, Fase 1".
+- As telas seguem o mockup "Mockup Nota 6 - Show, Fase 1". O mockup ainda diz "show": nos textos que falam da lista, vale "setlist" (documento 02).

@@ -1,5 +1,5 @@
 # Plano técnico: Lista e música lado a lado no computador
-Planejamento: [05-lado-a-lado-no-computador.md](05-lado-a-lado-no-computador.md) · Entrega: 7, lado a lado · Atualizado em 22/12/2026
+Planejamento: [05-lado-a-lado-no-computador.md](05-lado-a-lado-no-computador.md) · Entrega: 7, lado a lado · Atualizado em 23/12/2026
 
 ## Resumo da solução
 Só muda a aparência em tela larga, no modo Lista: a tela da música, que hoje cobre a tela inteira, passa a ocupar a coluna da direita, com a lista à esquerda e o menu lateral antes das duas. O que decide é a largura da janela, por CSS, e a mesma música continua aberta quando a janela muda de tamanho. No Palco e no celular nada muda.
@@ -17,7 +17,7 @@ Só muda a aparência em tela larga, no modo Lista: a tela da música, que hoje 
 - Estreitar a janela → roteiro: com uma música aberta, de 1280 px para 390 px; aparece só a música, a mesma.
 - Janela redimensionada de volta → roteiro: de 390 px para 1280 px; lista e música lado a lado, na mesma música.
 - Bloco ou pausa clicados → roteiro: clicar num bloco; aparece à direita.
-- Lista vazia e nenhuma música aberta → roteiro: show novo, sem músicas; à direita aparece "Escolha uma música na lista."
+- Lista vazia e nenhuma música aberta → roteiro: setlist novo, sem músicas; à direita aparece "Escolha uma música na lista."
 - Palco → roteiro (1280 px): entrar no Palco; ele ocupa a tela inteira.
 - Dados salvos da versão anterior → não se aplica: esta entrega não toca os dados.
 - Não precisa de verificação: caso de regra, porque não há lógica nova, só layout.
@@ -29,4 +29,5 @@ Só muda a aparência em tela larga, no modo Lista: a tela da música, que hoje 
 
 ## Decisões deste plano
 - A largura de 1100 px é a menor em que menu aberto (240 px), lista e música cabem sem apertar a letra. O developer pode ajustar se o roteiro mostrar aperto.
-- É a última entrega da fase: depende do menu lateral e não afeta o celular.
+- É a última entrega da fase (entrega 7): depende do menu lateral e não afeta o celular.
+- Na tela, a lista se chama setlist (documento 02); esta entrega não traz texto novo com "show".

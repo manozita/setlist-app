@@ -1,5 +1,5 @@
 # Plano técnico: Modo organização
-Planejamento: [04-modo-organizacao.md](04-modo-organizacao.md) · Entrega: 4, modo organização · Atualizado em 22/12/2026
+Planejamento: [04-modo-organizacao.md](04-modo-organizacao.md) · Entrega: 5, modo organização · Atualizado em 23/12/2026
 
 ## Resumo da solução
 Uma tela nova, `#tela-organizar`, mostra as músicas do banco numa tabela HTML comum, desenhada a partir da árvore do banco. Cada célula grava só o seu campo, com `gravar`, e a tabela se redesenha quando chega uma mudança, menos a célula em edição. Filtros, ordenação, contagem e mudança de ordem são funções sem tela, com caso de regra. No celular, a mesma lista vira cartões.
@@ -7,16 +7,19 @@ Uma tela nova, `#tela-organizar`, mostra as músicas do banco numa tabela HTML c
 ## O que entrou em 22/12/2026
 O planejamento foi atualizado por Manoela: arrastar linhas com um show no filtro, blocos e pausas como linhas da tabela, Relevância com cor e as situações novas. O menu e os modos são do [plano 06](06-modos-e-menu-plano.md); a situação de aprendizado é do [plano 07](07-situacao-de-aprendizado-plano.md).
 
+## O que entrou em 23/12/2026
+Decisões de Manoela: cada música tem pelo menos um cantor (T3, T8, T9 e verificações); nos textos, "show" vira "setlist" (T7); "+ Música" cria no banco geral, sem depender de setlist (T9). Esta é a entrega 5: vem depois da situação de aprendizado (plano 07, entrega 4) e antes de modos e menu (plano 06, entrega 6).
+
 ## Tarefas
 - [ ] T1 `filtrarMusicas(arvore, filtros)`: por show, gênero e quem canta, juntos; com show no filtro, devolve na ordem da lista dele e com a posição — Onde: `index.html`, seção nova `/* ===== modo organização ===== */` — Depende de: entrega 3
 - [ ] T2 `ordenarMusicas(lista, coluna, sentido)` — Onde: seção `modo organização` — Depende de: T1
-- [ ] T3 `contar(lista, pessoas)`: total, quantas cada pessoa canta (dois cantores contam para os dois) e quantas estão sem cantor — Onde: seção `modo organização` — Depende de: T1
+- [ ] T3 `contar(lista, pessoas)`: total, quantas cada pessoa canta (dois cantores contam para os dois) e quantas estão sem cantor. A tela só mostra "Sem cantor" quando esse número é maior que zero (música antiga, de antes da regra do cantor) — Onde: seção `modo organização` — Depende de: T1
 - [ ] T4 `moverParaPosicao(itensDoShow, idItem, posicao)`: devolve a `ordem` nova. Subindo, o item entra logo antes da música que ocupa a posição; descendo, logo depois. Posição menor que 1 vira 1, maior que o total vira o total, vazia não muda nada. Se a distância entre as ordens vizinhas ficar menor que 0,000001, devolve a renumeração de todos os itens — Onde: seção `modo organização` — Depende de: entrega 1
 - [ ] T5 Marcar e desmarcar show na coluna "shows": usa `porMusica` e `tirarDoShow`, do plano 03 — Onde: seção `modo organização` — Depende de: entrega 3
 - [ ] T6 Campo `relevancia` (1, 2, 3 ou ausente) em `musicas/<id>`, mostrado só nesta tela — Onde: seção `modo organização` — Depende de: T1
-- [ ] T7 Tela no computador (frontend-developer): `#tela-organizar` na largura toda, cabeçalho fixo, colunas Ordem (só com show no filtro), Música, Artista, Gênero, Quem canta, Tom original, Tom do show, Situação, Relevância e Shows; clicar no cabeçalho ordena; filtros e contagem no topo; botão "Organizar" na lista do show e volta para ela — Onde: HTML, CSS, seção `modo organização` — Depende de: T1 a T3
-- [ ] T8 Edição na célula (frontend-developer): texto grava ao sair da célula; gênero e situação de escolha única; quem canta e shows de escolha múltipla; tons com a lista `lista-tons` que já existe. Em falha ou sem conexão, a célula volta ao valor anterior e avisa — Onde: seção `modo organização` — Depende de: T7
-- [ ] T9 Linha "Nova música" no fim: nome e confirmar chamam `criarMusica`; nome vazio não cria; nome repetido avisa antes — Onde: seção `modo organização` — Depende de: T7
+- [ ] T7 Tela no computador (frontend-developer): `#tela-organizar` na largura toda, cabeçalho fixo, colunas Ordem (só com show no filtro), Música, Artista, Gênero, Quem canta, Tom original, Tom do show, Situação, Relevância e Setlists (o texto da coluna e do filtro é "Setlists" e "Todos os setlists"; no código continua `shows`); clicar no cabeçalho ordena; filtros e contagem no topo; botão "Organizar" na lista do show e volta para ela — Onde: HTML, CSS, seção `modo organização` — Depende de: T1 a T3
+- [ ] T8 Edição na célula (frontend-developer): texto grava ao sair da célula; gênero e situação de escolha única; quem canta e shows de escolha múltipla; tons com a lista `lista-tons` que já existe. Em "quem canta", desmarcar o último cantor não grava e mostra "Escolha quem canta." (usa `temCantor`, do plano 03). Em falha ou sem conexão, a célula volta ao valor anterior e avisa — Onde: seção `modo organização` — Depende de: T7
+- [ ] T9 Linha "Nova música" no fim: nome, quem canta e confirmar chamam `criarMusica` sem show (a música entra só no banco, mesmo com um show no filtro e mesmo sem nenhum show criado); nome vazio não cria; sem cantor não cria e mostra "Escolha quem canta." (`temCantor`, do plano 03); nome repetido avisa antes — Onde: seção `modo organização` — Depende de: T7
 - [ ] T10 Atualização de fora: redesenhar as linhas mantendo a célula em edição e a posição da rolagem — Onde: seção `modo organização` — Depende de: T8
 - [ ] T11 Abrir a música a partir da linha: usa `abrirMusica`; se ela não estiver no show aberto, abre só a música, sem anterior e próxima — Onde: seções `modo organização` e `tela música` — Depende de: T7
 - [ ] T12 Arrastar linhas (frontend-developer): só com um show no filtro e só com mouse, no computador; soltar chama `moverParaPosicao`. Sem show no filtro, as linhas não arrastam — Onde: seção `modo organização` — Depende de: T4, T7
@@ -28,10 +31,13 @@ O planejamento foi atualizado por Manoela: arrastar linhas com um show no filtro
 
 ## Verificações
 - Mudar o gênero na célula → roteiro (1280 px): clicar no gênero de uma música, escolher "Rock"; a célula mostra "Rock" sem abrir outra tela; recarregar e conferir.
-- Nome na linha do fim cria a música sem tom 🎵 → roteiro: digitar um nome e confirmar; a linha nova aparece com as duas células de tom vazias. Caso de regra que vale sempre: a música criada tem `tomOriginal` e `tomShow` vazios e `semitons` 0.
+- Nome na linha do fim cria a música sem tom 🎵 → roteiro: digitar um nome, escolher quem canta e confirmar; a linha nova aparece com as duas células de tom vazias e sem nenhum setlist marcado, mesmo com o de 27/12 no filtro. Caso de regra que vale sempre: a música criada tem `tomOriginal` e `tomShow` vazios e `semitons` 0.
+- Linha do fim sem cantor → roteiro: digitar um nome e confirmar sem escolher quem canta; aparece "Escolha quem canta.", nada é criado e o nome continua na linha.
+- Desmarcar o único cantor na célula → roteiro: numa música só do Leo, desmarcar "Leo"; a célula volta a mostrar "Leo" e aparece "Escolha quem canta."
+- Nenhum setlist criado → roteiro com a árvore sem `shows`: a tabela abre e a linha do fim cria a música.
 - Filtro pelo show de 27/12 → caso de regra: `filtrarMusicas` com esse show devolve 45 músicas na ordem da lista; `contar` soma 45.
 - Filtro por "Manô" e "Sertanejo" → caso de regra: com os dados do Notion, devolve as 8 músicas de Sertanejo ("Sertanojo" no Notion) em que Manô canta (Infiel, Como Faz com Ela, 10%, Erro Gostoso, Narcisista, Cobaia, Daqui Pra Sempre e Não Aprendi a Dizer Adeus, contadas na tabela do Notion em 22/12/2026); `contar` soma 8.
-- Marcar o show de 27/12 na coluna "shows" → roteiro: marcar numa música que não está nele; na lista do show, ela aparece no fim.
+- Marcar o setlist de 27/12 na coluna "Setlists" → roteiro: marcar numa música que não está nele; na lista do show, ela aparece no fim.
 - Ordem de 10 para 3 → caso de regra: numa lista de 12 músicas, `moverParaPosicao(…, item10, 3)` devolve uma `ordem` entre as dos itens 2 e 3; a lista nova tem o item na posição 3 e os antigos 3 a 9 nas posições 4 a 10. Com um bloco entre as posições 2 e 3, o item fica depois do bloco. Roteiro: mesma troca na tabela e conferir na lista do show.
 - Tom do show na célula 🎵 → roteiro: trocar o tom do show de "Infiel" para Gm na célula; abrir a música: a cifra aparece em Gm. Caso de regra que vale sempre: alterar pela célula e pelo formulário grava o mesmo campo, `musicas/<id>/tomShow`.
 - Largura de computador → roteiro: em 1280 px, todas as colunas aparecem sem rolar para o lado, com o menu aberto e recolhido.
@@ -44,7 +50,7 @@ O planejamento foi atualizado por Manoela: arrastar linhas com um show no filtro
 - Cor da Relevância → roteiro: marcar 1, 2 e 3 em três músicas; as três cores aparecem e a célula vazia fica sem cor.
 - Banco vazio ou filtro sem resultado → roteiro: filtrar por uma combinação sem músicas; aparece "Nenhuma música com esse filtro."
 - Toque sem querer, no celular → roteiro (390 px): abrir a escolha de gênero e fechar sem confirmar; nada muda.
-- Contagem → caso de regra: três músicas (Leo; Manô e Leo; ninguém) dão total 3, Leo 2, Manô 1, sem cantor 1.
+- Contagem → caso de regra: três músicas (Leo; Manô e Leo; ninguém) dão total 3, Leo 2, Manô 1, sem cantor 1. Roteiro: com todas as músicas com cantor, "Sem cantor" não aparece na tela.
 - Dados salvos da versão anterior → roteiro: músicas gravadas antes desta entrega, sem `relevancia`, aparecem com a célula vazia.
 - Não precisa de verificação: o cabeçalho fixo (o navegador garante com `position: sticky`) e a ordenação de texto (usa a comparação do navegador para português).
 
@@ -57,4 +63,6 @@ O planejamento foi atualizado por Manoela: arrastar linhas com um show no filtro
 - A tabela é uma `table` comum redesenhada a cada mudança, sem biblioteca: são dezenas de linhas, não milhares.
 - A ordem usa o mesmo número com casas decimais da lista do show, para que mover uma música grave um campo só.
 - A cor da Relevância usa só tokens que já existem, do mais forte (1) ao mais claro (3), como Manoela aprovou no mockup.
+- A contagem "Sem cantor" continua em `contar`, mas a tela só a mostra quando há música sem cantor: com a regra do cantor (Manoela, 23/12/2026) o normal é zero, e em 23/12/2026 o banco não tem nenhuma. Opção recomendada, seguida em 23/12/2026; Manoela valida depois.
+- O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale o planejamento.
 - Arrastar fica só no computador: no celular, arrastar com o dedo disputa com a rolagem da página e exigiria bem mais código sem biblioteca. No celular, a ordem muda pelo número da coluna "Ordem", que o planejamento já prevê.

@@ -1,5 +1,5 @@
 # Arquitetura do Setlist App
-Atualizado em 22/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
+Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
 
 ## O que é
 - Um arquivo só, `index.html`, com HTML, CSS e JavaScript, sem biblioteca e sem etapa de montagem.
@@ -24,7 +24,7 @@ Os comentários de seção do arquivo servem de índice.
 - HTML: `#tela-lista` (topo, busca, chips de pessoas, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#tela-shows` (lista de shows, desde a entrega 2), `#barra`, `#modais`, `#toast`.
 - `<script id="estado-inicial">` — os dados do show, em JSON. Saiu na entrega 1; só existe no `index-v26.html`.
 - `estado` — monta o estado das telas a partir da árvore do banco (`montarEstado`, `atualizarTela`, `novoId`).
-- `banco` — recebe e grava (`aplicarEvento`, `receberAviso`, `ouvirBanco`, `gravar`, `guardarCopia`).
+- `banco` — recebe e grava (`aplicarEvento`, `receberAviso`, `ouvirBanco`, `gravar`, `guardarCopia`; `gravarSeNaoExiste` entra com a T9 do plano 02).
 - `shows` — qual show abre e as ações de show (`escolherShow`, `ordenarShows`, `idDoShowNovo`, `trocarShow`, `criarShow`, `apagarShow`, `abrirShows`, `modalNovoShow`, `modalApagarShow`). O show aberto fica em `idShowAberto` e não é guardado no aparelho.
 - `capacidade de publicar` — saiu na entrega 1.
 - `transposição` — `semitons`, `transporAcorde`, `transporLinha`, `transporTexto`, `linhaDeCifra`, `pintarCifra`.
@@ -61,6 +61,8 @@ setlistApp/
 
 - `genero` guarda o nome do gênero em texto; vazio é `""`. `generos` começa com 16 nomes padrão: Sertanejo, Gospel, Samba, Pagode, MPB, Rap/Hip-hop, Funk, Forró, Pop, Rock, Rock BR, Música latina, Country, Eletrônica, K-pop e Trap. Os ids são o nome sem acento, em minúsculas e com hífen (`rock-br`, `musica-latina`).
 - O id de um show é a data dele, `aaaa-mm-dd` (o show de 07/11 é `2026-11-07`). A regra para dois shows na mesma data e para show sem data está no plano 02.
+- No código e no banco o nome é `shows`; nos textos que o músico vê, a lista se chama "setlist" (decisão de Manoela em 23/12/2026). O show criado pela data guarda no `nome` a data em dia e mês (`27/12`); o criado pelo nome guarda `data` vazia. Um show pode ter nome próprio e data, como "Niver Jonas".
+- Toda música salva pelo formulário ou criada no Organizar tem pelo menos uma pessoa em `cantores` (decisão de Manoela em 23/12/2026). O banco não obriga: o código continua tratando `cantores` ausente como vazio.
 - `situacao` é `treino`, `ensaio` ou `pronta`; os nomes que o músico vê ("Treino individual", "Ensaio", "Pronta") ficam no código. `treino` guarda quem já marcou o treino individual.
 - `pessoas` são os integrantes da banda; "quem canta" é escolhido entre eles.
 - `relevancia` é 1, 2 ou 3; sem valor, o campo não existe.
@@ -79,7 +81,7 @@ setlistApp/
 ### Como fica na Fase 1
 - Ler: uma conexão `EventSource` (recurso do navegador que recebe avisos do servidor) aberta em `setlistApp.json`. O primeiro aviso traz a árvore inteira; os seguintes trazem só o que mudou.
 - Gravar: `fetch` com `PATCH`, enviando só os campos alterados. Quando a gravação toca mais de um lugar, um `PATCH` na raiz com os caminhos nas chaves (`"musicas/<id>/tomShow"`), porque um objeto dentro de outro no `PATCH` apaga os campos vizinhos.
-- Conflito: vale a última gravação de cada campo.
+- Conflito: vale a última gravação de cada campo. A exceção é criar um show: vale o primeiro a criar, com gravação condicional (ver "Decisões").
 - Sem internet: o app guarda a última árvore recebida no `localStorage`, na chave `setlist-app:v2`, e abre com ela. Sem conexão, nenhuma gravação é enviada.
 - Preferências de cada aparelho ficam no `localStorage`: `setlist-app:v2:quem` (quem é a pessoa, escolhida em "Quem é você?") e `setlist-app:v2:menu` (menu aberto ou recolhido).
 - A chave antiga `ordem-do-show:v1` não é lida nem apagada. A chave `ordem-do-show:v1:tam` (tamanho da letra) continua valendo.
@@ -115,4 +117,8 @@ Aprovado por Manoela em 22/12/2026:
 - **Menu lateral** (22/12/2026; o "lado a lado no computador" continua na fase, ao lado do menu): o menu de baixo passa para a lateral esquerda no computador (a partir de 720 px) e continua embaixo no celular; é um `nav` só, reposicionado por CSS. Por quê: no celular o polegar alcança embaixo; no computador sobra largura. Alternativa: lateral também no celular, descartada porque tira largura da letra e da cifra. Decisão de produto de Manoela, desenho delegado ao architect; ainda sem documento de funcionalidade.
 - **Identificação sem senha** (22/12/2026): cada pessoa escolhe o próprio nome uma vez por aparelho. Por quê: o app precisa saber quem marca o treino e mostrar as pendências de cada um, e isso cabe no prazo. Alternativa: nome e senha pelo login do Firebase, que também fecharia o banco; fica para depois de 27/12, se Manoela quiser.
 - **Três modos** (22/12/2026): Palco, Lista e Organizar; o app abre na Lista; o Palco mostra só as músicas prontas. Detalhe no plano 06.
+- **Gravação condicional ao criar show** (23/12/2026): criar um show usa `PUT` em `shows/<id>.json` com o cabeçalho `if-match: null_etag`, que só grava se o lugar estiver vazio; se outro aparelho criou antes, o banco responde 412 e o app tenta o id seguinte (`-2`, `-3`…). Por quê: Manoela decidiu que, com dois aparelhos criando na mesma data ao mesmo tempo, conta o primeiro; com o `PATCH` comum, o segundo sobrescreveria o primeiro. Só essa gravação é condicional: a documentação cita a condição para `PUT` e `DELETE`, com uma etiqueta por pedido, e avisa que esses pedidos podem ser mais lentos. Alternativas: `PATCH` comum (o último sobrescreve o primeiro); recusar o segundo show (opção não seguida: o segundo vira `-2`, pendente de validação de Manoela). Fontes: firebase.google.com/docs/database/rest/save-data#section-conditional-requests e firebase.google.com/docs/reference/rest/database, lidas em 23/12/2026. Conferido só lendo: o banco devolve `ETag: null_etag` para um lugar vazio. Não confirmado: a gravação com `if-match` a partir do navegador; a T9 do plano 02 começa por esse teste.
+- **"Setlist" nos textos, `shows` no código** (23/12/2026): os textos que falam da lista dizem "setlist"; "Tom do show" e "Palco" continuam. Nomes de funções, variáveis e caminhos do banco não mudam. Por quê: trocar os nomes no banco exigiria converter os dados a quatro dias do show. A lista dos textos está no documento 02.
+- **Pelo menos um cantor por música** (23/12/2026): conferido ao salvar o formulário da música e ao criar no Organizar (`temCantor`, plano 03); as outras gravações não conferem. Por quê: travar "Colar cifra" e "Colar várias letras" por falta de cantor atrapalharia o ensaio. Em 23/12/2026 o banco não tem música sem cantor.
+- **Dia novo com o app aberto** (23/12/2026): o app escolhe o show de novo quando a data do aparelho muda, só com a lista na frente (plano 02, T13), sem temporizador novo.
 - **Hospedagem**: o Vercel fica até 27/12. Trocar de lugar é decisão de Manoela, para depois do show.
