@@ -19,9 +19,9 @@ Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `
 - `docs/memoria/` — decisões e aprendizados (ainda não existe).
 
 ## Partes do index.html
-Os comentários de seção do arquivo servem de índice. Conferido no `index.html` em 23/12/2026, depois da entrega 5.
-- CSS: variáveis no `:root`, depois blocos "TELA LISTA", "TELA MÚSICA", "FORMULÁRIO", "MODAIS", "TELA SHOWS", "SITUAÇÃO DE APRENDIZADO", "MODO ORGANIZAÇÃO" e "AVISOS DO BANCO".
-- HTML: `#tela-lista` (topo, busca, chips de pessoas e de situação, lista), `#rodape-lista` (Palco, + Música, + Pausa, Reordenar, Organizar), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#tela-shows` (tela "Setlists"), `#tela-organizar` (filtros, contagem, tabela ou cartões, linha "Nova música"), `#modais`, `#toast`.
+Os comentários de seção do arquivo servem de índice. Conferido no `index.html` em 23/12/2026, depois da entrega 6.
+- CSS: variáveis no `:root`, depois blocos "TELA LISTA" (com o menu dos modos), "TELA MÚSICA", "FORMULÁRIO", "MODAIS", "TELA SHOWS", "SITUAÇÃO DE APRENDIZADO", "MODO ORGANIZAÇÃO" e "AVISOS DO BANCO". O bloco `@media(min-width:720px)` no fim põe o menu na lateral esquerda; a largura dele é a variável `--menu-l`.
+- HTML: `#tela-lista` (topo, busca, chips de pessoas e de situação, lista), `#rodape-lista` (o menu: Palco, Lista, Organizar e Ajustes, mais o botão de recolher no computador), `#tela-musica` (leitura, abas Letra/Cifra/Notas, formulário, rodapé de navegação), `#tela-shows` (tela "Setlists"), `#tela-organizar` (filtros, contagem, tabela ou cartões, linha "Nova música"), `#tela-palco` (aviso do Palco sem música pronta), `#modais`, `#toast`.
 - `<script id="estado-inicial">` — os dados do show, em JSON. Saiu na entrega 1; só existe no `index-v26.html`.
 - `estado` — monta o estado das telas a partir da árvore do banco: `clonar`, `novoId`, `porOrdem`, `tipoSeguro`, `corSegura`, `itemDeMusica`, `montarEstado`, `atualizarTela`.
 - `banco` — recebe e grava: `porNoCaminho`, `aplicarEvento`, `mudouNaTela`, `receberAviso`, `perderConexao`, `ouvirBanco`, `guardarCopia`, `lerCopia`, `gravar`, `gravarSeNaoExiste`, `mesmoValor`, `respostaDaRecusa`, `tentarAteGravar`, `mostrarConexao`.
@@ -33,15 +33,16 @@ Os comentários de seção do arquivo servem de índice. Conferido no `index.htm
 - `leitor de colagem` — `analisar` separa cifra e letra de um texto colado.
 - `colagem de letras em lote` — `normalizar`, `analisarLote`, `caminhosDeLetras`, `modalLetras`.
 - `voz na letra` — `blocosVoz` pinta as partes de cada cantor.
-- `lista` — `pessoa`, `musicas`, `resumoShow`, `renderCabecalho`, `renderChips`, `renderLista`, `botoesOrdem`, `ordemEntre`, `caminhosDeMover`, `caminhosDeMoverPara`, `mover`, `linhaMusica`, `linhaPausa`, `linhaBloco`.
+- `lista` — `pessoa`, `musicas`, `resumoShow`, `renderCabecalho`, `renderChips`, `renderLista`, `ordemEntre`, `caminhosDeMover`, `caminhosDeMoverPara`, `linhaMusica`, `linhaPausa`, `linhaBloco`.
+- `modos` — os três modos e o menu (entrega 6): `itensDoPalco`, `contarProntas`, `itensDaTela`, `textoDoPalco`, `marcarModo`, `pintarPalco`, `entrarNoPalco`, `trocarModo`, `menuComecaRecolhido`, `mostrarMenu`. O modo na tela fica em `modoAtual` (`palco`, `lista` ou `organizar`) e não é guardado no aparelho; o menu recolhido fica em `setlist-app:v2:menu`.
 - `modo organização` — a tela "Organizar" (entrega 5).
   - Sem tela: `relevanciaDe`, `itemDaMusica`, `linhaDeMusica`, `filtrarMusicas`, `ordenarMusicas`, `contar`, `moverParaPosicao`, `mudancasDaEscolha`, `foiEditado`, `caminhosDeCelula`, `caminhosDeShowsDaMusica`, `caminhosDoCampo`, `ordemLivre`.
   - Desenho: `linhasDoOrganizar`, `rotuloCurtoDaSituacao`, `valorDaCelula`, `nomeDaColuna`, `botaoDaCelula`, `botaoDoItem`, `botaoDeExcluirItem`, `htmlDaTabela`, `htmlDosCartoes`, `opcoes`, `pintarFiltrosOrg`, `pintarNovaOrg`, `cantoresDaNovaOrg`, `pintarOrganizar`.
   - Ações: `abrirOrganizar`, `fecharOrganizar`, `abrirPeloOrganizar`, `gravarCampo`, `editarNaCelula`, `modalTexto`, `modalEscolha`, `editarCampo`, `criarPelaLinha`, `criarItemPelaTabela`, `excluirItemPelaTabela`, `limparAlvoOrg`, e os eventos de arrastar.
-- `tela música` — `telaAcesa`, `indiceAtual`, `itemAtual`, `abrirMusica`, `mostrarMusica`, `abrirMusicaAvulsa`, `abrirMusicaNova`, `fecharMusica`, `mostrarAvisoPalco`, `renderMusica`, `linkSeguro`, `completarLink`, `linkExterno`, `renderAbas`, `buscaCifra`, `vazioComLink`, `renderConteudo`, `irPara`.
-- `formulário` — `listaDeTons`, `abrirForm`, `erroDeCantor`, `conferirCantor`, `lerMarcados`, `lerForm`, `camposAlterados`, `salvarForm`, `salvarMusicaNova`, `listaDeGeneros`.
+- `tela música` — `telaAcesa`, `indiceAtual`, `itemAtual`, `abrirMusica`, `mostrarMusica`, `abrirMusicaAvulsa`, `fecharMusica`, `mostrarAvisoPalco`, `renderMusica`, `linkSeguro`, `completarLink`, `linkExterno`, `renderAbas`, `buscaCifra`, `vazioComLink`, `renderConteudo`, `irPara`.
+- `formulário` — `listaDeTons`, `abrirForm`, `erroDeCantor`, `conferirCantor`, `lerMarcados`, `lerForm`, `camposAlterados`, `salvarForm`, `listaDeGeneros`.
 - `modais` — `abrirModal`, `modalColar`, `caminhosDeColarCifra`, `modalAjustes`, `nomeNosAjustes`, `musicasSoDe`, `pessoaQueCantaSozinha`, `textoDeQuemCantaSozinho`, `ajustesAlterados`, `textoDaLista`, `copiarLista`, `mostrarTexto`, `aviso`.
-- `ações` — `adicionar`, `guardarTam`; liga os botões, o arrastar para o lado e as setas do teclado.
+- `ações` — `guardarTam`; liga os botões, o arrastar para o lado e as setas do teclado.
 - `verificações` — `verificar`, que roda com `setlistVerificar()`.
 
 ## Dados do show

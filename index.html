@@ -80,19 +80,32 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .bloco{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:21px 0 6px;width:100%}
 .bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
   letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
-.ord{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
-.ord button{width:38px;height:30px;border:1px solid var(--linha);border-radius:7px;
-  background:var(--cartao);font-size:13px;display:grid;place-items:center}
 .vazio{padding:36px 0;text-align:center;color:var(--tinta2);font-size:14px;line-height:1.5}
 
-.rodape{position:fixed;left:0;right:0;bottom:0;z-index:35;background:var(--cartao);
+/* menu dos modos: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
+   Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas. */
+.rodape{position:fixed;left:0;right:0;bottom:0;z-index:46;background:var(--cartao);
   border-top:1px solid var(--linha);display:flex;gap:7px;
   padding:7px max(16px,env(safe-area-inset-left,0px));
   padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
-.rodape button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
-  background:var(--papel);font-size:12.5px;font-weight:600;display:grid;place-items:center;
+.rodape>button{flex:1;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
+  background:var(--papel);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
   white-space:nowrap;line-height:1.1}
-.rodape button.forte{background:var(--brasa);color:#FFF;border-color:var(--brasa)}
+.rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
+/* o modo atual tem a borda forte; no Palco, que já é cheio, a borda escura por fora do fundo */
+.rodape>button[aria-current="page"]{border:2px solid var(--tinta);background:var(--cartao)}
+.rodape>button.forte[aria-current="page"]{background:var(--brasa)}
+/* os ícones dos modos só aparecem com o menu recolhido; o do Palco e o dos Ajustes aparecem sempre */
+.rodape .ico{display:none;flex:0 0 auto}
+.rodape svg.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#btn-palco .ico,#btn-ajustes .ico{display:inline}
+#btn-ajustes{flex:0 0 var(--toque)}
+#btn-ajustes .ico{font-size:19px;font-weight:400}
+#btn-ajustes .rot{display:none}
+.menu-topo{display:none}
+/* com uma música aberta o menu sai da frente: no celular a tela é toda da letra e da cifra */
+.musica-aberta .rodape{display:none}
+.ic-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 
 /* ---------- TELA MÚSICA (palco, sempre escura — D-04/RE-05) ---------- */
 #tela-musica{position:fixed;inset:0;z-index:50;background:var(--palco-fundo);color:var(--palco-tinta);
@@ -258,8 +271,10 @@ button.treino-linha.eu{border-color:var(--tinta)}
 
 /* ---------- MODO ORGANIZAÇÃO ---------- */
 /* tela por cima da lista e por baixo da tela da música, com rolagem própria (é ela que segura o cabeçalho da tabela) */
-#tela-organizar{position:fixed;inset:0;z-index:45;background:var(--papel);overflow:auto;overscroll-behavior:contain;
-  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+/* a tela do Palco sem música pronta usa a mesma moldura. As duas deixam o lugar do menu: embaixo no celular,
+   à esquerda no computador (bloco @media no fim) */
+#tela-organizar,#tela-palco{position:fixed;inset:0;z-index:45;background:var(--papel);overflow:auto;overscroll-behavior:contain;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(var(--toque) + 31px + env(safe-area-inset-bottom,0px))}
 .org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding-block:12px 10px}
 /* no celular os filtros ficam em duas colunas e rolam junto com a página, para não tomarem a tela */
 .org-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:10px}
@@ -343,7 +358,34 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 }
 :focus-visible{outline:2px solid var(--brasa);outline-offset:2px}
 @media(min-width:720px){
-  .envelope{max-width:680px;margin:0 auto}
+  /* menu na lateral esquerda; --menu-l é a largura dele, aberto ou recolhido, e as telas começam depois dela */
+  body{--menu-l:232px;padding-left:var(--menu-l)}
+  body.menu-recolhido{--menu-l:76px}
+  .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:6px;border-top:none;border-right:1px solid var(--linha);
+    padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px}
+  .rodape>button{flex:0 0 auto;justify-content:flex-start;padding:0 14px;font-size:15px;gap:9px}
+  #btn-ajustes{flex:0 0 auto;margin-top:auto;font-size:14px;font-weight:600}
+  #btn-ajustes .rot{display:inline}
+  #btn-ajustes .ico{display:none}
+  .menu-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+  .menu-nome{font-family:var(--t-display);font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;
+    white-space:nowrap;overflow:hidden}
+  /* recolhido: só os ícones, com o nome de cada botão guardado no aria-label */
+  .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido #btn-ajustes .rot{display:none}
+  .menu-recolhido .rodape .ico,.menu-recolhido #btn-ajustes .ico{display:inline}
+  .menu-recolhido .rodape svg.ico{display:block}
+  .menu-recolhido .rodape>button{justify-content:center;padding:0}
+  .menu-recolhido .menu-topo{justify-content:center}
+  .menu-recolhido .ic-seta{transform:rotate(180deg)}
+  /* a Lista ocupa o espaço ao lado do menu; a tela "Setlists" continua numa coluna no meio */
+  #tela-lista{padding-bottom:24px}
+  #tela-lista .gutter{padding-inline:40px}
+  #tela-lista .faixa{margin-inline:-40px;padding-inline:40px}
+  #tela-shows .envelope{max-width:680px;margin:0 auto}
+  #tela-organizar,#tela-palco{left:var(--menu-l);padding-bottom:16px}
+  /* no computador o menu continua ao lado da música aberta; só o Palco fica em tela inteira */
+  .musica-aberta:not(.palco-aberto) .rodape{display:flex}
+  .musica-aberta:not(.palco-aberto) #tela-musica{left:var(--menu-l)}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
   /* no computador a tabela ocupa a largura toda e os filtros ficam numa fileira só */
   #tela-organizar>.gutter{padding-inline:28px}
@@ -362,7 +404,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       </div>
       <div class="topo-botoes">
         <button class="texto-btn" id="btn-shows">Setlists</button>
-        <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
       </div>
     </div>
     <div class="busca-caixa">
@@ -374,12 +415,15 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <div class="gutter"><ol id="lista"></ol></div>
 </div>
 
-<nav class="rodape" id="rodape-lista">
-  <button id="btn-palco" class="forte">▶ Palco</button>
-  <button id="btn-musica">+ Música</button>
-  <button id="btn-pausa">+ Pausa</button>
-  <button id="btn-reordenar">Reordenar</button>
-  <button id="btn-organizar">Organizar</button>
+<nav class="rodape" id="rodape-lista" aria-label="Menu">
+  <div class="menu-topo">
+    <span class="menu-nome">Setlist App</span>
+    <button class="icone-btn" id="btn-recolher" aria-label="Recolher o menu" aria-expanded="true"><svg class="ic-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4L6 9l5 5"/></svg></button>
+  </div>
+  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><span class="ico" aria-hidden="true">▶</span><span class="rot">Palco</span></button>
+  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
+  <button id="btn-ajustes" aria-label="Ajustes"><span class="ico" aria-hidden="true">⚙</span><span class="rot">Ajustes</span></button>
 </nav>
 
 <section id="tela-musica" hidden>
@@ -433,7 +477,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <div class="gutter">
     <header class="org-topo">
       <h2 class="titulo-show">Organizar</h2>
-      <button class="texto-btn" id="o-voltar">← Lista</button>
     </header>
     <div class="org-filtros" id="o-filtros"></div>
     <div class="org-contagem" id="o-contagem"></div>
@@ -446,6 +489,15 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn" id="o-bloco" hidden>+ Bloco</button>
     </div>
     <p class="campo-erro" id="o-erro" role="alert" hidden></p>
+  </div>
+</section>
+
+<section id="tela-palco" hidden>
+  <div class="gutter">
+    <header class="org-topo">
+      <h2 class="titulo-show">Palco</h2>
+    </header>
+    <p class="vazio" id="p-aviso" role="status"></p>
   </div>
 </section>
 
@@ -530,6 +582,7 @@ function atualizarTela(){
   if(pintarSituacao)pintarSituacao();
   if(pintarQuem)pintarQuem();
   pintarOrganizar();
+  pintarPalco();
   perguntarQuemNaPrimeiraVez();
 }
 
@@ -699,15 +752,15 @@ document.addEventListener('visibilitychange',function(){
 // pintarShows: redesenha a tela "Setlists" enquanto ela está aberta; null com ela fechada.
 var showFixo=false, veioDoBanco=false, diaDaEscolha=null, pintarShows=null;
 // função listaLivre: recebe o que está acontecendo na tela e diz se a lista está livre para trocar de show sozinha:
-// sem música aberta, sem janela por cima, sem a tela "Setlists" nem a "Organizar" abertas, fora do Reordenar
+// sem música aberta, sem janela por cima, sem a tela "Setlists" aberta, fora dos modos Organizar e Palco
 // e sem busca digitada.
 function listaLivre(t){
-  return !t.musica&&!t.janela&&!t.setlists&&!t.organizar&&!t.reordenando&&!t.busca;
+  return !t.musica&&!t.janela&&!t.setlists&&!t.organizar&&!t.palco&&!t.busca;
 }
-// função listaNaFrente: diz se o músico está vendo a lista, sem nada por cima e sem estar no meio de reordenar ou buscar.
+// função listaNaFrente: diz se o músico está vendo a Lista, sem nada por cima e sem estar no meio de uma busca.
 function listaNaFrente(){
   return listaLivre({musica:!el('tela-musica').hidden,janela:el('modais').children.length>0,
-    setlists:!el('tela-shows').hidden,organizar:noOrganizar,reordenando:reordenando,busca:!!el('busca').value});
+    setlists:!el('tela-shows').hidden,organizar:noOrganizar,palco:modoAtual==='palco',busca:!!el('busca').value});
 }
 // função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
 // de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
@@ -1031,8 +1084,8 @@ function caminhosDeTirar(idShow,idItem){
   return c;
 }
 // função tirarDoShow: tira um item (música, bloco ou pausa) da lista de um show. Devolve uma promessa com verdadeiro se tirou.
-function tirarDoShow(idShow,idItem){
-  return gravar(caminhosDeTirar(idShow,idItem));
+function tirarDoShow(idShow,idItem,txtFalha){
+  return gravar(caminhosDeTirar(idShow,idItem),txtFalha);
 }
 // função showsDaMusica: recebe a árvore e o id de uma música e devolve os nomes dos shows em que ela está, em ordem de data.
 function showsDaMusica(arv,id){
@@ -1537,7 +1590,7 @@ function blocosVoz(letra){
 }
 
 /* ===== lista ===== */
-var filtro=[], reordenando=false;
+var filtro=[];
 function pessoa(id){for(var i=0;i<estado.pessoas.length;i++)if(estado.pessoas[i].id===id)return estado.pessoas[i];return null;}
 function musicas(){return estado.itens.filter(function(i){return i.tipo==='musica';});}
 
@@ -1572,7 +1625,7 @@ function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
   var ol=el('lista');ol.innerHTML='';
   var n=0,vistos=0;
-  estado.itens.forEach(function(it,idx){
+  estado.itens.forEach(function(it){
     if(it.tipo==='musica')n++;
     var num=it.tipo==='musica'?n:null;
     if(busca&&((it.titulo||'')+' '+(it.artista||'')).toLowerCase().indexOf(busca)<0)return;
@@ -1583,28 +1636,19 @@ function renderLista(){
     // com filtro de situação só aparecem músicas, como no filtro de quem canta
     if(filtroSituacao!=='todas'&&(it.tipo!=='musica'||!passaNoFiltroDeSituacao(it)))return;
     vistos++;
-    ol.appendChild(it.tipo==='musica'?linhaMusica(it,idx,num):
-                   it.tipo==='bloco'?linhaBloco(it,idx):linhaPausa(it,idx));
+    ol.appendChild(it.tipo==='musica'?linhaMusica(it,num):
+                   it.tipo==='bloco'?linhaBloco(it):linhaPausa(it));
   });
   if(!vistos){
     var li=document.createElement('li');li.className='vazio';
     // sem árvore ainda: ou o banco está respondendo (lista em branco) ou não há conexão nem cópia guardada
     li.textContent = estado.itens.length===0
-      ? (arvore?(idShowAberto?'Nenhuma música ainda. Toque em + Música aqui embaixo.':'Nenhum setlist ainda. Crie um em Setlists.')
+      ? (arvore?(idShowAberto?'Nenhuma música neste setlist. Monte a lista no Organizar.':'Nenhum setlist ainda. Crie um em Setlists.')
           :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''))
       : (busca?'Nada com esse nome.':(filtroSituacao!=='todas'?'Nenhuma música com esse filtro.':'Ninguém canta nada com esse filtro.'));
     if(li.textContent)ol.appendChild(li);
   }
   renderCabecalho();
-}
-function botoesOrdem(idx){
-  var d=document.createElement('div');d.className='ord';
-  function b(txt,lab,fn,off){
-    var x=document.createElement('button');x.textContent=txt;x.setAttribute('aria-label',lab);
-    x.disabled=off;x.onclick=function(ev){ev.stopPropagation();fn();};return x;}
-  d.appendChild(b('↑','Subir',function(){mover(idx,-1);},idx===0));
-  d.appendChild(b('↓','Descer',function(){mover(idx,1);},idx===estado.itens.length-1));
-  return d;
 }
 // função ordemEntre: recebe as ordens dos dois vizinhos novos (null quando não há vizinho) e devolve a ordem do item movido.
 function ordemEntre(antes,depois){
@@ -1623,7 +1667,7 @@ function caminhosDeMover(its,i,d,idDoShow){
   return caminhosDeMoverPara(its,its[i].id,its[j].id,idDoShow);
 }
 // função caminhosDeMoverPara: recebe os itens do show em ordem, o id do item movido, o id do item alvo e o id do show
-// e devolve os caminhos a gravar. Subindo, o item entra logo antes do alvo; descendo, logo depois. Serve às setas
+// e devolve os caminhos a gravar. Subindo, o item entra logo antes do alvo; descendo, logo depois. Serve às setas do Organizar
 // (o alvo é o vizinho), ao número da coluna "Ordem" e ao arrastar do Organizar. Vale a mesma regra de renumerar
 // quando não há número entre os dois vizinhos novos.
 function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
@@ -1639,11 +1683,7 @@ function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
   c[base+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
   return c;
 }
-function mover(i,d){
-  var c=caminhosDeMover(estado.itens,i,d,idShowAberto);
-  if(Object.keys(c).length)gravar(c);
-}
-function linhaMusica(it,idx,num){
+function linhaMusica(it,num){
   var li=document.createElement('li');
   var row=document.createElement('div');row.className='item';
   var nd=document.createElement('div');nd.className='num';nd.textContent=num;row.appendChild(nd);
@@ -1669,10 +1709,9 @@ function linhaMusica(it,idx,num){
       '<title>Tem anotação</title><path d="M3 4h10M3 8h10M3 12h6"/></svg>':'')+'</div>';
   corpo.onclick=function(){abrirMusica(it.id);};
   row.appendChild(corpo);
-  if(reordenando)row.appendChild(botoesOrdem(idx));
   li.appendChild(row);return li;
 }
-function linhaPausa(it,idx){
+function linhaPausa(it){
   var li=document.createElement('li');
   var row=document.createElement('div');row.className='pausa';
   var b=document.createElement('button');b.className='pausa-txt';b.style.cssText='padding:0';
@@ -1680,20 +1719,135 @@ function linhaPausa(it,idx){
   b.onclick=function(){abrirMusica(it.id);};
   row.appendChild(b);
   var r=document.createElement('span');r.className='pausa-risco';row.appendChild(r);
-  if(reordenando)row.appendChild(botoesOrdem(idx));
   li.appendChild(row);return li;
 }
 
-function linhaBloco(it,idx){
+function linhaBloco(it){
   var li=document.createElement('li');
   var row=document.createElement('div');row.className='bloco';
   var b=document.createElement('button');b.className='bloco-txt';
   b.textContent=it.titulo||'Bloco';
   b.onclick=function(){abrirMusica(it.id);};
   row.appendChild(b);
-  if(reordenando)row.appendChild(botoesOrdem(idx));
   li.appendChild(row);return li;
 }
+
+/* ===== modos ===== */
+// O app tem três modos: Palco (dia do show, só as músicas prontas), Lista (ensaio: abrir e alterar cada música)
+// e Organizar (montar o repertório). modoAtual diz qual está na tela; o app abre na Lista.
+// O menu é um nav só (#rodape-lista), embaixo no celular e na lateral no computador.
+var modoAtual='lista';
+// CHAVE_MENU guarda, em cada aparelho, se o menu lateral ficou aberto ou recolhido.
+var CHAVE_MENU=CHAVE2+':menu';
+
+// função itensDoPalco: recebe os itens de um setlist em ordem e devolve o que o Palco mostra, na mesma ordem:
+// só as músicas prontas; um bloco só fica se houver música pronta entre ele e o próximo bloco; uma pausa só fica
+// se houver música pronta antes e depois dela, e nunca duas pausas seguidas.
+function itensDoPalco(itens){
+  // primeiro saem as músicas que não estão prontas; blocos e pausas são decididos pelo que sobrou em volta
+  var r=(itens||[]).filter(function(it){return it.tipo!=='musica'||it.situacao==='pronta';}),saida=[];
+  function temMusica(de,ate){
+    for(var k=de;k<ate;k++)if(r[k].tipo==='musica')return true;
+    return false;
+  }
+  r.forEach(function(it,i){
+    if(it.tipo==='musica'){saida.push(it);return;}
+    if(it.tipo==='bloco'){
+      var fim=i+1;
+      while(fim<r.length&&r[fim].tipo!=='bloco')fim++;
+      if(temMusica(i+1,fim))saida.push(it);
+      return;
+    }
+    var anterior=saida[saida.length-1];
+    // pausa: precisa de música pronta dos dois lados, e a anterior que ficou não pode ser outra pausa
+    if(temMusica(0,i)&&temMusica(i+1,r.length)&&!(anterior&&anterior.tipo==='pausa'))saida.push(it);
+  });
+  return saida;
+}
+// função contarProntas: recebe os itens de um setlist e devolve quantas músicas estão prontas e quantas ele tem.
+function contarProntas(itens){
+  var ms=(itens||[]).filter(function(it){return it.tipo==='musica';});
+  return {prontas:ms.filter(function(it){return it.situacao==='pronta';}).length,total:ms.length};
+}
+// função itensDaTela: devolve a lista que a tela da música percorre: no Palco, só o que o Palco mostra;
+// fora dele, todos os itens do setlist aberto.
+function itensDaTela(){
+  return noPalco?itensDoPalco(estado.itens):estado.itens;
+}
+// função textoDoPalco: recebe a contagem de contarProntas e se há um setlist aberto e devolve o que o Palco diz
+// ao entrar: quantas estão prontas ou por que não há o que mostrar.
+function textoDoPalco(n,temSetlist){
+  if(!temSetlist)return 'Nenhum setlist ainda. Crie um em Setlists.';
+  if(!n.prontas)return 'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.';
+  return n.prontas+' de '+n.total+' prontas. As outras não aparecem.';
+}
+// função marcarModo: marca no menu o botão do modo que está na tela.
+function marcarModo(){
+  Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
+    if(b.dataset.modo===modoAtual)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+}
+// função pintarPalco: escreve o aviso da tela do Palco sem música aberta (nenhuma pronta, ou nenhum setlist).
+function pintarPalco(){
+  if(modoAtual!=='palco'||noPalco)return;
+  el('p-aviso').textContent=arvore?textoDoPalco(contarProntas(estado.itens),!!idShowAberto)
+    :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':'');
+}
+// função entrarNoPalco: abre a primeira música pronta e diz quantas estão prontas. Sem nenhuma pronta, mostra o aviso
+// no lugar da música, sem abrir a tela dela vazia.
+function entrarNoPalco(){
+  var primeira=itensDoPalco(estado.itens).filter(function(it){return it.tipo==='musica';})[0];
+  if(!primeira){el('tela-palco').hidden=false;pintarPalco();return;}
+  noPalco=true;
+  abrirMusica(primeira.id);
+  aviso(textoDoPalco(contarProntas(estado.itens),true));
+}
+// função trocarModo: mostra a tela de um modo ('palco', 'lista' ou 'organizar') e marca o botão dele no menu.
+// A música aberta fecha, e o modo novo abre no começo.
+function trocarModo(modo){
+  if(['palco','lista','organizar'].indexOf(modo)<0)modo='lista';
+  if(!el('tela-musica').hidden)fecharMusica();
+  // o modo muda antes de o Organizar fechar: ao fechar ele refaz a escolha do setlist que ficou esperando,
+  // e essa escolha só pode acontecer se o destino for a Lista
+  modoAtual=modo;
+  el('tela-palco').hidden=true;
+  if(noOrganizar&&modo!=='organizar')fecharOrganizar();
+  if(modo==='organizar'){
+    if(noOrganizar)el('tela-organizar').scrollTop=0;else abrirOrganizar();
+  }else if(modo==='palco')entrarNoPalco();
+  else{
+    window.scrollTo(0,0);
+    // a escolha do setlist que ficou esperando a Lista voltar para a frente acontece agora
+    retomarEscolhaDoShow();
+  }
+  marcarModo();
+}
+// função menuComecaRecolhido: recebe o que o aparelho guardou sobre o menu e diz se ele começa recolhido.
+// Aparelho que nunca guardou nada (versão anterior) começa com o menu aberto.
+function menuComecaRecolhido(guardado){
+  return guardado==='recolhido';
+}
+// função mostrarMenu: deixa o menu lateral aberto ou recolhido e acerta o nome do botão que faz a troca.
+function mostrarMenu(recolhido){
+  document.body.classList.toggle('menu-recolhido',recolhido);
+  var b=el('btn-recolher');
+  b.setAttribute('aria-label',recolhido?'Abrir o menu':'Recolher o menu');
+  b.setAttribute('aria-expanded',recolhido?'false':'true');
+}
+Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
+  b.onclick=function(){trocarModo(b.dataset.modo);};
+});
+el('btn-recolher').onclick=function(){
+  var recolhido=!document.body.classList.contains('menu-recolhido');
+  // o navegador pode negar a memória do aparelho: o menu muda do mesmo jeito, só não é lembrado
+  try{localStorage.setItem(CHAVE_MENU,recolhido?'recolhido':'aberto');}catch(e){}
+  mostrarMenu(recolhido);
+};
+(function(){
+  var guardado=null;
+  try{guardado=localStorage.getItem(CHAVE_MENU);}catch(e){}
+  mostrarMenu(menuComecaRecolhido(guardado));
+})();
 
 /* ===== modo organização ===== */
 // A tela "Organizar" mostra as músicas do banco numa tabela (cartões no celular). Cada célula grava só o seu campo.
@@ -2092,14 +2246,14 @@ function pintarOrganizar(){
     if(botao&&telaLarga.matches)editarNaCelula(botao,editandoOrg.valor);else editandoOrg=null;
   }
 }
-// função abrirOrganizar: abre a tela Organizar por cima da lista.
+// função abrirOrganizar: abre a tela Organizar. Quem chama é trocarModo.
 function abrirOrganizar(){
   noOrganizar=true;novasOrg=[];
   el('tela-organizar').hidden=false;el('tela-organizar').scrollTop=0;
   document.body.style.overflow='hidden';
   pintarOrganizar();
 }
-// função fecharOrganizar: fecha a tela Organizar e volta para a lista.
+// função fecharOrganizar: fecha a tela Organizar. Quem chama é trocarModo.
 function fecharOrganizar(){
   noOrganizar=false;editandoOrg=null;
   el('tela-organizar').hidden=true;
@@ -2296,7 +2450,8 @@ function criarItemPelaTabela(tipo){
   if(!filtrosOrg.show||botoes[0].disabled)return;
   // os dois botões ficam parados enquanto grava, para dois toques não criarem dois itens
   botoes.forEach(function(b){b.disabled=true;});
-  gravar(caminhosDeItemNoFim(arvore,filtrosOrg.show,novoId(),{tipo:tipo,titulo:tipo==='bloco'?'Bloco':'Pausa',notas:''}))
+  // nada foi digitado nestas ações: em falha vale o aviso curto
+  gravar(caminhosDeItemNoFim(arvore,filtrosOrg.show,novoId(),{tipo:tipo,titulo:tipo==='bloco'?'Bloco':'Pausa',notas:''}),TXT_NAO_GUARDOU_CURTO)
     .then(function(){botoes.forEach(function(b){b.disabled=false;});});
 }
 // função excluirItemPelaTabela: exclui um bloco ou uma pausa do setlist do filtro, no segundo toque.
@@ -2308,10 +2463,8 @@ function excluirItemPelaTabela(idItem){
     return;
   }
   armadoOrg=null;
-  tirarDoShow(filtrosOrg.show,idItem).then(function(ok){if(ok)aviso('Excluído.');else pintarOrganizar();});
+  tirarDoShow(filtrosOrg.show,idItem,TXT_NAO_GUARDOU_CURTO).then(function(ok){if(ok)aviso('Excluído.');else pintarOrganizar();});
 }
-el('btn-organizar').onclick=abrirOrganizar;
-el('o-voltar').onclick=fecharOrganizar;
 el('o-criar').onclick=criarPelaLinha;
 el('o-nome').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();criarPelaLinha();}};
 el('o-pausa').onclick=function(){criarItemPelaTabela('pausa');};
@@ -2356,7 +2509,7 @@ el('o-corpo').onclick=function(e){
   else if(b.dataset.mover){
     var its=montarEstado(arvore,filtrosOrg.show).itens,i=its.map(function(it){return it.id;}).indexOf(linha.dataset.item);
     var c=i<0?{}:caminhosDeMover(its,i,parseInt(b.dataset.mover,10),filtrosOrg.show);
-    if(Object.keys(c).length)gravar(c);
+    if(Object.keys(c).length)gravar(c,TXT_NAO_GUARDOU_CURTO);
   }else if(b.dataset.campo)editarCampo(b);
 };
 // arrastar linhas: só no computador, com um setlist no filtro e sem coluna ordenada (as linhas só ganham draggable aí)
@@ -2389,7 +2542,7 @@ el('o-corpo').addEventListener('drop',function(e){
   if(!id||!tr)return;
   e.preventDefault();
   var c=caminhosDeMoverPara(montarEstado(arvore,filtrosOrg.show).itens,id,tr.dataset.item,filtrosOrg.show);
-  if(Object.keys(c).length)gravar(c);
+  if(Object.keys(c).length)gravar(c,TXT_NAO_GUARDOU_CURTO);
 });
 el('o-corpo').addEventListener('dragend',function(){arrastadoOrg=null;limparAlvoOrg();});
 // ao passar de celular para computador (ou o contrário), a mesma tela troca de cartões para tabela
@@ -2398,7 +2551,7 @@ else if(telaLarga.addListener)telaLarga.addListener(pintarOrganizar);
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
-// noPalco: verdadeiro só quando se entra pelo botão "▶ Palco". temAtualizacao: chegou mudança que o palco ainda não mostrou.
+// noPalco: verdadeiro só com uma música aberta pelo modo Palco. temAtualizacao: chegou mudança que o palco ainda não mostrou.
 // avulsaId: id da música aberta pelo Organizar que não está no show aberto; ela abre sozinha, sem anterior e próxima.
 var atualId=null, copiaAtual=null, noPalco=false, temAtualizacao=false, avulsaId=null;
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
@@ -2416,7 +2569,8 @@ document.addEventListener('visibilitychange',function(){
 });
 // função indiceAtual: devolve a posição do item aberto na lista, ou -1 se ele saiu da lista.
 function indiceAtual(){
-  for(var i=0;i<estado.itens.length;i++)if(estado.itens[i].id===atualId)return i;
+  var lista=itensDaTela();
+  for(var i=0;i<lista.length;i++)if(lista[i].id===atualId)return i;
   return -1;
 }
 // função itemAtual: devolve o item aberto; se ele saiu da lista, devolve a última cópia.
@@ -2429,7 +2583,7 @@ function itemAtual(){
     return copiaAtual;
   }
   var i=indiceAtual();
-  if(i>=0)copiaAtual=estado.itens[i];
+  if(i>=0)copiaAtual=itensDaTela()[i];
   return copiaAtual;
 }
 function abrirMusica(id){
@@ -2438,7 +2592,10 @@ function abrirMusica(id){
 // função mostrarMusica: abre a tela da música num item da lista (idItem) ou numa música avulsa do banco (idAvulsa).
 function mostrarMusica(idItem,idAvulsa){
   atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual='letra';
-  el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
+  el('tela-musica').hidden=false;
+  // com uma música aberta o menu some no celular; no computador ele fica, menos no Palco, que é em tela inteira (CSS)
+  document.body.classList.add('musica-aberta');
+  document.body.classList.toggle('palco-aberto',noPalco);
   el('m-form').hidden=true;el('m-leitura').hidden=false;
   document.body.style.overflow='hidden';
   telaAcesa(true);renderMusica();
@@ -2448,25 +2605,15 @@ function mostrarMusica(idItem,idAvulsa){
 function abrirMusicaAvulsa(idMusica){
   mostrarMusica(null,idMusica);
 }
-// função abrirMusicaNova: abre a tela da música direto no formulário de uma música que ainda não existe no banco.
-// Ela fica só na tela (em copiaAtual, sem item na lista) até o músico salvar; cancelar não grava nada.
-function abrirMusicaNova(){
-  atualId=null;avulsaId=null;abaAtual='letra';
-  // a música nova nasce sem tom: campo vazio quer dizer sem tom
-  copiaAtual={id:null,tipo:'musica',nova:true,titulo:'',artista:'',genero:'',cantores:[],tomOriginal:'',tomShow:'',
-    situacao:'treino',linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
-  el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
-  document.body.style.overflow='hidden';
-  renderMusica();abrirForm();
-  setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
-}
 function fecharMusica(){
-  el('tela-musica').hidden=true;el('rodape-lista').hidden=false;
+  el('tela-musica').hidden=true;
+  document.body.classList.remove('musica-aberta');document.body.classList.remove('palco-aberto');
   avulsaId=null;
   // com o Organizar aberto por baixo, a página continua sem rolar
   document.body.style.overflow=noOrganizar?'hidden':'';
-  // sair da música encerra o modo palco, e a lista passa a mostrar o que chegou enquanto isso
+  // sair da música encerra o Palco e volta para a Lista, que passa a mostrar o que chegou enquanto isso
   noPalco=false;
+  if(modoAtual==='palco'){modoAtual='lista';marcarModo();}
   // a escolha do show que ficou esperando a música fechar (ou o palco acabar) acontece agora
   fixarShow();
   telaAcesa(false);atualizarTela();
@@ -2483,7 +2630,8 @@ function renderMusica(manter){
   var it=itemAtual();if(!it){fecharMusica();return;}
   // aberta pelo Organizar, a música volta para ele
   el('m-voltar').textContent=noOrganizar?'← Organizar':'← Lista';
-  var ms=musicas(),idx=indiceAtual();
+  // no Palco a lista é só a das músicas prontas: o contador e os botões de anterior e próxima andam nela
+  var lista=itensDaTela(),ms=lista.filter(function(i){return i.tipo==='musica';}),idx=indiceAtual();
   var pos=it.tipo==='musica'?ms.indexOf(it)+1:null;
   el('m-contador').textContent=pos?pos+' / '+ms.length:(it.tipo==='musica'?'':(it.tipo==='bloco'?'Bloco':'Pausa'));
   el('m-titulo').textContent=it.titulo||'Sem título';
@@ -2505,9 +2653,8 @@ function renderMusica(manter){
       e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
       d.appendChild(e);
     });
-    // música que ainda não foi gravada não tem situação para mudar. No palco o botão não aparece: empurraria a letra,
-    // e gravar por ali soltaria as mudanças que o palco segura
-    if(!it.nova&&it.musicaId&&!noPalco){
+    // no palco o botão não aparece: empurraria a letra, e gravar por ali soltaria as mudanças que o palco segura
+    if(it.musicaId&&!noPalco){
       var bs=document.createElement('button');bs.className='sit sit-'+situacaoDe(it);
       bs.textContent=rotuloSituacao(it,estado.pessoas);
       bs.onclick=function(){modalSituacao(it.musicaId);};
@@ -2521,7 +2668,9 @@ function renderMusica(manter){
   renderAbas();renderConteudo();
   // item que saiu da lista (idx -1) continua na tela, mas sem navegar nem editar
   el('m-anterior').disabled=idx<=0;
-  el('m-proxima').disabled=idx<0||idx>=estado.itens.length-1;
+  el('m-proxima').disabled=idx<0||idx>=lista.length-1;
+  // no Palco não se edita: o botão some, e o que chega de fora continua esperando o "Atualizar"
+  el('m-editar').hidden=noPalco;
   // a música avulsa não está na lista, mas pode ser editada enquanto existir no banco
   el('m-editar').disabled=idx<0&&!(avulsaId&&musicaExiste(arvore,avulsaId));
   if(!manter)el('m-rolagem').scrollTop=0;
@@ -2600,9 +2749,9 @@ function renderConteudo(){
   }
 }
 function irPara(d){
-  var i=indiceAtual(),j=i+d;
-  if(i<0||j<0||j>=estado.itens.length)return;
-  atualId=estado.itens[j].id;copiaAtual=null;
+  var lista=itensDaTela(),i=indiceAtual(),j=i+d;
+  if(i<0||j<0||j>=lista.length)return;
+  atualId=lista[j].id;copiaAtual=null;
   el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
 }
 
@@ -2644,8 +2793,7 @@ function abrirForm(){
     pintTipo();
   }else{
     f.innerHTML=
-      '<div class="campo"><label for="f-titulo">Música</label><input id="f-titulo" value="'+esc(it.titulo)+'">'+
-      '<p class="campo-erro" id="f-erro" role="alert" hidden>Escreva o nome da música.</p></div>'+
+      '<div class="campo"><label for="f-titulo">Música</label><input id="f-titulo" value="'+esc(it.titulo)+'"></div>'+
       '<div class="campo"><label for="f-artista">Artista</label><input id="f-artista" value="'+esc(it.artista||'')+'"></div>'+
       '<div class="campo"><label for="f-genero">Gênero</label>'+
       '<input id="f-genero" list="lista-generos" autocomplete="off" value="'+esc(it.genero||'')+'">'+listaDeGeneros()+'</div>'+
@@ -2671,9 +2819,9 @@ function abrirForm(){
       '<textarea id="f-notas" class="letra" style="min-height:80px">'+esc(it.notas||'')+'</textarea></div>'+
       '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
       '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
-      // música que ainda não foi gravada não tem o que tirar nem apagar; a que não está no show aberto não tem de onde sair
-      (it.nova?'':(it.id?'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>':'')+
-      '<button class="b-excluir" id="f-apagar">Apagar do banco</button>');
+      // a música que não está no show aberto não tem de onde sair
+      (it.id?'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>':'')+
+      '<button class="b-excluir" id="f-apagar">Apagar do banco</button>';
     var mc=el('f-cantores');
     estado.pessoas.forEach(function(p){
       var b=document.createElement('button');b.className='marcador';b.type='button';
@@ -2692,13 +2840,9 @@ function abrirForm(){
       mc.appendChild(b);
     });
     el('f-colar').onclick=modalColar;
-    if(!it.nova)el('f-apagar').onclick=function(){modalApagarMusica(it);};
+    el('f-apagar').onclick=function(){modalApagarMusica(it);};
   }
-  // cancelar uma música que ainda não foi gravada volta para a lista: não há o que ler
-  el('f-cancelar').onclick=function(){
-    if(it.nova){fecharMusica();return;}
-    el('m-form').hidden=true;el('m-leitura').hidden=false;
-  };
+  el('f-cancelar').onclick=function(){el('m-form').hidden=true;el('m-leitura').hidden=false;};
   el('f-salvar').onclick=salvarForm;
   var ex=el('f-excluir'),armado=false,tmr=null;
   // música sai do show e continua no banco; bloco e pausa são só do show e somem de vez
@@ -2773,7 +2917,6 @@ function camposAlterados(base,antes,agora){
 }
 function salvarForm(){
   var it=itemAtual();
-  if(it.nova){salvarMusicaNova();return;}
   // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
   // o mesmo vale para a música que outra pessoa apagou do banco com este formulário aberto
@@ -2794,27 +2937,6 @@ function salvarForm(){
   }
   // em falha o formulário continua aberto com o que foi digitado
   gravar(c).then(function(ok){if(ok)fim();});
-}
-// função salvarMusicaNova: grava a música do formulário de "+ Música" no banco e no fim do show aberto.
-// Sem nome ou sem cantor não grava; com o nome de uma música que já existe, pergunta antes.
-function salvarMusicaNova(){
-  var v=lerForm('musica'),b=el('f-salvar');
-  el('f-erro').hidden=!!v.titulo;
-  var comCantor=conferirCantor(v.cantores);
-  if(!v.titulo){el('f-titulo').focus();return;}
-  if(!comCantor){el('f-erro-cantor').scrollIntoView({block:'center'});return;}
-  // função criar: grava a música nova e, quando guardou, troca o formulário pela tela da música.
-  function criar(){
-    // o botão fica parado enquanto grava, para dois toques não criarem duas músicas
-    b.disabled=true;
-    criarMusica(v,idShowAberto).then(function(ids){
-      if(!ids){b.disabled=false;return;} // em falha o formulário continua aberto com o que foi digitado
-      atualId=ids.item;copiaAtual=null;
-      el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');
-    });
-  }
-  var repetida=musicaComMesmoNome(v.titulo);
-  if(repetida)modalNomeRepetido(repetida.titulo,criar);else criar();
 }
 // função listaDeGeneros: devolve a lista de sugestões do campo de gênero, com os gêneros do banco em ordem alfabética.
 // id é o id da lista; sem ele, vale o do formulário.
@@ -2872,20 +2994,13 @@ function modalColar(){
       if(r.reconheceu)
         h+='<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
           '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
-      if(it.nova?(el('f-cifra').value||el('f-letra').value):(it.cifra||it.letra))
+      if(it.cifra||it.letra)
         h+='<div class="aviso cuidado">Esta música já tem conteúdo. Usar vai <strong>substituir</strong>.</div>';
       h+='<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">Cancelar</button>'+
         '<button class="b-salvar" id="c-usar">Usar</button></div>';
       p.innerHTML=h;
       el('c-cancelar').onclick=function(){m.remove();};
       el('c-usar').onclick=function(){
-        // música que ainda não foi gravada: o texto vai para os campos do formulário e entra no banco ao salvar
-        if(it.nova){
-          el('f-cifra').value=r.cifra;
-          if(r.reconheceu&&r.letra)el('f-letra').value=r.letra;
-          if(r.tom)el('f-tom1').value=r.tom;
-          m.remove();aviso('Importado.');return;
-        }
         var c=caminhosDeColarCifra(arvore,it.musicaId,r);
         // música apagada por outro aparelho com esta janela aberta: nada é gravado, e o texto colado continua aqui
         if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU);return;}
@@ -3091,39 +3206,11 @@ function aviso(txt){
 }
 
 /* ===== ações ===== */
-function adicionar(tipo){
-  // sem show aberto não há onde pôr o item: ou o banco ainda não respondeu, ou não existe nenhum show
-  if(!idShowAberto){aviso(conectado?'Crie um setlist primeiro, em Setlists.':TXT_SEM_CONEXAO);return;}
-  // a música só é gravada ao salvar o formulário: assim dá para avisar de nome repetido antes de criar
-  if(tipo==='musica'){abrirMusicaNova();return;}
-  var id=novoId();
-  gravar(caminhosDeItemNoFim(arvore,idShowAberto,id,{tipo:'pausa',titulo:'Pausa',notas:''})).then(function(ok){
-    if(!ok)return;
-    abrirMusica(id);abrirForm();
-    setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
-  });
-}
-el('btn-musica').onclick=function(){adicionar('musica');};
-el('btn-pausa').onclick=function(){adicionar('pausa');};
 el('btn-ajustes').onclick=modalAjustes;
 el('btn-shows').onclick=abrirShows;
 el('s-fechar').onclick=fecharShows;
 el('s-novo').onclick=modalNovoShow;
 el('btn-atualizar').onclick=atualizarTela;
-el('btn-reordenar').onclick=function(){
-  reordenando=!reordenando;
-  el('btn-reordenar').textContent=reordenando?'Pronto ✓':'Reordenar';
-  el('btn-reordenar').classList.toggle('forte',reordenando);
-  renderLista();
-  // ao sair do Reordenar, a escolha do show que ficou esperando acontece
-  if(!reordenando)retomarEscolhaDoShow();
-};
-el('btn-palco').onclick=function(){
-  var ms=musicas();
-  if(!ms.length){aviso('Adicione uma música primeiro.');return;}
-  noPalco=true;
-  abrirMusica(ms[0].id);
-};
 el('busca').oninput=function(){
   renderLista();
   // busca apagada: a escolha do show que ficou esperando acontece
@@ -3655,10 +3742,53 @@ function verificar(){
     [null,'c','Céu','Fm',['mano']]);
   caso('música que não existe não abre',itemDeMusica(org(),null,0,'nada',{}),null);
 
+  // modos: o Palco mostra só as músicas prontas, na ordem do setlist
+  function itemP(id,tipo,situacao){return {id:id,tipo:tipo,situacao:situacao||''};}
+  function idsDoPalco(itens){return itensDoPalco(itens).map(function(i){return i.id;});}
+  var quarentaECinco=[];
+  // 45 músicas; ficam prontas a 1ª, a 5ª, a 9ª... até a 45ª: são 12
+  for(var np=1;np<=45;np++)quarentaECinco.push(itemP('m'+np,'musica',np%4===1?'pronta':(np%4===2?'ensaio':'treino')));
+  caso('12 prontas de 45',contarProntas(quarentaECinco),{prontas:12,total:45});
+  caso('o palco mostra as 12 prontas na ordem da lista',idsDoPalco(quarentaECinco),
+    ['m1','m5','m9','m13','m17','m21','m25','m29','m33','m37','m41','m45']);
+  caso('aviso ao entrar no palco',textoDoPalco({prontas:12,total:45},true),'12 de 45 prontas. As outras não aparecem.');
+  var semProntas=[itemP('b1','bloco'),itemP('a','musica','treino'),itemP('p1','pausa'),itemP('b','musica','ensaio')];
+  caso('nenhuma música pronta: o palco fica vazio',itensDoPalco(semProntas),[]);
+  caso('nenhuma música pronta: contagem',contarProntas(semProntas),{prontas:0,total:2});
+  caso('aviso de nenhuma música pronta',textoDoPalco({prontas:0,total:2},true),
+    'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.');
+  caso('aviso do palco sem setlist',textoDoPalco({prontas:0,total:0},false),'Nenhum setlist ainda. Crie um em Setlists.');
+  caso('setlist vazio no palco',[itensDoPalco([]),contarProntas([])],[[],{prontas:0,total:0}]);
+  caso('música sem situação não está pronta',idsDoPalco([itemP('a','musica',''),itemP('b','musica','pronta')]),['b']);
+  caso('bloco sem música pronta não aparece',
+    idsDoPalco([itemP('bA','bloco'),itemP('a1','musica','pronta'),itemP('a2','musica','treino'),
+      itemP('bB','bloco'),itemP('b1','musica','ensaio'),itemP('bC','bloco'),itemP('c1','musica','pronta')]),
+    ['bA','a1','bC','c1']);
+  caso('pausa no começo, no fim ou colada em outra não aparece',
+    idsDoPalco([itemP('p0','pausa'),itemP('m1','musica','pronta'),itemP('p1','pausa'),itemP('p2','pausa'),
+      itemP('m2','musica','pronta'),itemP('p3','pausa')]),['m1','p1','m2']);
+  caso('pausa sem música pronta depois não aparece',
+    idsDoPalco([itemP('m1','musica','pronta'),itemP('p1','pausa'),itemP('m2','musica','treino')]),['m1']);
+  // o bloco B não tem música pronta até o bloco C e some; aí as duas pausas ficam coladas e só a primeira aparece
+  caso('pausas separadas só por um bloco sem prontas contam como coladas',
+    idsDoPalco([itemP('m1','musica','pronta'),itemP('p1','pausa'),itemP('bB','bloco'),itemP('x','musica','treino'),
+      itemP('p2','pausa'),itemP('bC','bloco'),itemP('m2','musica','pronta')]),['m1','p1','bC','m2']);
+  caso('pausa depois de um bloco, com prontas dos dois lados, fica',
+    idsDoPalco([itemP('bA','bloco'),itemP('m1','musica','pronta'),itemP('bB','bloco'),itemP('p1','pausa'),
+      itemP('m2','musica','pronta')]),['bA','m1','bB','p1','m2']);
+  caso('o palco não muda a lista que recebeu',(function(){var l=[itemP('a','musica','treino'),itemP('b','musica','pronta')];
+    itensDoPalco(l);return l.length;})(),2);
+  // menu: aparelho sem a preferência guardada (versão anterior) começa com o menu aberto
+  caso('menu sem preferência guardada começa aberto',menuComecaRecolhido(null),false);
+  caso('menu guardado como recolhido começa recolhido',menuComecaRecolhido('recolhido'),true);
+  caso('menu guardado como aberto começa aberto',menuComecaRecolhido('aberto'),false);
+  // tom do show pela Lista: de Am para Gm são -2
+  caso('semitons de Am para Gm',semitons({tomOriginal:'Am',tomShow:'Gm'}),-2);
+
   // a troca de show sozinha espera a lista estar livre
-  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,organizar:false,reordenando:false,busca:false}),true);
-  caso('lista ocupada: música, janela, tela Setlists, Organizar, Reordenar e busca',
-    ['musica','janela','setlists','organizar','reordenando','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
+  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,organizar:false,palco:false,busca:false}),true);
+  caso('lista ocupada: música, janela, tela Setlists, Organizar, Palco e busca',
+    ['musica','janela','setlists','organizar','palco','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
     [false,false,false,false,false,false]);
   caso('tirar quem não canta sozinho passa',
     pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),null);
@@ -3898,11 +4028,19 @@ function verificar(){
     janelaQuem.remove();pintarQuem=null;
     // no palco o botão da situação não aparece na tela da música
     var telaFechada=el('tela-musica').hidden,idAntes=atualId,copiaAntes=copiaAtual;
+    // o Palco só mostra música pronta: "Infiel" fica pronta neste caso para poder estar aberta nele
+    arvore.musicas.i05.situacao='pronta';estado=montarEstado(arvore,idShowAberto);
     el('tela-musica').hidden=false;atualId='i05';
     noPalco=true;renderMusica(true);
     caso('no palco não há botão de situação',el('m-dados').querySelectorAll('button.sit').length,0);
+    caso('no palco não há botão de editar',el('m-editar').hidden,true);
+    // no Palco o contador e a navegação andam só nas prontas: "Infiel" é a única, mesmo sendo a 2ª música do setlist
+    caso('no palco o contador conta só as prontas',el('m-contador').textContent,'1 / 1');
+    // antes dela só há o bloco em que ela está, que aparece por ter música pronta; depois dela, nada
+    caso('no palco a navegação anda só no que o palco mostra',[el('m-anterior').disabled,el('m-proxima').disabled],[false,true]);
     noPalco=false;renderMusica(true);
     caso('fora do palco há o botão de situação',el('m-dados').querySelectorAll('button.sit').length,1);
+    caso('fora do palco há o botão de editar',el('m-editar').hidden,false);
     el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
     // "minhas pendências" de quem deixou de existir volta para todas as situações
     quemGuardado='ph';filtroSituacao='pend';delete arvore.pessoas.ph;atualizarTela();
