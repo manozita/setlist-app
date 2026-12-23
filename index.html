@@ -9,7 +9,7 @@
 <body>
 <title>Setlist App</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600;700&display=swap">
 <style>
 /* Layout: uma coluna de palco; ações no rodapé fixo ao alcance do polegar (D-04) */
 /* Claro fixo, a pedido da Manoela (07/11). Não segue o tema do aparelho,
@@ -18,6 +18,9 @@
   color-scheme:light;
   --papel:#F3F0EA; --cartao:#FFFFFF; --tinta:#1A1714; --tinta2:#6E6659;
   --linha:#DDD6C9; --brasa:#92600F; --brasa-fraca:#F2E4C6;
+  /* acordes da cifra e artista da música (plano 10 da Fase 2): o laranja do PDF do Cifra Club, mais escuro para
+     passar no contraste mínimo de texto sobre o branco (5,0 para 1; decisão de Manoela, 23/12/2026) */
+  --acorde:#B45309;
   --ok:#2F7D4F; --perigo:#A63A2B;
   --palco-fundo:#FFFFFF; --palco-tinta:#1A1714; --palco-tinta2:#6E6659; --palco-linha:#DDD6C9;
   --t-display:'Barlow Condensed',ui-sans-serif,system-ui,sans-serif;
@@ -156,7 +159,7 @@ body.musica-aberta{overflow:hidden}
   padding-bottom:calc(var(--toque) + 26px)}
 .m-cabeca{padding-block:15px 11px;border-bottom:1px solid var(--palco-linha)}
 .m-titulo{font-size:31px;line-height:1.04;text-transform:uppercase}
-.m-artista{color:var(--palco-tinta2);font-size:14px;margin-top:3px}
+.m-artista{color:var(--acorde);font-size:14px;font-weight:600;margin-top:3px}
 /* linha do artista com a situação à direita (plano 05 da Fase 2): o artista é cortado com reticências e a situação
    fica inteira. O botão tem a altura de toque, mas as margens negativas não deixam a linha crescer por causa dele */
 .m-artista-linha{display:flex;align-items:center;gap:8px;margin-top:3px;min-height:26px}
@@ -184,19 +187,23 @@ body.musica-aberta{overflow:hidden}
 .cifra-ac,.cifra-le{white-space:pre}
 /* só rola para o lado se uma letra fora da fonte (um emoji, por exemplo) sair mais larga que a coluna dela */
 .cifra-par{overflow-x:auto}
-.cifra-ac{color:var(--brasa);font-weight:600;padding-top:.3em}
-.cifra-secao{font-family:var(--t-display);font-size:1em;font-weight:700;line-height:1.2;text-transform:uppercase;
-  letter-spacing:.08em;overflow-wrap:anywhere;margin:.9em 0 .25em;padding:4px 9px;border-radius:6px;
-  background:var(--brasa-fraca);color:var(--palco-tinta)}
-.cifra-secao:first-child{margin-top:0}
-.cifra-vazia{height:.8em}
+.cifra-ac{color:var(--acorde);font-weight:700}
+/* visual do PDF do Cifra Club (plano 10 da Fase 2): acorde em negrito laranja colado na letra de baixo, título de parte
+   "[Refrão]" na letra da cifra, preto, sem faixa; o negrito 700 vem carregado com a fonte, e não inventado pelo
+   navegador, porque ele pode mudar a largura da letra e tirar o acorde de cima da sílaba */
+.cifra-secao{font:inherit;letter-spacing:0;color:var(--palco-tinta);margin:0;overflow-wrap:anywhere}
+/* o título ou o rótulo na frente dos acordes ("[Intro] G D", "Intro: C G") fica preto, como o resto do texto */
+.cifra-rot{color:var(--palco-tinta);font-weight:400}
+.cifra-vazia{height:1.45em}
 /* a tablatura não quebra: se não couber, só o bloco dela rola para o lado */
 .cifra-tab{margin:.5em 0}
-.cifra-tab pre{margin:0;padding:6px 9px;font:inherit;white-space:pre;overflow-x:auto;
-  border:1px solid var(--palco-linha);border-radius:8px}
+.cifra-tab pre{margin:0;padding:0;font:inherit;white-space:pre;overflow-x:auto}
+/* a linha "Tom:" no alto da aba Cifra, com o tom em laranja, como no PDF */
+.cifra-tom{margin:4px 0 0;font-family:var(--t-texto);font-size:14px;line-height:1.55;color:var(--palco-tinta)}
+.cifra-tom span{color:var(--acorde);font-weight:700}
 .cifra-nota{margin:4px 0 0;font-family:var(--t-texto);font-size:13px;line-height:1.4;color:var(--palco-tinta2)}
 .cifra-corrido{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
-.cifra-corrido b{color:var(--brasa);font-weight:600}
+.cifra-corrido b{color:var(--acorde);font-weight:700}
 .sem{color:var(--palco-tinta2);font-size:14px;line-height:1.55;padding:26px 0}
 .m-rodape{position:absolute;left:0;right:0;bottom:0;background:var(--palco-fundo);
   border-top:1px solid var(--palco-linha);display:flex;gap:7px;align-items:center;
@@ -4810,6 +4817,12 @@ function tomNaTela(it,tocar){
   }
   return {tom:escrito,formas:''};
 }
+// função htmlDoTom: recebe o resultado de tomNaTela e devolve a linha "Tom:" do alto da aba Cifra, como no PDF do
+// Cifra Club: "Tom: A", "Tom: Bb (formas de G)" ou, sem tom, "Tom: não informado".
+function htmlDoTom(t){
+  return '<p class="cifra-tom"><b>Tom:</b> <span>'+(t.tom?esc(t.tom):'não informado')+'</span>'+
+    (t.formas?' (formas de '+esc(t.formas)+')':'')+'</p>';
+}
 // colunasDesenhadas: a largura em colunas com que a aba Cifra foi desenhada pela última vez.
 var colunasDesenhadas=0, tRedesenho=null;
 // função colunasDaCifra: recebe se a cifra tem partes de cantor (que ficam num bloco com borda, mais estreito) e
@@ -4829,15 +4842,29 @@ function colunasDaCifra(comVoz){
   return largura>0&&letra>0?Math.floor(largura/letra):0;
 }
 // função htmlDaCifra: recebe as partes da cifra (partesDaCifra), a largura em colunas e se a cifra foi transposta, e
-// devolve o HTML da aba: seção como título, par e linha de acordes já quebrados na largura, tablatura num bloco que
-// rola sozinho (com o aviso do tom, se a cifra foi transposta), marca de cantor como na aba Letra, com a borda da cor
-// até a marca seguinte, e texto corrido com os acordes pintados. Cada parte leva o número dela (data-parte), que o
-// redesenho usa para manter a rolagem no mesmo lugar da música.
+// devolve o HTML da aba: seção como título entre colchetes, par e linha de acordes já quebrados na largura, tablatura
+// num bloco que rola sozinho (com o aviso do tom, se a cifra foi transposta), marca de cantor como na aba Letra, com a
+// borda da cor até a marca seguinte, e texto corrido com os acordes pintados. O título ou o rótulo na frente dos
+// acordes ("[Intro] G D", "Intro: C G") sai em preto (cifra-rot), como no PDF do Cifra Club. Cada parte leva o número
+// dela (data-parte), que o redesenho usa para manter a rolagem no mesmo lugar da música.
 function htmlDaCifra(partes,colunas,transposta){
   var h='',aberto=false;
   function linhas(classe,lista){
     return lista.map(function(t){return t?'<div class="'+classe+'">'+esc(t)+'</div>':'';}).join('');
   }
+  // linhas de acordes já quebradas; rot é o rótulo com dois-pontos da linha inteira ("Intro:"), que fica no começo da
+  // primeira delas (a quebra só corta em espaço, e o rótulo não tem espaço dentro): ali ele sai em preto. Os espaços
+  // de antes do rótulo ficam fora dele, para cada acorde continuar na coluna dele
+  function linhasDeAcordes(lista,rot){
+    return lista.map(function(t,i){
+      if(!t)return '';
+      var recuo=t.match(/^\s*/)[0];
+      if(i||!rot||t.slice(recuo.length).indexOf(rot)!==0)return '<div class="cifra-ac">'+esc(t)+'</div>';
+      return '<div class="cifra-ac">'+recuo+'<span class="cifra-rot">'+esc(rot)+'</span>'+esc(t.slice(recuo.length+rot.length))+'</div>';
+    }).join('');
+  }
+  // o rótulo com dois-pontos da frente da linha de acordes; o título entre colchetes já saiu dela em partesDaCifra
+  function rotulo(acordes){return pedacosDaLinha(acordes).frente.trim();}
   function abrirBloco(cor){
     var antes=aberto?'</div>':'';
     aberto=true;
@@ -4848,10 +4875,19 @@ function htmlDaCifra(partes,colunas,transposta){
   partes.forEach(function(p,i){
     var d=' data-parte="'+i+'"';
     if(p.tipo==='voz')h+=abrirBloco(p.cor)+'<div class="letra-voz"'+d+' style="color:'+esc(p.cor||'var(--palco-tinta2)')+'">'+esc(p.nome)+'</div>';
-    else if(p.tipo==='secao')h+='<h3 class="cifra-secao"'+d+'>'+esc(p.texto)+'</h3>';
-    else if(p.tipo==='par')h+='<div class="cifra-par"'+d+'>'+quebrarPar(p.acordes,p.letra,colunas).map(function(q){
-      return linhas('cifra-ac',[q.acordes])+linhas('cifra-le',[q.letra]);}).join('')+'</div>';
-    else if(p.tipo==='acordes')h+='<div class="cifra-par"'+d+'>'+linhas('cifra-ac',quebrarAcordes(p.acordes,colunas))+'</div>';
+    else if(p.tipo==='secao')h+='<h3 class="cifra-secao"'+d+'>['+esc(p.texto)+']</h3>';
+    else if(p.tipo==='par'){
+      var rotPar=rotulo(p.acordes);
+      h+='<div class="cifra-par"'+d+'>'+quebrarPar(p.acordes,p.letra,colunas).map(function(q,k){
+        return linhasDeAcordes([q.acordes],k?'':rotPar)+linhas('cifra-le',[q.letra]);}).join('')+'</div>';
+    }else if(p.tipo==='acordes'&&p.frente){
+      // título entre colchetes e acordes numa linha só, quando cabe (a mesma largura mínima de quebrarAcordes);
+      // senão o título fica sozinho na linha dele e os acordes descem, quebrados entre dois acordes
+      if(p.frente.length+1+p.acordes.length<=Math.max(8,colunas||0))
+        h+='<div class="cifra-par"'+d+'><div class="cifra-ac"><span class="cifra-rot">'+esc(p.frente)+'</span> '+esc(p.acordes)+'</div></div>';
+      else h+='<div class="cifra-par"'+d+'><h3 class="cifra-secao">'+esc(p.frente)+'</h3>'+linhasDeAcordes(quebrarAcordes(p.acordes,colunas),'')+'</div>';
+    }
+    else if(p.tipo==='acordes')h+='<div class="cifra-par"'+d+'>'+linhasDeAcordes(quebrarAcordes(p.acordes,colunas),rotulo(p.acordes))+'</div>';
     else if(p.tipo==='letra')h+='<div class="cifra-par"'+d+'>'+linhas('cifra-le',quebrarPar('',p.letra,colunas).map(function(q){return q.letra;}))+'</div>';
     else if(p.tipo==='tab')h+='<div class="cifra-tab"'+d+'><pre>'+esc(p.linhas.join('\n'))+'</pre>'+
       (transposta?'<p class="cifra-nota">Tablatura no tom em que foi colada.</p>':'')+'</div>';
@@ -4919,7 +4955,7 @@ function renderConteudo(){
     if(!it.cifra){
       c.innerHTML=vazioComLink(it,textoSemCifra(it,noPalco));
       ligarColar(c,it);return;}
-    c.innerHTML=avisoAntesDaCifra(it,tocar,noPalco)+
+    c.innerHTML=htmlDoTom(tomNaTela(it,tocar))+avisoAntesDaCifra(it,tocar,noPalco)+
       '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
       rodapeDaCifra(it,tocar,noPalco,temBlocoDeTab(partes));
   }else{
@@ -6802,12 +6838,38 @@ function verificar(){
     }
     // desenho da cifra: todo texto passa por esc(), e a tablatura só avisa quando a cifra foi transposta
     caso('desenho da cifra: seção, par e texto de fora',htmlDaCifra([{tipo:'secao',texto:'Re<frão'},{tipo:'par',acordes:'C  G',letra:'la <la>'}],40,false),
-      '<h3 class="cifra-secao" data-parte="0">Re&lt;frão</h3>'+
+      '<h3 class="cifra-secao" data-parte="0">[Re&lt;frão]</h3>'+
       '<div class="cifra-par" data-parte="1"><div class="cifra-ac">C  G</div><div class="cifra-le">la &lt;la&gt;</div></div>');
     caso('desenho da cifra: tablatura transposta avisa',
       [htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,false).indexOf('Tablatura no tom em que foi colada.')>=0,
        htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,true).indexOf('<p class="cifra-nota">Tablatura no tom em que foi colada.</p>')>=0],[false,true]);
     caso('acordes entre colchetes também ganham destaque',pintarCifra('[C]la <la> [G]la\n[Final]'),'<b>[C]</b>la &lt;la&gt; <b>[G]</b>la\n[Final]');
+    // cifra com o visual do PDF (plano 10 da Fase 2): título com os colchetes; título ou rótulo da frente em preto
+    // (cifra-rot), na mesma linha dos acordes quando cabe ("[Intro]" tem 7 letras: 7 + 1 + 4 = 12)
+    var PAR0='<div class="cifra-par" data-parte="0">';
+    caso('desenho da cifra: título com acordes que cabe fica numa linha',
+      [htmlDaCifra([{tipo:'acordes',acordes:'G  D',frente:'[In<tro]'}],40,false),htmlDaCifra([{tipo:'acordes',acordes:'G  D',frente:'[Intro]'}],12,false)],
+      [PAR0+'<div class="cifra-ac"><span class="cifra-rot">[In&lt;tro]</span> G  D</div></div>',
+       PAR0+'<div class="cifra-ac"><span class="cifra-rot">[Intro]</span> G  D</div></div>']);
+    caso('desenho da cifra: título com acordes que não cabe: o título numa linha e os acordes embaixo, sem cortar acorde',
+      htmlDaCifra([{tipo:'acordes',acordes:'G  D  Em  C  G',frente:'[Intro]'}],12,false),
+      PAR0+'<h3 class="cifra-secao">[Intro]</h3><div class="cifra-ac">G  D  Em  C</div><div class="cifra-ac">G</div></div>');
+    caso('desenho da cifra: rótulo com dois-pontos em preto, numa linha de acordes e num par',
+      [htmlDaCifra([{tipo:'acordes',acordes:'Intro: C  G'}],40,false),htmlDaCifra([{tipo:'par',acordes:'Leo: C     G',letra:'la la la la'}],40,false),
+       htmlDaCifra([{tipo:'par',acordes:'  Solo: C',letra:'  la la'}],40,false)],
+      [PAR0+'<div class="cifra-ac"><span class="cifra-rot">Intro:</span> C  G</div></div>',
+       PAR0+'<div class="cifra-ac"><span class="cifra-rot">Leo:</span> C     G</div><div class="cifra-le">la la la la</div></div>',
+       PAR0+'<div class="cifra-ac">  <span class="cifra-rot">Solo:</span> C</div><div class="cifra-le">  la la</div></div>']);
+    // rótulo com acordes que não cabe: o rótulo fica na primeira linha com os acordes que couberem, e o resto desce
+    caso('desenho da cifra: rótulo com acordes que não cabe',htmlDaCifra([{tipo:'acordes',acordes:'Intro: C  G  Am  F'}],12,false),
+      PAR0+'<div class="cifra-ac"><span class="cifra-rot">Intro:</span> C  G</div><div class="cifra-ac">Am  F</div></div>');
+    caso('desenho da cifra: linha de acordes sem rótulo continua igual',htmlDaCifra([{tipo:'acordes',acordes:'C  G'}],40,false),
+      PAR0+'<div class="cifra-ac">C  G</div></div>');
+    // a linha "Tom:" do alto da aba
+    caso('linha do tom',[htmlDoTom({tom:'A',formas:''}),htmlDoTom({tom:'Bb',formas:'G'}),htmlDoTom({tom:'',formas:'G'}),htmlDoTom({tom:'',formas:''}),htmlDoTom({tom:'<b>',formas:'<i>'})],
+      ['<p class="cifra-tom"><b>Tom:</b> <span>A</span></p>','<p class="cifra-tom"><b>Tom:</b> <span>Bb</span> (formas de G)</p>',
+       '<p class="cifra-tom"><b>Tom:</b> <span>não informado</span> (formas de G)</p>','<p class="cifra-tom"><b>Tom:</b> <span>não informado</span></p>',
+       '<p class="cifra-tom"><b>Tom:</b> <span>&lt;b&gt;</span> (formas de &lt;i&gt;)</p>']);
   })();
   // ----- revisão da entrega 3 da Fase 2. Letra inventada -----
   (function(){
