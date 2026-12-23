@@ -103,6 +103,8 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   border:2px solid var(--cor);background:color-mix(in srgb,var(--cor) 15%,transparent);font-size:14px;font-weight:700;
   color:var(--tinta);line-height:1}
 .circ+.circ{margin-left:-10px}
+/* "+n" depois do primeiro círculo quando cantam mais de dois: três círculos não cabem na coluna de 52 px */
+.circ-mais{align-self:center;margin-left:3px;font-size:12px;font-weight:700;color:var(--tinta2);white-space:nowrap}
 /* coluna Status: no treino, quantos marcaram e um tracinho por pessoa; Ensaio e Pronta por extenso (Pronta com ✓,
    para a cor não ser o único sinal) */
 .st{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:var(--t-mono);font-size:14px;font-weight:600;
@@ -3943,10 +3945,16 @@ function caminhosDeMoverPara(its,idItem,idAlvo,idDoShow){
 }
 // função circulosDeCantor: recebe os ids de quem canta e devolve os círculos coloridos com a inicial de cada pessoa; o
 // nome inteiro fica no title e escondido para o leitor de tela. Serve à Lista, à tela da música e ao Organizar.
-function circulosDeCantor(ids){
-  return (ids||[]).map(function(c){var p=pessoa(c);
-    return p?'<span class="circ" style="--cor:'+esc(p.cor)+'" title="'+esc(p.nome)+'"><span class="so-leitor">'+esc(p.nome)+
-      '</span><span aria-hidden="true">'+esc((p.nome||'?').charAt(0))+'</span></span>':'';}).join('');
+// Com limite (a coluna estreita da Lista), se houver mais cantores do que ele, mostra só o primeiro círculo e "+n";
+// os nomes dos outros ficam para o leitor de tela.
+function circulosDeCantor(ids,limite){
+  var lista=(ids||[]).filter(pessoa),resto=[];
+  if(limite&&lista.length>limite){resto=lista.slice(1);lista=lista.slice(0,1);}
+  return lista.map(function(c){var p=pessoa(c);
+    return '<span class="circ" style="--cor:'+esc(p.cor)+'" title="'+esc(p.nome)+'"><span class="so-leitor">'+esc(p.nome)+
+      '</span><span aria-hidden="true">'+esc((p.nome||'?').charAt(0))+'</span></span>';}).join('')+
+    (resto.length?'<span class="circ-mais"><span class="so-leitor">'+
+      esc(resto.map(function(c){return ', '+pessoa(c).nome;}).join(''))+'</span><span aria-hidden="true">+'+resto.length+'</span></span>':'');
 }
 // função statusCurto: recebe uma música e as pessoas e devolve o HTML da coluna Status: no treino, quantos marcaram
 // ("2/5") e um tracinho por pessoa; em Ensaio e Pronta, o nome da situação (Pronta com ✓).
@@ -3982,7 +3990,7 @@ function linhaMusica(it,num){
     (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+'</span>'+
     '<span class="item-artista">'+esc(it.artista||'—')+'</span>'+
     '<span class="item-tom">'+(tom?'<span class="tom">'+esc(tom)+'</span>':'<span class="tom tom-sem"><span aria-hidden="true">—</span><span class="so-leitor">sem tom</span></span>')+'</span>'+
-    '<span class="item-cantor">'+circulosDeCantor(it.cantores)+'</span>'+
+    '<span class="item-cantor">'+circulosDeCantor(it.cantores,2)+'</span>'+
     '<span class="item-status">'+statusCurto(it,estado.pessoas)+'</span>'+
     '<span class="item-notas">'+nota+'</span>';
   b.onclick=function(){abrirMusica(it.id);};
@@ -8487,6 +8495,22 @@ function verificar(){
   caso('status curto em Ensaio e Pronta: o nome, Pronta com ✓',
     [statusCurto({situacao:'ensaio'},duas),statusCurto({situacao:'pronta'},duas)],
     ['<span class="st st-ensaio">Ensaio</span>','<span class="st st-pronta">✓ Pronta</span>']);
+  // coluna Cantor da Lista: com mais cantores do que o limite, só o primeiro círculo e "+n" (os outros nomes para o
+  // leitor de tela). As pessoas de teste entram no lugar das do banco só durante a conta
+  (function(){
+    var guardadas=estado.pessoas,tres;
+    estado.pessoas=duas.concat([{id:'dani',nome:'Daniel',cor:'#8A6A4A'}]);
+    try{
+      tres=[circulosDeCantor(['leo','mano','dani'],2),circulosDeCantor(['leo','mano'],2),
+        circulosDeCantor(['leo','sumiu','mano'],2),circulosDeCantor(['leo','mano','dani'])];
+    }finally{estado.pessoas=guardadas;}
+    caso('cantores além do limite: o primeiro círculo e "+n" com os outros nomes',tres[0],
+      '<span class="circ" style="--cor:#3E6FA8" title="Leo"><span class="so-leitor">Leo</span><span aria-hidden="true">L</span></span>'+
+      '<span class="circ-mais"><span class="so-leitor">, Manô, Daniel</span><span aria-hidden="true">+2</span></span>');
+    caso('cantores no limite, com quem não existe mais ignorado, e sem limite: todos os círculos, sem "+n"',
+      tres.slice(1).map(function(h){return [h.split('class="circ"').length-1,h.indexOf('circ-mais')>=0];}),
+      [[2,false],[2,false],[3,false]]);
+  })();
   caso('tom com nome',[tomComNome('Fm'),tomComNome('S#'),tomComNome(''),tomComNome('G')],['Fm - Fá menor','S#','','G - Sol']);
   // lista fechada de tons: os 30 que existem como armadura de clave, na ordem do documento 01 da Fase 2
   caso('a lista de tons tem os 30, na ordem pela nota',TONS_DA_LISTA,
