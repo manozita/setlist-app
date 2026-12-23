@@ -18,8 +18,8 @@ Para quem toca, no ensaio e no palco. Hoje a aba Cifra mostra o texto numa largu
 - Linha só de acordes (introdução, solo) que não cabe quebra entre dois acordes.
 - **Seções.** O título entre colchetes aparece destacado, sem os colchetes ("Refrão").
 - **Partes de cada cantor.** Uma linha só com o nome de um integrante e dois-pontos ("Leo:") marca que dali em diante canta aquela pessoa, com a cor dela, igual à aba Letra.
-- **Tablatura.** Fica num bloco próprio, que não quebra: se não couber, só esse bloco rola para o lado. Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada.
-- **Tom.** Os acordes aparecem no tom do show (regra da funcionalidade 02). O rodapé da aba diz o que vale: no tom do show, com capotraste, ou como foi colada.
+- **Tablatura.** Fica num bloco próprio, que não quebra: se não couber, só esse bloco rola para o lado; arrastar a tablatura para o lado não troca de música (revisão da entrega 3, pendente de validação de Manoela). Quando a cifra está transposta, o bloco avisa que a tablatura está no tom em que foi colada.
+- **Tom.** Os acordes aparecem no tom do show (regra da funcionalidade 02). O rodapé da aba diz o que vale: no tom do show, com capotraste, ou como foi colada. Quando há capotraste ou aviso (cifra como foi colada, tons que não combinam), as mesmas linhas aparecem também no alto da aba, antes da cifra, para o músico ver antes de começar a tocar. Revisão da entrega 3, pendente de validação (Manoela).
 - **Tamanho.** Os botões de aumentar e diminuir a letra valem também para a cifra, como hoje, e a quebra se refaz na hora. Girar o celular ou mudar a largura da janela também refaz.
 - **Aba lembrada.** Cada aparelho lembra a última aba escolhida (Letra ou Cifra) e abre as próximas músicas nela. Se a música não tem conteúdo nessa aba e tem na outra, abre na outra.
 - Vale igual na Lista, no Palco e no lado a lado do computador.
@@ -72,7 +72,7 @@ Conferido em 23/12/2026 pelo music-expert. Exemplos com letra inventada.
 
 ## O que cada tela precisa ter
 ### Aba Cifra
-- Mostra: as seções destacadas; os pares de acordes e letra; as marcas de cantor com a cor; a tablatura em bloco próprio; no fim, o que vale para o tom.
+- Mostra: as seções destacadas; os pares de acordes e letra; as marcas de cantor com a cor; a tablatura em bloco próprio; no fim, o que vale para o tom; no alto, o capotraste e os avisos, quando houver.
 - Permite: aumentar e diminuir a letra, como hoje.
 - Textos: "Acordes já no tom do show (<tom>)." (já existe), "Capotraste na <n>ª casa." , "Cifra como foi colada: falta o tom do show ou o tom da cifra.", "Tom da cifra (<tom>) e tom do show (<tom>) não combinam: um é maior e o outro é menor. Confira.", "Tablatura no tom em que foi colada."
 

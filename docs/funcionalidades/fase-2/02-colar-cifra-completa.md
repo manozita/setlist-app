@@ -20,7 +20,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 - **Cabeçalho.** As linhas "Tom: …", "Capotraste na …ª casa" (e "Capostraste", como o site às vezes escreve) e "Afinação: …" saem do texto e viram dados. Linhas soltas do site ("Cifra Club", "Imprimir", "Ver vídeo" e parecidas) são descartadas, como hoje.
 - **Tom que soa e tom em que está escrito.** "Tom: Bb (forma dos acordes no tom de G)" quer dizer: a música soa em Bb e os acordes da página estão escritos em G. O app guarda o tom em que os acordes estão escritos (o "tom da cifra") e a casa do capotraste. Sem a parte entre parênteses e sem capotraste, o tom da cifra é o próprio tom lido; com capotraste, é o tom lido menos as casas do capotraste (ver "Situações especiais").
 - **Seções.** Linha com um nome entre colchetes ("[Intro]", "[Primeira Parte]", "[Refrão]", "[Final]") é título de seção: fica na cifra e na letra e nunca é tratada como acorde. Quando o título vem na frente dos acordes ("[Intro] C G"), o título fica e os acordes continuam acordes.
-- **Acordes.** Linha só de acordes, com ou sem marcas de repetição ("(2x)", "|"), é linha de acordes.
+- **Acordes.** Linha só de acordes, com ou sem marcas de repetição ("(2x)", "|"), é linha de acordes, com qualquer quantidade de acordes (uma introdução inteira numa linha só).
 - **Tablatura.** Linhas de tablatura ("E|--3--", uma por corda) ficam na cifra, juntas, e não entram na letra.
 - **Letra.** O que sobra é letra. A aba Letra recebe a letra e os títulos de seção, sem os espaços da frente.
 - O app nunca corrige a cifra: guarda o que foi colado, só sem o cabeçalho e as sobras do site.
@@ -34,7 +34,7 @@ O caminho desta fase é a banda copiar a cifra no site e colar no app, e o app f
 ### Tom do show
 - A cifra aparece sempre no tom do show: o app transpõe do tom da cifra para o tom do show. Por isso não é mais preciso transpor no site antes de copiar.
 - Sem tom do show, a cifra aparece como foi colada.
-- Cifra colada sem tom lido nem escolhido fica marcada como "tom não informado": aparece como foi colada, sem "Acordes já no tom do show", com o aviso "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." (no Palco, só "Cifra como foi colada."). O tom se informa depois em "Editar", na lista "A cifra está escrita em", ou colando de novo. Revisão da entrega 2, pendente de validação (Manoela).
+- Cifra colada sem tom lido nem escolhido fica marcada como "tom não informado": aparece como foi colada, sem "Acordes já no tom do show", com o aviso "Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show." (no Palco, só "Cifra como foi colada."). O tom se informa depois em "Editar", na lista "A cifra está escrita em", ou colando de novo. Revisão da entrega 2, pendente de validação (Manoela). Enquanto a cifra está assim, essa lista não oferece "Sem tom" (só "Tom não informado" e os tons): só a escolha de um tom tira a marca. Revisão da entrega 3, pendente de validação (Manoela).
 - Cifra antiga ou digitada à mão, sem tom da cifra, usa o tom original da música, como hoje.
 - O formulário da música mostra o tom da cifra e o capotraste da cifra, para corrigir quando o app leu errado.
 

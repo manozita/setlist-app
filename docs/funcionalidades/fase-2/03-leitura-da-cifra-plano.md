@@ -1,5 +1,5 @@
 # Plano técnico: Leitura da cifra
-Planejamento: [03-leitura-da-cifra.md](03-leitura-da-cifra.md) · Entrega: 3 da Fase 2 (T1 a T10) · Atualizado em 23/12/2026
+Planejamento: [03-leitura-da-cifra.md](03-leitura-da-cifra.md) · Entrega: 3 da Fase 2 (T1 a T10; revisão, T11 em diante) · Atualizado em 23/12/2026
 
 Plano escrito com Manoela ausente: opção recomendada, seguida em 23/12/2026; Manoela valida depois. Depende da entrega 2 (`tipoDeLinha`, `cifraParaTocar`).
 
@@ -20,6 +20,8 @@ Telas (frontend-developer):
 - [x] T8 Abas: o toque em Letra ou Cifra chama `guardarAba`; Notas não é guardada — Onde: seção `ações` — Depende de: T3
 - [x] T9 Palco e lado a lado: conferir as três formas de abrir a música (tela inteira, Palco, coluna da direita a partir de 1100 px): a medida de `colunasDaCifra` usa a largura da coluna em que a música está — Onde: seção `tela música`, CSS dos blocos `@media` — Depende de: T6
 - [x] T10 Limpeza: tirar `.cifra-txt` e o uso de `pintarCifra` na aba, se nada mais usar (a prévia da janela de colar continua com `<pre>`); atualizar "Partes do index.html" na arquitetura — Onde: CSS "TELA MÚSICA", `docs/tecnico/arquitetura.md` — Depende de: T6
+- [x] T11 (revisão) `avisoAntesDaCifra(it, tocar, palco)`: devolve as linhas de `rodapeDaCifra` para `renderConteudo` pôr também antes da cifra, só quando há `tocar.capo` ou `tocar.aviso` (cifra como foi colada, tons que não combinam). O rodapé continua no fim. Sem texto novo — Onde: seção `tela música` — Depende de: T6
+- [x] T12 (revisão) Arrastar para trocar de música (RF-17): `rolaParaOLado(alvo, area)` diz se o toque começou dentro de um elemento que rola para o lado (`overflow-x` `auto` ou `scroll` e `scrollWidth > clientWidth`), subindo pelos pais até `#tela-musica`; aí o `touchstart` ignora o gesto. Arrastar a tablatura rola só a tablatura — Onde: seção `ações` — Depende de: T6
 
 ## Verificações
 Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 px num banco de mentira, com cifras de exemplo de letra inventada.
@@ -29,6 +31,8 @@ Como rodar: casos de regra com `setlistVerificar()`; roteiros em 390 px e 1280 p
 - Casos que valem sempre 🎵, para os pares do texto de exemplo e larguras de 8 a 60: juntando as letras dos pedaços com um espaço, sai a letra original (sem espaços repetidos); a lista de acordes dos pedaços, na ordem, é a lista de acordes original; nenhum pedaço tem linha maior que a largura, salvo palavra ou acorde sozinho maior que ela; para cada acorde, a distância até o começo da palavra de baixo é a mesma de antes.
 - Depois de transpor 🎵 → caso de regra: par `Dm   G` sobre `la la la`, subindo 8 com bemol (`Bbm  Eb`), quebrado em 5 colunas: os dois acordes aparecem inteiros e separados.
 - Aba lembrada → casos de regra: `abaParaAbrir('cifra', {cifra:'x', letra:'y'})` → `cifra`; `abaParaAbrir('cifra', {cifra:'', letra:'y'})` → `letra`; `abaParaAbrir('cifra', {cifra:'', letra:''})` → `cifra`; `abaGuardada()` com `notas` ou lixo no aparelho → `letra`.
+- Aviso no alto → casos de regra: com `tomCifra:'?'` e `capoCifra:3`, no Palco, `avisoAntesDaCifra` devolve "Cifra como foi colada." e "Capotraste na 3ª casa."; é igual ao rodapé; cifra transposta (só "Acordes já no tom do show") e cifra sem tom do show nem capotraste devolvem vazio. Roteiro (390 px e 1280 px): no Palco, cifra longa com `tomCifra:'?'` e capotraste: o aviso aparece antes da cifra, sem rolar, e de novo no fim.
+- Arrastar a tablatura → caso de regra: `rolaParaOLado` é verdadeiro para o toque dentro de um bloco que rola para o lado e falso para o bloco que cabe, para a letra e para a própria área. Roteiro (toque imitado por script): arrastar a tablatura para os dois lados não troca de música; arrastar um verso troca.
 - Leitura (390 px) → roteiro: abrir a música de teste com versos de 60 letras: nenhuma linha passa da largura (a página não rola para o lado); os acordes estão em cima das mesmas sílabas que no texto colado; "Refrão" aparece destacado; o trecho depois de "Leo:" tem a cor do Leo; a tablatura rola para o lado dentro do bloco dela.
 - Tamanho → roteiro: tocar em `A+` três vezes no meio da música: a quebra se refaz e a parte que estava no alto continua na tela; girar o celular (ou alargar a janela): idem.
 - Transposta → roteiro: com tom do show diferente do tom da cifra, os acordes mudam, a tablatura continua igual e mostra "Tablatura no tom em que foi colada."; o rodapé diz "Acordes já no tom do show (<tom>)."

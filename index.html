@@ -2082,13 +2082,17 @@ function pedacosDaLinha(l){
   return {frente:frente,pedacos:pedacos};
 }
 // função linhaDeCifra: recebe uma linha e diz se ela é uma linha de acordes: tirando o título de seção da frente e as
-// marcas, pelo menos 70% das palavras são acordes. Linha de tablatura nunca é linha de acordes.
+// marcas, todas as palavras são acordes (com qualquer quantidade: uma introdução inteira numa linha só) ou, numa linha
+// de até 12 palavras, pelo menos 70% delas são. Linha de tablatura nunca é linha de acordes.
 function linhaDeCifra(l){
   if(linhaDeTab(l))return false;
   var t=pedacosDaLinha(l).pedacos.filter(function(p){return !p.marca;});
-  if(!t.length||t.length>12)return false;
+  if(!t.length)return false;
   var ok=0;for(var i=0;i<t.length;i++)if(t[i].acorde)ok++;
-  return ok/t.length>=0.7;
+  // o limite de 12 palavras é só da linha que mistura acordes com outra coisa: verso comprido com "A", "E" e "Em"
+  // no meio continua letra. Linha em que tudo é acorde não é verso, e sem isto ela ficaria sem transpor
+  if(ok===t.length)return true;
+  return t.length<=12&&ok/t.length>=0.7;
 }
 // função transporLinha: recebe uma linha de acordes, os semitons e se o tom pede bemol, e devolve a linha transposta.
 // Cada acorde fica na coluna em que estava, para continuar em cima da mesma sílaba da letra. Só o que é acorde anda:
@@ -2310,11 +2314,13 @@ function tomTemFormato(t){
 // função opcoesDeTom: recebe o tom guardado e devolve as opções da lista de tom, cada uma {valor, texto}: "Sem tom",
 // depois os 30 com o nome ("Em - Mi menor"). O valor guardado que não está nos 30 não é trocado nem apagado: entra
 // como uma opção a mais, logo depois de "Sem tom", dizendo por que está ali; depois que alguém escolhe outro, ela some.
-// Com daCifra (a lista "A cifra está escrita em"), a marca de tom não informado aparece com o nome dela.
+// Com daCifra (a lista "A cifra está escrita em"), a marca de tom não informado aparece com o nome dela, no lugar de
+// "Sem tom": "Sem tom" gravaria o campo vazio, a marca sumiria e a cifra passaria a ser transposta a partir do tom
+// original, sem aviso. Enquanto a marca está guardada, só a escolha de um tom a tira.
 function opcoesDeTom(valor,daCifra){
   var v=String(valor==null?'':valor);
   var lista=[{valor:'',texto:'Sem tom'}];
-  if(daCifra&&v===TOM_CIFRA_NAO_INFORMADO)lista.push({valor:v,texto:'Tom não informado'});
+  if(daCifra&&v===TOM_CIFRA_NAO_INFORMADO)lista=[{valor:v,texto:'Tom não informado'}];
   else if(v&&!tomDaLista(v))lista.push({valor:v,texto:tomTemFormato(v)?tomComNome(v)+' (fora da lista)':v+' (não é um tom)'});
   return lista.concat(TONS_DA_LISTA.map(function(t){return {valor:t,texto:tomComNome(t)};}));
 }
@@ -4257,6 +4263,12 @@ function rodapeDaCifra(it,tocar,palco){
   if(tocar.semitons!==0&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
   return linhas.length?'<p class="sem" style="padding:4px 0 0">'+linhas.join('<br>')+'</p>':'';
 }
+// função avisoAntesDaCifra: recebe o mesmo que rodapeDaCifra e devolve as linhas dela para pôr também antes da
+// cifra, só quando há capotraste ou aviso (cifra como foi colada, tons que não combinam): isso muda o que se toca, e
+// numa cifra longa o músico começaria a tocar sem ter visto o fim da aba. Sem isso devolve vazio.
+function avisoAntesDaCifra(it,tocar,palco){
+  return tocar.capo||tocar.aviso?rodapeDaCifra(it,tocar,palco):'';
+}
 // colunasDesenhadas: a largura em colunas com que a aba Cifra foi desenhada pela última vez.
 var colunasDesenhadas=0, tRedesenho=null;
 // função colunasDaCifra: recebe se a cifra tem partes de cantor (que ficam num bloco com borda, mais estreito) e
@@ -4367,7 +4379,8 @@ function renderConteudo(){
       // não é mais preciso transpor no site: o app passa a cifra colada para o tom do show. No Palco não se cola
       c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+(noPalco?'':' Copie no site como está; o app passa para o tom do show.'));
       ligarColar(c,it);return;}
-    c.innerHTML='<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
+    c.innerHTML=avisoAntesDaCifra(it,tocar,noPalco)+
+      '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
       rodapeDaCifra(it,tocar,noPalco);
   }else{
     c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
@@ -4543,7 +4556,8 @@ function lerForm(tipo){
   v.linkVideo=completarLink(el('f-linkv').value);
   v.cifra=el('f-cifra').value;
   // em branco e "Sem capotraste" valem null: gravar null tira o campo do banco, e a cifra volta a usar o tom original.
-  // A marca de tom não informado é uma opção da lista: sem mexer nela, continua igual e nada é gravado
+  // A marca de tom não informado é uma opção da lista: sem mexer nela, continua igual e nada é gravado; com ela
+  // guardada a lista não tem "Sem tom" (opcoesDeTom), e por isso daqui não sai null no lugar da marca
   v.tomCifra=el('f-tomc').value||null;
   v.capoCifra=capoSeguro(el('f-capo').value)||null;
   v.letra=el('f-letra').value;
@@ -5068,8 +5082,19 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 /* arrastar pro lado (RF-17) */
 var x0=null,y0=null;
 var zona=el('tela-musica');
+// função rolaParaOLado: recebe o elemento tocado e a área da música e diz se o toque começou dentro de algo que rola
+// para o lado (o bloco de tablatura que não cabe na tela), subindo pelos pais até a área. Ali o dedo que arrasta
+// para o lado está rolando a tablatura, e não pedindo a outra música.
+function rolaParaOLado(alvo,area){
+  for(var e=alvo;e&&e!==area&&e.nodeType===1;e=e.parentNode){
+    if(e.scrollWidth>e.clientWidth&&/^(auto|scroll)$/.test(getComputedStyle(e).overflowX))return true;
+  }
+  return false;
+}
 zona.addEventListener('touchstart',function(e){
-  if(!el('m-form').hidden)return;
+  // o toque anterior não vale mais: sem isto, o gesto ignorado usaria o começo de um toque antigo
+  x0=null;
+  if(!el('m-form').hidden||rolaParaOLado(e.target,zona))return;
   x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
 zona.addEventListener('touchend',function(e){
   if(x0===null)return;
@@ -5751,6 +5776,62 @@ function verificar(){
        htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,true).indexOf('<p class="cifra-nota">Tablatura no tom em que foi colada.</p>')>=0],[false,true]);
     caso('acordes entre colchetes também ganham destaque',pintarCifra('[C]la <la> [G]la\n[Final]'),'<b>[C]</b>la &lt;la&gt; <b>[G]</b>la\n[Final]');
   })();
+  // ----- revisão da entrega 3 da Fase 2. Letra inventada -----
+  (function(){
+    // linha com muitos acordes (introdução ou solo escritos numa linha só): se tudo o que há nela é acorde, é linha de
+    // acordes, com qualquer quantidade. De G para A são +2: G vira A, D vira E, Em vira F#m e C vira D
+    var INTRO='[Intro] G D Em C G D Em C G D Em C G D Em C';
+    caso('linha com 16 acordes é linha de acordes',[tipoDeLinha(INTRO),tipoDeLinha(INTRO.slice(8))],['acordes','acordes']);
+    caso('linha com 16 acordes é transposta',transporTexto(INTRO,2,false),'[Intro] A E F#m D A E F#m D A E F#m D A E F#m D');
+    caso('linha com 13 acordes entre barras de compasso e repetição',tipoDeLinha('| G | D | Em | C | G | D | Em | C | G | D | Em | C | G | (2x)'),'acordes');
+    caso('cifra em G no show em A, com a introdução numa linha só',
+      cifraParaTocar({cifra:INTRO+'\nG   C\nla la la',tomCifra:'G',tomShow:'A'}).texto,
+      '[Intro] A E F#m D A E F#m D A E F#m D A E F#m D\nA   D\nla la la');
+    // verso com palavras que parecem acorde ("A", "E", "Em") continua letra: a regra de letra não mudou
+    caso('verso com palavras que parecem acorde continua letra',
+      ['E la la A la Em la','la A la E la Em la Dá la la la la la la','Dá la la E la la la la la la la la la la A',
+       'G D Em C G D Em C G D Em C la'].map(tipoDeLinha),['letra','letra','letra','letra']);
+
+    // lista "A cifra está escrita em" com a marca de tom não informado guardada: não oferece "Sem tom" (gravaria null,
+    // e a cifra passaria a ser transposta pelo tom original, sem aviso); só a escolha de um tom tira a marca
+    a=opcoesDeTom('?',true);
+    caso('tom da cifra não informado: a lista não oferece "Sem tom"',
+      [a.length,a[0],a.filter(function(o){return o.valor==='';}).length,a[1]],[31,{valor:'?',texto:'Tom não informado'},0,{valor:'C',texto:'C - Dó'}]);
+    caso('as outras listas de tom continuam com "Sem tom"',[opcoesDeTom('?')[0],opcoesDeTom('',true)[0],opcoesDeTom('G',true)[0],opcoesDeTom('S#',true)[0]].map(function(o){return o.valor+'|'+o.texto;}),
+      ['|Sem tom','|Sem tom','|Sem tom','|Sem tom']);
+    if(typeof document!=='undefined'){
+      var caixa=document.createElement('div');caixa.innerHTML=htmlDoSelectDeTom('teste-tomc2','?',true);
+      caso('a lista do tom da cifra não informado não tem opção em branco',
+        [caixa.firstChild.value,Array.prototype.filter.call(caixa.firstChild.options,function(o){return o.value==='';}).length],['?',0]);
+    }
+
+    // aviso no alto da aba Cifra: as linhas do rodapé aparecem também antes da cifra só quando mudam o que se toca
+    // (capotraste) ou avisam que a cifra não foi passada para o tom do show
+    var P='<p class="sem" style="padding:4px 0 0">';
+    var it={cifra:'Am F C G',tomCifra:'?',capoCifra:3,tomOriginal:'Am',tomShow:'Fm'},t=cifraParaTocar(it);
+    caso('aviso no alto: tom não informado e capotraste, no Palco',avisoAntesDaCifra(it,t,true),P+'Cifra como foi colada.<br>Capotraste na 3ª casa.</p>');
+    caso('aviso no alto: é o mesmo texto do rodapé',avisoAntesDaCifra(it,t,false),rodapeDaCifra(it,t,false));
+    it={cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'};
+    caso('aviso no alto: capotraste',avisoAntesDaCifra(it,cifraParaTocar(it),true),P+'Capotraste na 3ª casa.</p>');
+    it={cifra:'Am F C G',tomCifra:'Am',tomShow:'Fm'};
+    caso('aviso no alto: cifra transposta não repete o rodapé',[avisoAntesDaCifra(it,cifraParaTocar(it),false),rodapeDaCifra(it,cifraParaTocar(it),false)],
+      ['',P+'Acordes já no tom do show (Fm).</p>']);
+    it={cifra:'Am F C G',tomCifra:'Am',tomShow:''};
+    caso('aviso no alto: sem tom do show e sem capotraste não há aviso',avisoAntesDaCifra(it,cifraParaTocar(it),false),'');
+
+    // arrastar para o lado: o toque que começa dentro de algo que rola para o lado (a tablatura) não troca de música
+    if(typeof document!=='undefined'){
+      var area=document.createElement('div');
+      area.style.cssText='position:absolute;left:-9999px;top:0;width:100px';
+      area.innerHTML='<div><pre style="overflow-x:auto;white-space:pre;margin:0"><span>E|--------------------------------------------------------------------3--|</span></pre></div>'+
+        '<div><pre style="overflow-x:auto;white-space:pre;margin:0"><span>E|-3-|</span></pre></div><p><span>la la</span></p>';
+      document.body.appendChild(area);
+      var alvos=area.querySelectorAll('span');
+      caso('toque dentro do que rola para o lado',[rolaParaOLado(alvos[0],area),rolaParaOLado(alvos[1],area),rolaParaOLado(alvos[2],area),rolaParaOLado(area,area)],
+        [true,false,false,false]);
+      document.body.removeChild(area);
+    }
+  })();
   // formas em G com capotraste na 3ª casa soam em Bb: no show em Bb a cifra fica como está, com o capotraste
   caso('com capotraste e o show no tom que soa',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'}),['G C D Em',0,3,'']);
   // no show em A: do tom da cifra G até A são +2: A, D, E e F#m, sem capotraste
@@ -5807,8 +5888,8 @@ function verificar(){
     [{'musicas/i05/cifra':'C  G'},{'musicas/i05/cifra':'C  G'},{'musicas/i05/tomCifra':'G'}]);
   // a lista "A cifra está escrita em" mostra a marca com um nome, e só nela; nas outras listas "?" é um texto qualquer
   caso('opções do tom da cifra não informado',
-    [opcoesDeTom('?',true).length,opcoesDeTom('?',true)[1],opcoesDeTom('?')[1],opcoesDeTom('',true).length,opcoesDeTom('G',true).length],
-    [32,{valor:'?',texto:'Tom não informado'},{valor:'?',texto:'? (não é um tom)'},31,31]);
+    [opcoesDeTom('?',true).length,opcoesDeTom('?',true)[0],opcoesDeTom('?')[1],opcoesDeTom('',true).length,opcoesDeTom('G',true).length],
+    [31,{valor:'?',texto:'Tom não informado'},{valor:'?',texto:'? (não é um tom)'},31,31]);
   if(typeof document!=='undefined'){
     var caixaTom=document.createElement('div');caixaTom.innerHTML=htmlDoSelectDeTom('teste-tomc','?',true);
     caso('a lista do tom da cifra abre na marca de não informado',caixaTom.firstChild.value,'?');
