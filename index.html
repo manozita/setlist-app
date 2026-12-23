@@ -583,7 +583,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .org-campo .cantor .circ{width:24px;height:24px;font-size:12px}
 .org-cartao .org-campo>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .org-cartao .org-campo .rot{white-space:nowrap}
-/* o selo da situação não é cortado no cartão: num celular estreito "Treino · 0 de 5" não cabe numa linha e quebra
+/* o selo da situação não é cortado no cartão: num celular estreito "Treino · 0/5" não cabe numa linha e quebra
    dentro do selo, que fica na largura do campo */
 .org-cartao .org-campo[data-campo="situacao"]>span:last-child,.org-cartao .org-campo[data-campo="tomShow"]>span:last-child{white-space:normal}
 .org-cartao .org-campo .sit{white-space:normal;max-width:100%;padding:0;border:0;background:none;border-radius:0;font-size:16px;
@@ -4580,8 +4580,8 @@ function linhasDoOrganizar(){
     genero:filtrosOrg.genero,cantor:filtrosOrg.cantor,situacao:filtrosOrg.situacao,quem:quemSou(),sempre:banco?novasOrg:[],
     regras:estado.show.regras,soFora:!banco&&filtrosOrg.soFora}),ordemOrg.coluna,ordemOrg.sentido);
 }
-// função rotuloCurtoDaSituacao: devolve o texto do selo na tabela, mais curto que o da lista para caber na coluna
-// ("Treino · 2 de 5", "Ensaio").
+// função rotuloCurtoDaSituacao: devolve o texto curto do selo no Organizar, para caber na coluna
+// ("Treino · 2/5", "Ensaio").
 function rotuloCurtoDaSituacao(l){
   var r=resumoTreino(l,estado.pessoas);
   // "Treino · 2/5": a mesma forma curta da coluna Status da Lista (proposta visual de 23/12/2026)
@@ -4647,7 +4647,7 @@ function botaoDaCelula(l,campo,classe){
     (noCartao?'<span class="rot">'+esc(nome)+'</span>':'')+valor+'</button>';
 }
 // função botaoCurto: devolve um dos três campos do cartão curto do celular (quem canta, tom do show e situação), com o
-// valor resumido: o primeiro cantor e "+n", o tom com o nome por extenso ("Fm - Fá menor") ou "sem tom".
+// valor resumido: o primeiro cantor e "+n", o tom com o nome por extenso ("Fm Fá menor") ou "sem tom".
 // Tocar abre a edição do campo, como na tabela.
 function botaoCurto(l,campo){
   var v=valorDaCelula(l,campo),nome=nomeDaColuna(campo),html=v.html;
