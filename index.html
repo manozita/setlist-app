@@ -407,7 +407,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .org-cartao.linha-bloco,.org-cartao.linha-pausa{background:var(--papel)}
 .org-cartao-topo{display:flex;align-items:center;gap:8px}
 .org-cartao-topo .cel{flex:1}
-.org-cartao-topo .cel-num{flex:0 0 auto}
+.org-cartao-topo .cel-num{flex:0 0 var(--toque);width:var(--toque);padding:0;border:1px solid var(--linha);border-radius:10px;
+  background:var(--papel)}
 .org-campos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 /* no cartão curto do celular cada campo é um botão com borda; o nome da música é texto, e "Mais" abre o resto */
 .org-cartao .org-campo,.mais-campos .org-campo{border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
@@ -5464,7 +5465,9 @@ function verificar(){
         [false,0,true,'Organizar','Setlist 27/12 · 2 músicas',false,true]);
       caso('tirar e apagar num toque, com o nome para o leitor de tela',
         Array.prototype.map.call(el('o-corpo').querySelectorAll('[data-tirar]'),function(b){return b.textContent+'|'+b.getAttribute('aria-label');}),
-        ['Apagar|Apagar Abre','Tirar|Tirar Céu do setlist','Apagar|Apagar Pausa','Tirar|Tirar Alfa do setlist']);
+        // na tabela cada música tem o "Tirar"; no cartão do celular ele fica dentro de "Mais"
+        comTabela.matches?['Apagar|Apagar Abre','Tirar|Tirar Céu do setlist','Apagar|Apagar Pausa','Tirar|Tirar Alfa do setlist']
+          :['Apagar|Apagar Abre','Apagar|Apagar Pausa']);
       var linhasDesenhadas=el('o-corpo').querySelectorAll('[data-item]');
       caso('item de tipo malicioso é desenhado como pausa, sem atributo novo',
         [linhasDesenhadas.length,el('o-corpo').querySelectorAll('[onmouseover],[data-x]').length,
