@@ -2048,6 +2048,34 @@ function tomComNome(tom){
   var nome=nomeDoTom(tom);
   return nome?tom+' - '+nome:String(tom==null?'':tom);
 }
+// Os 30 tons que existem como armadura de clave (15 maiores e os 15 menores relativos), na ordem em que aparecem na
+// lista: pela nota, o maior antes do menor. "D#" e "G#" maiores ficam de fora: quem toca lê Eb e Ab.
+// Fonte: en.wikipedia.org/wiki/Key_signature, conferido pelo music-expert em 23/12/2026 (documento 01 da Fase 2).
+var TONS_DA_LISTA=['C','Cm','C#','C#m','Db','D','Dm','D#m','Eb','Ebm','E','Em','F','Fm','F#','F#m','Gb','G','Gm','G#m',
+  'Ab','Abm','A','Am','A#m','Bb','Bbm','B','Bm','Cb'];
+// função tomDaLista: recebe um tom como está guardado e diz se ele é um dos 30 da lista.
+function tomDaLista(t){
+  return TONS_DA_LISTA.indexOf(t)>=0;
+}
+// função tomTemFormato: recebe um texto e diz se ele se escreve como um tom: a nota, "#" ou "b" e o "m" de menor.
+// É o mesmo teste de nomeDoTom: "D#" tem formato (só não está na lista); "S#", "am" e "Am7" não têm.
+function tomTemFormato(t){
+  return !!nomeDoTom(t);
+}
+// função opcoesDeTom: recebe o tom guardado e devolve as opções da lista de tom, cada uma {valor, texto}: "Sem tom",
+// depois os 30 com o nome ("Em - Mi menor"). O valor guardado que não está nos 30 não é trocado nem apagado: entra
+// como uma opção a mais, logo depois de "Sem tom", dizendo por que está ali; depois que alguém escolhe outro, ela some.
+function opcoesDeTom(valor){
+  var v=String(valor==null?'':valor);
+  var lista=[{valor:'',texto:'Sem tom'}];
+  if(v&&!tomDaLista(v))lista.push({valor:v,texto:tomTemFormato(v)?tomComNome(v)+' (fora da lista)':v+' (não é um tom)'});
+  return lista.concat(TONS_DA_LISTA.map(function(t){return {valor:t,texto:tomComNome(t)};}));
+}
+// função tomComAtencao: recebe o tom guardado e diz se ele pede a marca de atenção: não é vazio nem tem formato de tom
+// ("S#"). A cifra de uma música assim aparece como foi colada, sem transpor. "D#" não pede: o app sabe a nota dele.
+function tomComAtencao(t){
+  return !!t&&!tomTemFormato(t);
+}
 
 /* ===== leitor de colagem (D-05) ===== */
 var LIXO=/^(cifra\s*club|cifraclub|tom\s*:|capotraste|afina[çc][ãa]o|ver v[íi]deo|veja tamb[ée]m|imprimir|tocar|ouvir|aumentar|diminuir|transpor|v[íi]deo aula|\s*\d+\s*)$/i;
@@ -3792,6 +3820,12 @@ function listaDeTons(id){
     return '<option value="'+t+'" label="'+esc(tomComNome(t))+'"></option>';}).join('')+'</datalist>';
 }
 var DATALIST=listaDeTons('lista-tons');
+// função htmlDoSelectDeTom: recebe o id do campo e o tom guardado e devolve a lista fechada de tom (um <select>),
+// com o valor guardado escolhido. O valor de cada opção é só o tom ("Em"); o nome é só para ler.
+function htmlDoSelectDeTom(id,valor){
+  var v=String(valor==null?'':valor);
+  return '<select id="'+esc(id)+'">'+opcoes(opcoesDeTom(v).map(function(o){return [o.valor,o.texto];}),v)+'</select>';
+}
 function abrirForm(){
   var it=itemAtual();
   el('m-leitura').hidden=true;el('m-form').hidden=false;
@@ -4971,11 +5005,48 @@ function verificar(){
     ['Lá menor','Fá menor','Dó','Dó sustenido menor','Si bemol','Mi bemol menor','Fá sustenido','Lá bemol menor']);
   caso('texto que não é um tom fica sem nome',['S#','Am7','H','am','',' Am',null].map(nomeDoTom),['','','','','','','']);
   caso('tom com nome',[tomComNome('Fm'),tomComNome('S#'),tomComNome(''),tomComNome('G')],['Fm - Fá menor','S#','','G - Sol']);
+  // lista fechada de tons: os 30 que existem como armadura de clave, na ordem do documento 01 da Fase 2
+  caso('a lista de tons tem os 30, na ordem pela nota',TONS_DA_LISTA,
+    ['C','Cm','C#','C#m','Db','D','Dm','D#m','Eb','Ebm','E','Em','F','Fm','F#','F#m','Gb','G','Gm','G#m','Ab','Abm','A','Am','A#m','Bb','Bbm','B','Bm','Cb']);
+  caso('a lista de tons não repete e tem 15 maiores e 15 menores',
+    [TONS_DA_LISTA.length,TONS_DA_LISTA.filter(function(t,i){return TONS_DA_LISTA.indexOf(t)===i;}).length,
+     TONS_DA_LISTA.filter(function(t){return /m$/.test(t);}).length,TONS_DA_LISTA.filter(function(t){return !/m$/.test(t);}).length],[30,30,15,15]);
+  caso('os 30 tons da lista têm nome e nota conhecida',
+    TONS_DA_LISTA.filter(function(t){return !nomeDoTom(t)||SEMI[raiz(t)]===undefined;}),[]);
+  caso('tom da lista',['Em','Cb','A#m','D#','G#','S#','',' Em','em',null].map(tomDaLista),
+    [true,true,true,false,false,false,false,false,false,false]);
+  caso('texto com formato de tom',['Em','D#','G#','Cb','S#','Am7','am','',' Em',null].map(tomTemFormato),
+    [true,true,true,true,false,false,false,false,false,false]);
+  caso('opções de tom sem valor guardado: "Sem tom" e os 30',
+    (function(o){return [o.length,o[0],o[1],o[30]];})(opcoesDeTom('')),
+    [31,{valor:'',texto:'Sem tom'},{valor:'C',texto:'C - Dó'},{valor:'Cb',texto:'Cb - Dó bemol'}]);
+  caso('opções de tom com valor da lista: nenhuma opção a mais',
+    (function(o){return [o.length,o.filter(function(x){return x.valor==='Em';}),o.filter(function(x){return x.valor==='A#m';})];})(opcoesDeTom('Em')),
+    [31,[{valor:'Em',texto:'Em - Mi menor'}],[{valor:'A#m',texto:'A#m - Lá sustenido menor'}]]);
+  caso('opções de tom com valor que não é um tom: opção a mais depois de "Sem tom", sem nome inventado',
+    (function(o){return [o.length,o[0],o[1],o[2]];})(opcoesDeTom('S#')),
+    [32,{valor:'',texto:'Sem tom'},{valor:'S#',texto:'S# (não é um tom)'},{valor:'C',texto:'C - Dó'}]);
+  caso('opções de tom com tom fora da lista: opção a mais com o nome',
+    (function(o){return [o.length,o[1]];})(opcoesDeTom('D#')),[32,{valor:'D#',texto:'D# - Ré sustenido (fora da lista)'}]);
+  caso('opções de tom sem valor (null) valem como vazio',opcoesDeTom(null).length,31);
+  caso('tom que pede atenção é só o que não tem formato de tom',['S#','am','Lá menor','','Em','D#',null].map(tomComAtencao),
+    [true,true,true,false,false,false,false]);
   (function(){
-    var caixa=document.createElement('div');caixa.innerHTML=listaDeTons('teste-tons');
-    var ops=caixa.querySelectorAll('option');
-    caso('os 29 tons sugeridos têm nome, e o valor continua sendo só o tom',
-      [ops.length,Array.prototype.every.call(ops,function(o){return !!nomeDoTom(o.value)&&o.getAttribute('label')===o.value+' - '+nomeDoTom(o.value);})],[29,true]);
+    var caixa=document.createElement('div');caixa.innerHTML=htmlDoSelectDeTom('teste-tom','S#');
+    var sel=caixa.querySelector('select'),ops=sel.options;
+    caso('a lista de tom do formulário: o id pedido, as 32 opções e o valor guardado escolhido',
+      [sel.id,ops.length,sel.value,ops[sel.selectedIndex].textContent],['teste-tom',32,'S#','S# (não é um tom)']);
+    caixa.innerHTML=htmlDoSelectDeTom('teste-tom','Fm');
+    sel=caixa.querySelector('select');
+    caso('a lista de tom guarda só o tom e mostra o nome',
+      [sel.options.length,sel.value,sel.options[sel.selectedIndex].textContent],[31,'Fm','Fm - Fá menor']);
+    caixa.innerHTML=htmlDoSelectDeTom('teste-tom','');
+    caso('a lista de tom sem valor fica em "Sem tom"',
+      [caixa.querySelector('select').value,caixa.querySelector('select').options[0].textContent],['','Sem tom']);
+    caixa.innerHTML=htmlDoSelectDeTom('teste-tom','<b>"x');
+    sel=caixa.querySelector('select');
+    caso('valor guardado com sinais de HTML vira texto na lista de tom',
+      [caixa.querySelectorAll('b').length,sel.value,sel.options[1].textContent],[0,'<b>"x','<b>"x (não é um tom)']);
   })();
   caso('o nome do tom não mexe na transposição',[semitons({tomOriginal:'Am',tomShow:'Fm'}),transporTexto('Am   Dm',semitons({tomOriginal:'Am',tomShow:'Fm'}),bemol('Fm'))],
     [-4,'Fm   Bbm']);
