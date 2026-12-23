@@ -2881,6 +2881,7 @@ function botaoDaCelula(l,campo,classe){
 // Tocar abre a edição do campo, como na tabela.
 function botaoCurto(l,campo){
   var v=valorDaCelula(l,campo),nome=nomeDaColuna(campo),html=v.html;
+  var texto=v.texto||(campo==='tomShow'?'sem tom':'vazio');
   if(campo==='cantores'){
     var primeiro=pessoa(l.cantores[0]);
     html=primeiro?'<span class="cantor"><span class="ponto" style="background:'+esc(primeiro.cor)+'"></span>'+esc(primeiro.nome)+'</span>'+
@@ -2888,10 +2889,15 @@ function botaoCurto(l,campo){
   }
   if(campo==='tomShow'){
     var nomeTom=nomeDoTom(l.tomShow);
-    html=l.tomShow?(tomComAtencao(l.tomShow)?MARCA_TOM_ATENCAO:'')+'<span class="cel-tom">'+esc(l.tomShow)+'</span>'+(nomeTom?' - '+esc(nomeTom):''):'<span class="vago">sem tom</span>';
+    // o cartão curto só tem o tom do show: a marca de atenção aparece também quando é o tom original que não é um tom
+    // ("S#"), senão no celular ninguém veria. O leitor de tela diz qual dos dois é.
+    var originalRuim=tomComAtencao(l.tomOriginal);
+    html=(tomComAtencao(l.tomShow)||originalRuim?MARCA_TOM_ATENCAO:'')+
+      (l.tomShow?'<span class="cel-tom">'+esc(l.tomShow)+'</span>'+(nomeTom?' - '+esc(nomeTom):''):'<span class="vago">sem tom</span>');
+    if(originalRuim)texto+='. '+nomeDaColuna('tomOriginal')+': '+valorDaCelula(l,'tomOriginal').texto;
   }
   return '<button class="org-campo" data-campo="'+campo+'" data-chave="'+esc(l.id+'|'+campo)+'" data-valor="'+esc(v.cru)+'" '+
-    'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+(v.texto||(campo==='tomShow'?'sem tom':'vazio')))+'">'+
+    'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+texto)+'">'+
     '<span class="rot">'+esc(nome)+'</span><span>'+html+'</span></button>';
 }
 // função botaoDoItem: devolve o botão com o texto de um bloco ou de uma pausa; tocar nele edita o texto.
