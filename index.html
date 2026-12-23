@@ -2174,6 +2174,76 @@ function transporTexto(txt,s,b){
     return trocarAcordesEmColchete(l,function(acorde){return '['+transporAcorde(acorde,s,b)+']';});
   }).join('\n');
 }
+// função quebrarAcordes: recebe uma linha só de acordes e a largura em colunas e devolve a lista das linhas em que
+// ela se divide para caber. O corte é sempre num espaço entre dois acordes: acorde nunca é partido. Acorde sozinho
+// maior que a largura fica inteiro na linha dele. Largura menor que 8 vale 8.
+function quebrarAcordes(acordes,colunas){
+  var a=String(acordes||'').trim(),linhas=[];
+  colunas=Math.max(8,colunas||0);
+  while(a.length>colunas){
+    // o último espaço até a largura; sem nenhum, o acorde não cabe e a linha vai até o fim dele
+    var k=a.lastIndexOf(' ',colunas);
+    if(k<0)k=a.indexOf(' ');
+    if(k<0)break;
+    linhas.push(a.slice(0,k).replace(/\s+$/,''));
+    a=a.slice(k).trim();
+  }
+  if(a||!linhas.length)linhas.push(a);
+  return linhas;
+}
+// função quebrarPar: recebe a linha de acordes, a linha de letra logo abaixo e a largura em colunas, e devolve a lista
+// de pedaços {acordes, letra} em que o par se divide para caber. As duas linhas são cortadas na mesma coluna e perdem
+// a mesma quantidade de espaços no começo do pedaço seguinte: assim cada acorde continua em cima da sílaba dele.
+// Onde cortar, procurando da largura para trás:
+// 1. num espaço da letra em que a linha de acordes também tem espaço naquela coluna e na anterior;
+// 2. sem isso, num espaço da letra que não esteja no meio de um acorde;
+// 3. sem espaço que sirva (palavra maior que a largura), na largura; se ali há um acorde, no começo dele; e se o
+//    acorde sozinho é maior que a largura, no fim dele. Acorde nunca é partido.
+// Quando a letra acaba e sobram acordes, eles descem como linha só de acordes. Largura menor que 8 vale 8.
+function quebrarPar(acordes,letra,colunas){
+  var a=String(acordes||'').replace(/\s+$/,''),l=String(letra||'').replace(/\s+$/,''),pedacos=[];
+  colunas=Math.max(8,colunas||0);
+  // tira das duas linhas o recuo que elas têm em comum: não muda nada entre o acorde e a sílaba dele
+  function tirarRecuo(){
+    var n=Math.min(a.length-a.replace(/^\s+/,'').length,l.length-l.replace(/^\s+/,'').length);
+    a=a.slice(n);l=l.slice(n);
+  }
+  // diz se a coluna i da linha de acordes está ocupada por um acorde (ou por uma marca como "(2x)")
+  function ocupada(i){return i>=0&&i<a.length&&a.charAt(i)!==' ';}
+  // diz se a letra tem espaço na coluna i (depois do fim da letra, toda coluna é espaço)
+  function livre(i){return i>=l.length||l.charAt(i)===' ';}
+  while(a.length>colunas||l.length>colunas){
+    if(!l){
+      quebrarAcordes(a,colunas).forEach(function(linha){pedacos.push({acordes:linha,letra:''});});
+      a='';break;
+    }
+    // par que começa com recuo nas duas linhas: sem ele pode caber, e o primeiro pedaço nunca sai vazio
+    if(!pedacos.length&&a&&a.charAt(0)===' '&&l.charAt(0)===' '){tirarRecuo();continue;}
+    var corte=0,folgado=0;
+    for(var k=colunas;k>=1&&!corte;k--){
+      if(!livre(k)||(ocupada(k)&&ocupada(k-1)))continue;
+      if(!ocupada(k)&&!ocupada(k-1))corte=k;
+      else if(!folgado)folgado=k;
+    }
+    corte=corte||folgado;
+    if(!corte){
+      corte=colunas;
+      if(ocupada(corte)&&ocupada(corte-1)){
+        while(ocupada(corte-1))corte--;
+        if(!corte){corte=colunas;while(ocupada(corte))corte++;}
+      }
+    }
+    var pedaco={acordes:a.slice(0,corte).replace(/\s+$/,''),letra:l.slice(0,corte).replace(/\s+$/,'')};
+    // letra que começa com recuo e uma palavra maior que a largura: o corte cai no recuo, e pedaço em branco não entra
+    if(pedaco.acordes||pedaco.letra)pedacos.push(pedaco);
+    a=a.slice(corte);l=l.slice(corte);
+    if(!l.trim()){l='';a=a.trim();}
+    else if(!a.trim()){a='';l=l.replace(/^\s+/,'');}
+    else tirarRecuo();
+  }
+  if(a||l||!pedacos.length)pedacos.push({acordes:a,letra:l});
+  return pedacos;
+}
 // função pintarCifra: recebe a cifra e devolve o HTML dela, com os acordes das linhas de acordes em destaque.
 // O critério é o mesmo da transposição: título de seção, parênteses e marcas não são destacados.
 function pintarCifra(txt){
@@ -2257,6 +2327,53 @@ function tipoDeLinha(l){
   if(sec&&!ehAcorde(sec[1].trim()))return 'secao';
   if(linhaDeTab(t))return 'tab';
   return linhaDeCifra(t)?'acordes':'letra';
+}
+// função partesDaCifra: recebe a cifra como vai aparecer (já no tom do show) e as pessoas da banda e devolve a lista
+// das partes dela, na ordem, para a aba Cifra desenhar:
+// - {tipo:'secao', texto}: o título entre colchetes, sem os colchetes ("Refrão");
+// - {tipo:'par', acordes, letra}: uma linha de acordes com a linha de letra logo abaixo;
+// - {tipo:'acordes', acordes}: linha de acordes sem letra embaixo (introdução, solo);
+// - {tipo:'letra', letra}: linha de letra sem acordes em cima;
+// - {tipo:'tab', linhas}: as linhas de tablatura seguidas, juntas;
+// - {tipo:'voz', nome, cor}: a linha "Nome:" (marcaDeVoz); cor só quando o nome é de um integrante;
+// - {tipo:'vazia'}: uma só para várias linhas vazias seguidas.
+// O título na frente de uma linha de acordes ("[Intro] G  D") vira uma parte 'secao' antes dela; quando há letra
+// embaixo, o lugar dele vira espaços, para os acordes continuarem na coluna em que estavam.
+// Cifra com acordes entre colchetes no meio da letra ("[C]la la") devolve uma parte só, {tipo:'corrido', texto}:
+// ali o acorde já está preso à sílaba e o texto pode quebrar sozinho.
+function partesDaCifra(txt,pessoas){
+  txt=String(txt||'');
+  if(!txt.trim())return [];
+  var linhas=txt.split('\n').map(function(l){return l.replace(/\s+$/,'');});
+  var tipos=linhas.map(tipoDeLinha);
+  if(linhas.some(function(l,i){return tipos[i]==='letra'&&temAcordeEmColchete(l);}))return [{tipo:'corrido',texto:txt}];
+  var partes=[];
+  for(var i=0;i<linhas.length;i++){
+    var l=linhas[i],tipo=tipos[i],ultima=partes[partes.length-1];
+    if(tipo==='vazia'){if(ultima&&ultima.tipo!=='vazia')partes.push({tipo:'vazia'});continue;}
+    if(tipo==='secao'){partes.push({tipo:'secao',texto:l.trim().slice(1,-1).trim()});continue;}
+    if(tipo==='tab'){
+      if(ultima&&ultima.tipo==='tab')ultima.linhas.push(l);else partes.push({tipo:'tab',linhas:[l]});
+      continue;}
+    if(tipo==='acordes'){
+      var frente=pedacosDaLinha(l).frente,resto=l.slice(frente.length);
+      if(frente)partes.push({tipo:'secao',texto:frente.trim().slice(1,-1).trim()});
+      // só é par com a linha de letra logo abaixo; a marca de cantor ("Leo:") não é letra do par
+      if(tipos[i+1]==='letra'&&!marcaDeVoz(linhas[i+1],pessoas)){
+        partes.push({tipo:'par',acordes:frente.replace(/[^]/g,' ')+resto,letra:linhas[i+1]});i++;
+      }else partes.push({tipo:'acordes',acordes:resto.trim()});
+      continue;}
+    // o que sobra é letra ou linha de cabeçalho que ficou numa cifra antiga: aparece como está
+    var voz=tipo==='letra'?marcaDeVoz(l,pessoas):null;
+    if(voz){
+      var parte={tipo:'voz',nome:voz.nome};
+      if(voz.cor)parte.cor=voz.cor;
+      partes.push(parte);
+    }else partes.push({tipo:'letra',letra:l});
+  }
+  // linha vazia no fim da cifra não aparece
+  if(partes.length&&partes[partes.length-1].tipo==='vazia')partes.pop();
+  return partes;
 }
 // função lerCabecalho: recebe as linhas do texto colado e devolve {tom, forma, capo}, lidos nas 30 primeiras:
 // tom é o tom que soa ("Tom: Bb"); forma é o tom em que os acordes estão escritos ("forma dos acordes no tom de G");
@@ -2439,15 +2556,24 @@ function modalLetras(musicas){
 }
 
 /* ===== voz na letra (RE-02) ===== */
+// função marcaDeVoz: recebe uma linha e as pessoas da banda e devolve {nome, cor} quando a linha é só um nome e
+// dois-pontos ("Leo:"), que marca quem canta dali em diante; senão devolve null. A cor só vem quando o nome é de um
+// integrante (sem olhar maiúsculas) e passa por corSegura; nome de fora ("Coro:") vem com a cor vazia.
+// É a mesma regra para a aba Letra e para a aba Cifra.
+function marcaDeVoz(l,pessoas){
+  var m=String(l||'').match(/^\s*([^:\n]{1,24}):\s*$/);
+  if(!m)return null;
+  var nome=m[1].trim(),cor='';
+  (pessoas||[]).forEach(function(p){if(String(p.nome||'').trim().toLowerCase()===nome.toLowerCase())cor=corSegura(p.cor);});
+  return {nome:nome,cor:cor};
+}
 function blocosVoz(letra){
-  var mapa={};estado.pessoas.forEach(function(p){mapa[p.nome.trim().toLowerCase()]=p.cor;});
   var out=[],at={nome:null,cor:null,linhas:[]};
   (letra||'').split('\n').forEach(function(l){
-    var m=l.match(/^\s*([^:\n]{1,24}):\s*$/);
-    if(m){
+    var voz=marcaDeVoz(l,estado.pessoas);
+    if(voz){
       if(at.linhas.length||at.nome)out.push(at);
-      var n=m[1].trim();
-      at={nome:n,cor:mapa[n.toLowerCase()]||null,linhas:[]};
+      at={nome:voz.nome,cor:voz.cor||null,linhas:[]};
     }else at.linhas.push(l);
   });
   if(at.linhas.length||at.nome)out.push(at);
@@ -3888,6 +4014,29 @@ function ladoALado(){
 }
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
+// A aba lembrada: cada aparelho guarda a última aba escolhida entre Letra e Cifra (quem toca quer sempre a Cifra,
+// quem canta, a Letra). Notas não é lembrada. abaDaSessao vale quando o aparelho não deixa guardar (modo privado).
+var CHAVE_ABA=CHAVE2+':aba', abaDaSessao=null;
+// função abaGuardada: devolve a aba lembrada neste aparelho, 'letra' ou 'cifra'. Qualquer outro valor vale 'letra'.
+function abaGuardada(){
+  var v=null;
+  try{v=localStorage.getItem(CHAVE_ABA);}catch(e){}
+  if(v===null)v=abaDaSessao;
+  return v==='cifra'?'cifra':'letra';
+}
+// função guardarAba: recebe a aba escolhida e guarda no aparelho, só se for 'letra' ou 'cifra'.
+function guardarAba(a){
+  if(a!=='letra'&&a!=='cifra')return;
+  abaDaSessao=a;
+  // o navegador pode negar a memória do aparelho: a aba vale até fechar o app
+  try{localStorage.setItem(CHAVE_ABA,a);}catch(e){}
+}
+// função abaParaAbrir: recebe a aba lembrada e a música e devolve a aba em que a música abre: a lembrada, a não ser
+// que a música não tenha conteúdo nela e tenha na outra.
+function abaParaAbrir(guardada,it){
+  var outra=guardada==='cifra'?'letra':'cifra';
+  return !(it&&it[guardada])&&it&&it[outra]?outra:guardada;
+}
 var wake=null;
 function telaAcesa(on){
   try{
@@ -3924,7 +4073,7 @@ function abrirMusica(id){
 }
 // função mostrarMusica: abre a tela da música num item da lista (idItem) ou numa música avulsa do banco (idAvulsa).
 function mostrarMusica(idItem,idAvulsa){
-  atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual='letra';
+  atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual=abaParaAbrir(abaGuardada(),itemAtual());
   el('tela-musica').hidden=false;
   // com uma música aberta o menu some no celular; no computador ele fica, menos no Palco, que é em tela inteira (CSS)
   document.body.classList.add('musica-aberta');
@@ -4117,7 +4266,7 @@ function renderConteudo(){
 function irPara(d){
   var lista=itensDaTela(),i=indiceAtual(),j=i+d;
   if(i<0||j<0||j>=lista.length||!podeSairDoForm())return;
-  atualId=lista[j].id;copiaAtual=null;
+  atualId=lista[j].id;copiaAtual=null;abaAtual=abaParaAbrir(abaGuardada(),itemAtual());
   el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
   mostrarLinhaAberta();
 }
@@ -5366,6 +5515,112 @@ function verificar(){
     caso('rodapé da cifra sem tom informado, no Palco',rodapeDaCifra(it,t,true),'<p class="sem" style="padding:4px 0 0">Cifra como foi colada.</p>');
     it={cifra:'Am F C G',tomOriginal:'Am',tomShow:'Fm'};
     caso('rodapé da cifra antiga, sem o campo',rodapeDaCifra(it,cifraParaTocar(it),false),'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show (Fm).</p>');
+  })();
+  // ----- leitura da cifra (Fase 2, plano 03): partes, quebra do par e aba lembrada. Letra inventada -----
+  (function(){
+    var LEO=[{id:'leo',nome:'Leo',cor:'#3E6FA8'}];
+    // a regra do nome com dois-pontos da aba Letra continua a mesma depois de passar para marcaDeVoz
+    var gEstado=estado;
+    try{
+      estado={pessoas:LEO};
+      caso('partes de cada cantor na letra',blocosVoz('la la\nLeo:\nla\n\nCoro:\nla la'),
+        [{nome:null,cor:null,linhas:['la la']},{nome:'Leo',cor:'#3E6FA8',linhas:['la','']},{nome:'Coro',cor:null,linhas:['la la']}]);
+    }finally{estado=gEstado;}
+    caso('marca de voz: nome de integrante, nome de fora e linha comum',
+      [marcaDeVoz('Leo:',LEO),marcaDeVoz('  leo:  ',LEO),marcaDeVoz('Coro:',LEO),marcaDeVoz('la la: la',LEO),marcaDeVoz('la la',LEO)],
+      [{nome:'Leo',cor:'#3E6FA8'},{nome:'leo',cor:'#3E6FA8'},{nome:'Coro',cor:''},null,null]);
+    caso('marca de voz: cor que não é um código de cor não passa',marcaDeVoz('Leo:',[{id:'leo',nome:'Leo',cor:'red;position:fixed'}]),{nome:'Leo',cor:''});
+    var TXT='[Intro] G  D\n\n[Refrão]\nG        C\nla la la la\nLeo:\nD\nla la\nE|--3--|\nB|--0--|';
+    caso('partes da cifra',partesDaCifra(TXT,LEO),[
+      {tipo:'secao',texto:'Intro'},{tipo:'acordes',acordes:'G  D'},{tipo:'vazia'},{tipo:'secao',texto:'Refrão'},
+      {tipo:'par',acordes:'G        C',letra:'la la la la'},{tipo:'voz',nome:'Leo',cor:'#3E6FA8'},
+      {tipo:'par',acordes:'D',letra:'la la'},{tipo:'tab',linhas:['E|--3--|','B|--0--|']}]);
+    caso('partes da cifra: nome que não é de integrante fica sem cor',partesDaCifra(TXT.replace('Leo:','Coro:'),LEO)[5],{tipo:'voz',nome:'Coro'});
+    caso('partes da cifra: acordes entre colchetes viram texto corrido',partesDaCifra('[C]la la [G]la',LEO),[{tipo:'corrido',texto:'[C]la la [G]la'}]);
+    caso('partes da cifra: várias linhas vazias viram uma, e letra sem acordes em cima é letra',
+      partesDaCifra('la la\n\n\n   \nG  D\n\nla',LEO),
+      [{tipo:'letra',letra:'la la'},{tipo:'vazia'},{tipo:'acordes',acordes:'G  D'},{tipo:'vazia'},{tipo:'letra',letra:'la'}]);
+    // o título na frente de uma linha de acordes com letra embaixo sai, e os acordes ficam na coluna em que estavam
+    caso('partes da cifra: título na frente de um par',partesDaCifra('[Final] G   C\nla la la la la',LEO),
+      [{tipo:'secao',texto:'Final'},{tipo:'par',acordes:'        G   C',letra:'la la la la la'}]);
+    caso('partes da cifra: texto vazio',[partesDaCifra('',LEO),partesDaCifra(null,LEO)],[[],[]]);
+
+    // quebra do par. Exemplo do documento 03: C na coluna 0, G na 8, Am na 14; em 12 colunas o corte é no espaço da coluna 11
+    caso('quebra do par: exemplo do documento',quebrarPar('C       G     Am','la la la la la la',12),
+      [{acordes:'C       G',letra:'la la la la'},{acordes:'  Am',letra:'la la'}]);
+    caso('quebra do par: par que cabe sai igual',quebrarPar('C       G     Am','la la la la la la',40),[{acordes:'C       G     Am',letra:'la la la la la la'}]);
+    // F#m7 ocupa as colunas 6 a 9: em 8 colunas o corte cairia dentro dele, e por isso vai para o espaço da coluna 5
+    caso('quebra do par: o corte nunca cai dentro de um acorde',quebrarPar('C     F#m7','la la la la la',8),
+      [{acordes:'C',letra:'la la'},{acordes:'F#m7',letra:'la la la'}]);
+    caso('quebra do par: letra sem espaço corta na largura',quebrarPar('C     Am    G','lalalalalalalalala',8),
+      [{acordes:'C     Am',letra:'lalalala'},{acordes:'    G',letra:'lalalala'},{acordes:'',letra:'la'}]);
+    // sem espaço na letra e com o Am nas colunas 7 e 8: o corte em 8 partiria o acorde, e por isso vai para o começo dele
+    caso('quebra do par: letra sem espaço e acorde em cima do corte',quebrarPar('C      Am','lalalalalalalalala',8),
+      [{acordes:'C',letra:'lalalal'},{acordes:'Am',letra:'alalalal'},{acordes:'',letra:'ala'}]);
+    caso('quebra do par: acordes que sobram depois da letra descem sem se perder',quebrarPar('C   G   Am  F','la la',8),
+      [{acordes:'C   G',letra:'la la'},{acordes:'Am  F',letra:''}]);
+    caso('quebra do par: largura menor que 8 vale 8',quebrarPar('C     F#m7','la la la la la',3),quebrarPar('C     F#m7','la la la la la',8));
+    caso('quebra da linha só de acordes: corta entre dois acordes',
+      [quebrarAcordes('G  D  Em  C  G  D',8),quebrarAcordes('C G Am F C G Am F',8),quebrarAcordes('G  D',40),quebrarAcordes('C#m7(b5)/G#  G',8)],
+      [['G  D  Em','C  G  D'],['C G Am F','C G Am F'],['G  D'],['C#m7(b5)/G#','G']]);
+    // depois de transpor: Dm e G, 8 semitons acima com bemol, viram Bbm e Eb; Bbm é mais comprido e não gruda no Eb
+    caso('quebra do par depois de transpor: os acordes ficam inteiros e separados',
+      [quebrarPar(transporLinha('Dm   G',8,true),'la la la',5),quebrarPar(transporLinha('Dm   G    Dm   G',8,true),'la la la la la la',8)],
+      [[{acordes:'Bbm  Eb',letra:'la la la'}],[{acordes:'Bbm  Eb',letra:'la la la'},{acordes:' Bbm  Eb',letra:'la la la'}]]);
+    // casos que valem sempre, nas larguras de 8 a 60: a letra é a mesma, os acordes são os mesmos e na ordem, nenhum
+    // pedaço passa da largura (a não ser um acorde ou uma palavra sozinha maior que ela) e cada acorde continua em
+    // cima da mesma sílaba (o mesmo número de letras antes dele, e letra ou espaço embaixo como antes)
+    var vinte=[];for(var n=0;n<20;n++)vinte.push('la');
+    var PARES=[['G        C','la la la la'],['C       G     Am','la la la la la la'],['C     F#m7','la la la la la'],
+      ['Bbm  Eb   Bbm  Eb','la la la la la la'],['    Am7         D/F#        G','la la la la la la la la la la la la'],
+      ['C   G   Am  F','la la'],['(Em  C#m7(b5))','la la'],['G  D/F#  Em7  C9  G  D/F#  Em7  C9  (2x)',''],
+      ['C           G/B         Am7         F           C           G     (2x)',vinte.join(' ')]];
+    function palavras(t){return t.split(/\s+/).filter(Boolean);}
+    function silabas(acordes,letra,antes){
+      var out=[],re=/\S+/g,m;
+      while((m=re.exec(acordes)))out.push([m[0],antes+palavras(letra.slice(0,m.index)).join('').length,(letra.charAt(m.index)||' ')!==' ']);
+      return out;
+    }
+    var erradas=[];
+    PARES.forEach(function(par,qual){
+      for(var larg=8;larg<=60;larg++){
+        var ped=quebrarPar(par[0],par[1],larg),letras=[],acs=[],sil=[],antes=0,passou=false;
+        ped.forEach(function(q){
+          letras=letras.concat(palavras(q.letra));acs=acs.concat(palavras(q.acordes));
+          sil=sil.concat(silabas(q.acordes,q.letra,antes));antes+=palavras(q.letra).join('').length;
+          [q.acordes,q.letra].forEach(function(l){if(l.length>larg&&palavras(l).length>1)passou=true;});
+        });
+        if(letras.join(' ')!==palavras(par[1]).join(' '))erradas.push('letra '+qual+' em '+larg);
+        if(acs.join(' ')!==palavras(par[0]).join(' '))erradas.push('acordes '+qual+' em '+larg);
+        if(passou)erradas.push('largura '+qual+' em '+larg);
+        if(JSON.stringify(sil)!==JSON.stringify(silabas(par[0],par[1],0)))erradas.push('sílaba '+qual+' em '+larg);
+      }
+    });
+    caso('quebra do par: casos que valem sempre, de 8 a 60 colunas',erradas,[]);
+
+    // aba lembrada: a guardada vale, a não ser que a música não tenha conteúdo nela e tenha na outra
+    caso('aba para abrir',[abaParaAbrir('cifra',{cifra:'x',letra:'y'}),abaParaAbrir('cifra',{cifra:'',letra:'y'}),abaParaAbrir('cifra',{cifra:'',letra:''}),
+      abaParaAbrir('letra',{cifra:'x',letra:''}),abaParaAbrir('letra',{cifra:'x',letra:'y'}),abaParaAbrir('letra',{})],
+      ['cifra','letra','cifra','cifra','letra','letra']);
+    var gAba=null,gSessao=abaDaSessao,leu=false;
+    try{
+      gAba=localStorage.getItem(CHAVE_ABA);leu=true;
+      var lidas=[];
+      ['notas','<lixo>','cifra','letra'].forEach(function(v){localStorage.setItem(CHAVE_ABA,v);lidas.push(abaGuardada());});
+      localStorage.removeItem(CHAVE_ABA);abaDaSessao=null;lidas.push(abaGuardada());
+      // sem nada guardado no aparelho (modo privado), vale a escolha feita com o app aberto
+      abaDaSessao='cifra';lidas.push(abaGuardada());
+      caso('aba guardada: só letra ou cifra; qualquer outro valor vale letra',lidas,['letra','letra','cifra','letra','letra','cifra']);
+      guardarAba('notas');
+      caso('guardar aba: Notas não é guardada',[localStorage.getItem(CHAVE_ABA),abaDaSessao],[null,'cifra']);
+      guardarAba('letra');
+      caso('guardar aba: Letra é guardada',[localStorage.getItem(CHAVE_ABA),abaDaSessao],['letra','letra']);
+    }catch(e){
+      // aparelho que nega a memória: os casos da aba guardada não rodam
+    }finally{
+      abaDaSessao=gSessao;
+      if(leu)try{if(gAba===null)localStorage.removeItem(CHAVE_ABA);else localStorage.setItem(CHAVE_ABA,gAba);}catch(e){}
+    }
   })();
   // formas em G com capotraste na 3ª casa soam em Bb: no show em Bb a cifra fica como está, com o capotraste
   caso('com capotraste e o show no tom que soa',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'}),['G C D Em',0,3,'']);
