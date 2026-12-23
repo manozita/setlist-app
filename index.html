@@ -164,9 +164,25 @@ body.musica-aberta{overflow:hidden}
   letter-spacing:.1em;margin-bottom:5px}
 .letra-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
   font-size:var(--tam,21px);font-family:var(--t-texto)}
-.cifra-txt{margin:0;white-space:pre;font-family:var(--t-mono);font-size:calc(var(--tam,21px) * .74);
-  line-height:1.65;overflow-x:auto;padding-bottom:10px}
-.cifra-txt b{color:var(--brasa);font-weight:600}
+/* aba Cifra: desenhada por partes. Acordes e letra usam a mesma fonte de largura fixa e não encolhem espaços
+   (white-space:pre): a quebra é calculada em colunas pelo app (quebrarPar), para o acorde não sair de cima da sílaba */
+.cifra{font-family:var(--t-mono);font-size:calc(var(--tam,21px) * .74);line-height:1.45;padding-bottom:10px}
+.cifra-ac,.cifra-le{white-space:pre}
+/* só rola para o lado se uma letra fora da fonte (um emoji, por exemplo) sair mais larga que a coluna dela */
+.cifra-par{overflow-x:auto}
+.cifra-ac{color:var(--brasa);font-weight:600;padding-top:.3em}
+.cifra-secao{font-family:var(--t-display);font-size:1em;font-weight:700;line-height:1.2;text-transform:uppercase;
+  letter-spacing:.08em;overflow-wrap:anywhere;margin:.9em 0 .25em;padding:4px 9px;border-radius:6px;
+  background:var(--brasa-fraca);color:var(--palco-tinta)}
+.cifra-secao:first-child{margin-top:0}
+.cifra-vazia{height:.8em}
+/* a tablatura não quebra: se não couber, só o bloco dela rola para o lado */
+.cifra-tab{margin:.5em 0}
+.cifra-tab pre{margin:0;padding:6px 9px;font:inherit;white-space:pre;overflow-x:auto;
+  border:1px solid var(--palco-linha);border-radius:8px}
+.cifra-nota{margin:4px 0 0;font-family:var(--t-texto);font-size:13px;line-height:1.4;color:var(--palco-tinta2)}
+.cifra-corrido{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.cifra-corrido b{color:var(--brasa);font-weight:600}
 .sem{color:var(--palco-tinta2);font-size:14px;line-height:1.55;padding:26px 0}
 .m-rodape{position:absolute;left:0;right:0;bottom:0;background:var(--palco-fundo);
   border-top:1px solid var(--palco-linha);display:flex;gap:7px;align-items:center;
@@ -2244,11 +2260,15 @@ function quebrarPar(acordes,letra,colunas){
   if(a||l||!pedacos.length)pedacos.push({acordes:a,letra:l});
   return pedacos;
 }
-// função pintarCifra: recebe a cifra e devolve o HTML dela, com os acordes das linhas de acordes em destaque.
+// função pintarCifra: recebe a cifra e devolve o HTML dela, com os acordes em destaque: os das linhas de acordes e os
+// que estão entre colchetes no meio da letra ("[C]la la").
 // O critério é o mesmo da transposição: título de seção, parênteses e marcas não são destacados.
 function pintarCifra(txt){
   return txt.split('\n').map(function(l){
-    if(tipoDeLinha(l)!=='acordes')return esc(l);
+    var tipo=tipoDeLinha(l);
+    // o que é acorde não tem letra que esc() troque: dá para procurar os colchetes na linha já passada por esc()
+    if(tipo==='letra')return trocarAcordesEmColchete(esc(l),function(acorde){return '<b>['+acorde+']</b>';});
+    if(tipo!=='acordes')return esc(l);
     var partes=pedacosDaLinha(l),out=esc(partes.frente),pos=partes.frente.length;
     partes.pedacos.forEach(function(p){
       out+=esc(l.slice(pos,p.indice))+(p.acorde?esc(p.antes)+'<b>'+esc(p.nucleo)+'</b>'+esc(p.depois):esc(p.texto));
@@ -2922,6 +2942,8 @@ function mostrarMenu(recolhido){
   b.setAttribute('aria-expanded',recolhido?'false':'true');
   // com o menu mais largo ou mais estreito, a tabela do Organizar pode passar a caber ou deixar de caber
   ajustarCaixaOrg();
+  // e a cifra aberta ao lado ganha ou perde colunas
+  conferirLarguraDaCifra();
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
   b.onclick=function(){trocarModo(b.dataset.modo);};
@@ -4235,8 +4257,97 @@ function rodapeDaCifra(it,tocar,palco){
   if(tocar.semitons!==0&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
   return linhas.length?'<p class="sem" style="padding:4px 0 0">'+linhas.join('<br>')+'</p>':'';
 }
+// colunasDesenhadas: a largura em colunas com que a aba Cifra foi desenhada pela última vez.
+var colunasDesenhadas=0, tRedesenho=null;
+// função colunasDaCifra: recebe se a cifra tem partes de cantor (que ficam num bloco com borda, mais estreito) e
+// devolve quantas letras da fonte de largura fixa cabem numa linha da aba Cifra, no tamanho de letra escolhido.
+// Mede na própria área em que a música está (tela inteira, Palco ou coluna da direita): a largura útil dividida pela
+// largura de uma letra (10 letras escondidas, divididas por 10). Com a tela escondida devolve 0.
+function colunasDaCifra(comVoz){
+  var d=document.createElement('div');
+  d.className='cifra';d.style.setProperty('--tam',tamanho+'px');
+  d.innerHTML='<div'+(comVoz?' class="letra-bloco"':'')+'><span style="visibility:hidden">0000000000</span></div>';
+  el('m-conteudo').appendChild(d);
+  var caixa=d.firstChild,estilo=getComputedStyle(caixa);
+  var largura=caixa.getBoundingClientRect().width-(parseFloat(estilo.paddingLeft)||0)-(parseFloat(estilo.paddingRight)||0)
+    -(parseFloat(estilo.borderLeftWidth)||0)-(parseFloat(estilo.borderRightWidth)||0);
+  var letra=caixa.firstChild.getBoundingClientRect().width/10;
+  el('m-conteudo').removeChild(d);
+  return largura>0&&letra>0?Math.floor(largura/letra):0;
+}
+// função htmlDaCifra: recebe as partes da cifra (partesDaCifra), a largura em colunas e se a cifra foi transposta, e
+// devolve o HTML da aba: seção como título, par e linha de acordes já quebrados na largura, tablatura num bloco que
+// rola sozinho (com o aviso do tom, se a cifra foi transposta), marca de cantor como na aba Letra, com a borda da cor
+// até a marca seguinte, e texto corrido com os acordes pintados. Cada parte leva o número dela (data-parte), que o
+// redesenho usa para manter a rolagem no mesmo lugar da música.
+function htmlDaCifra(partes,colunas,transposta){
+  var h='',aberto=false;
+  function linhas(classe,lista){
+    return lista.map(function(t){return t?'<div class="'+classe+'">'+esc(t)+'</div>':'';}).join('');
+  }
+  function abrirBloco(cor){
+    var antes=aberto?'</div>':'';
+    aberto=true;
+    return antes+'<div class="letra-bloco"'+(cor?' style="border-left-color:'+esc(cor)+'"':'')+'>';
+  }
+  // com partes de cantor, a cifra inteira fica em blocos, como a letra: o trecho antes da primeira marca também
+  if(partes.length&&partes[0].tipo!=='voz'&&partes.some(function(p){return p.tipo==='voz';}))h+=abrirBloco('');
+  partes.forEach(function(p,i){
+    var d=' data-parte="'+i+'"';
+    if(p.tipo==='voz')h+=abrirBloco(p.cor)+'<div class="letra-voz"'+d+' style="color:'+esc(p.cor||'var(--palco-tinta2)')+'">'+esc(p.nome)+'</div>';
+    else if(p.tipo==='secao')h+='<h3 class="cifra-secao"'+d+'>'+esc(p.texto)+'</h3>';
+    else if(p.tipo==='par')h+='<div class="cifra-par"'+d+'>'+quebrarPar(p.acordes,p.letra,colunas).map(function(q){
+      return linhas('cifra-ac',[q.acordes])+linhas('cifra-le',[q.letra]);}).join('')+'</div>';
+    else if(p.tipo==='acordes')h+='<div class="cifra-par"'+d+'>'+linhas('cifra-ac',quebrarAcordes(p.acordes,colunas))+'</div>';
+    else if(p.tipo==='letra')h+='<div class="cifra-par"'+d+'>'+linhas('cifra-le',quebrarPar('',p.letra,colunas).map(function(q){return q.letra;}))+'</div>';
+    else if(p.tipo==='tab')h+='<div class="cifra-tab"'+d+'><pre>'+esc(p.linhas.join('\n'))+'</pre>'+
+      (transposta?'<p class="cifra-nota">Tablatura no tom em que foi colada.</p>':'')+'</div>';
+    else if(p.tipo==='vazia')h+='<div class="cifra-vazia"'+d+'></div>';
+    else if(p.tipo==='corrido')h+='<pre class="cifra-corrido"'+d+'>'+pintarCifra(p.texto)+'</pre>';
+  });
+  return h+(aberto?'</div>':'');
+}
+// função cifraNaTela: diz se a aba Cifra de uma música, com cifra, está desenhada na tela agora.
+function cifraNaTela(){
+  return !el('tela-musica').hidden&&!el('m-leitura').hidden&&abaAtual==='cifra'&&!!el('m-conteudo').querySelector('.cifra');
+}
+// função redesenharConteudo: desenha de novo a aba aberta. Na aba Cifra a quebra das linhas muda com o tamanho da
+// letra e com a largura, e a altura de tudo muda junto: por isso a rolagem é guardada pela parte da cifra que estava
+// no alto da tela (o número dela), e não pelos pixels, para o músico não cair em outro trecho da música.
+function redesenharConteudo(){
+  if(!cifraNaTela()){renderConteudo();return;}
+  // o alto da área de leitura é logo abaixo das abas, que ficam presas no topo
+  var c=el('m-conteudo'),rol=el('m-rolagem'),alto=el('m-abas').getBoundingClientRect().bottom;
+  var rolagem=rol.scrollTop,ancora=null,antes=0;
+  Array.prototype.some.call(c.querySelectorAll('[data-parte]'),function(e){
+    var r=e.getBoundingClientRect();
+    if(r.bottom<=alto)return false;
+    // a posição da parte é contada do começo da aba, que não depende de onde a rolagem está
+    ancora=e.getAttribute('data-parte');antes=r.top-c.getBoundingClientRect().top;return true;
+  });
+  renderConteudo();
+  var depois=ancora===null?null:c.querySelector('[data-parte="'+ancora+'"]');
+  // enquanto a aba é refeita a rolagem pode ter sido encurtada pelo navegador: por isso ela é posta de novo a partir
+  // do valor de antes, andando só o que a parte andou dentro da aba
+  if(depois)rol.scrollTop=rolagem+(depois.getBoundingClientRect().top-c.getBoundingClientRect().top)-antes;
+}
+// função conferirLarguraDaCifra: com a aba Cifra na tela, mede de novo quantas colunas cabem e só redesenha se o
+// número mudou. Serve a tudo o que muda a largura sem trocar de música: girar o aparelho, mudar o tamanho da janela,
+// recolher o menu e a fonte da cifra terminar de carregar. Rolar a página no celular também dispara "resize" (a barra
+// do navegador some), e aí as colunas são as mesmas e nada é redesenhado.
+function conferirLarguraDaCifra(){
+  if(!cifraNaTela())return;
+  if(colunasDaCifra(!!el('m-conteudo').querySelector('.cifra .letra-bloco'))!==colunasDesenhadas)redesenharConteudo();
+}
 function renderConteudo(){
-  var it=itemAtual(),c=el('m-conteudo');c.innerHTML='';
+  var it=itemAtual(),c=el('m-conteudo'),tocar=null,partes=null;
+  // a largura da cifra é medida antes de esvaziar a aba: medir com ela vazia faria o navegador encurtar a rolagem,
+  // e a música aberta voltaria para o começo a cada mudança que chega de outro aparelho
+  if(it.tipo==='musica'&&abaAtual==='cifra'&&it.cifra){
+    tocar=cifraParaTocar(it);partes=partesDaCifra(tocar.texto,estado.pessoas);
+    colunasDesenhadas=colunasDaCifra(partes.some(function(p){return p.tipo==='voz';}));
+  }
+  c.innerHTML='';
   if(it.tipo!=='musica'){
     c.innerHTML='<p class="sem">'+(it.tipo==='bloco'?'Título de bloco.':'Pausa no show.')+
       (it.notas?'<br><br>'+esc(it.notas):'')+'</p>';return;
@@ -4256,8 +4367,8 @@ function renderConteudo(){
       // não é mais preciso transpor no site: o app passa a cifra colada para o tom do show. No Palco não se cola
       c.innerHTML=vazioComLink(it,'A cifra ainda não está guardada aqui.'+(noPalco?'':' Copie no site como está; o app passa para o tom do show.'));
       ligarColar(c,it);return;}
-    var tocar=cifraParaTocar(it);
-    c.innerHTML='<pre class="cifra-txt" style="--tam:'+tamanho+'px">'+pintarCifra(tocar.texto)+'</pre>'+rodapeDaCifra(it,tocar,noPalco);
+    c.innerHTML='<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
+      rodapeDaCifra(it,tocar,noPalco);
   }else{
     c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
       :'<p class="sem">Sem anotações.</p>';
@@ -4938,11 +5049,21 @@ el('m-editar').onclick=function(){
 };
 el('m-anterior').onclick=function(){irPara(-1);};
 el('m-proxima').onclick=function(){irPara(1);};
-el('m-menor').onclick=function(){tamanho=Math.max(14,tamanho-2);guardarTam();renderConteudo();};
-el('m-maior').onclick=function(){tamanho=Math.min(42,tamanho+2);guardarTam();renderConteudo();};
+el('m-menor').onclick=function(){tamanho=Math.max(14,tamanho-2);guardarTam();redesenharConteudo();};
+el('m-maior').onclick=function(){tamanho=Math.min(42,tamanho+2);guardarTam();redesenharConteudo();};
 function guardarTam(){try{localStorage.setItem(CHAVE+':tam',String(tamanho));}catch(e){}}
 Array.prototype.forEach.call(el('m-abas').children,function(b){
-  b.onclick=function(){abaAtual=b.dataset.aba;renderAbas();renderConteudo();};});
+  // o aparelho lembra a aba Letra ou Cifra para as próximas músicas (guardarAba não guarda Notas)
+  b.onclick=function(){abaAtual=b.dataset.aba;guardarAba(abaAtual);renderAbas();renderConteudo();};});
+// girar o aparelho ou mudar a largura da janela refaz a quebra da cifra. A espera de 150 ms junta os avisos seguidos
+// de quem arrasta a borda da janela, para uma cifra longa não ser redesenhada dezenas de vezes por segundo.
+window.addEventListener('resize',function(){
+  if(!cifraNaTela())return;
+  clearTimeout(tRedesenho);
+  tRedesenho=setTimeout(conferirLarguraDaCifra,150);
+});
+// a fonte da cifra chega depois da página: a letra muda de largura, e as colunas são conferidas de novo
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',conferirLarguraDaCifra);
 
 /* arrastar pro lado (RF-17) */
 var x0=null,y0=null;
@@ -5621,6 +5742,14 @@ function verificar(){
       abaDaSessao=gSessao;
       if(leu)try{if(gAba===null)localStorage.removeItem(CHAVE_ABA);else localStorage.setItem(CHAVE_ABA,gAba);}catch(e){}
     }
+    // desenho da cifra: todo texto passa por esc(), e a tablatura só avisa quando a cifra foi transposta
+    caso('desenho da cifra: seção, par e texto de fora',htmlDaCifra([{tipo:'secao',texto:'Re<frão'},{tipo:'par',acordes:'C  G',letra:'la <la>'}],40,false),
+      '<h3 class="cifra-secao" data-parte="0">Re&lt;frão</h3>'+
+      '<div class="cifra-par" data-parte="1"><div class="cifra-ac">C  G</div><div class="cifra-le">la &lt;la&gt;</div></div>');
+    caso('desenho da cifra: tablatura transposta avisa',
+      [htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,false).indexOf('Tablatura no tom em que foi colada.')>=0,
+       htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,true).indexOf('<p class="cifra-nota">Tablatura no tom em que foi colada.</p>')>=0],[false,true]);
+    caso('acordes entre colchetes também ganham destaque',pintarCifra('[C]la <la> [G]la\n[Final]'),'<b>[C]</b>la &lt;la&gt; <b>[G]</b>la\n[Final]');
   })();
   // formas em G com capotraste na 3ª casa soam em Bb: no show em Bb a cifra fica como está, com o capotraste
   caso('com capotraste e o show no tom que soa',tocar({cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'}),['G C D Em',0,3,'']);
