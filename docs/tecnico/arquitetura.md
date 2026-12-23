@@ -1,5 +1,5 @@
 # Arquitetura do Setlist App
-Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1.
+Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `index.html`. As seções "Como fica na Fase 1" valem a partir da entrega 1. A seção "Fase 2" descreve o que os planos de `docs/funcionalidades/fase-2/` vão mudar; ela vale conforme cada entrega for construída.
 
 ## O que é
 - Um arquivo só, `index.html`, com HTML, CSS e JavaScript, sem biblioteca e sem etapa de montagem.
@@ -14,7 +14,7 @@ Atualizado em 23/12/2026. As seções "Como é hoje" descrevem a versão 26 do `
 - `CLAUDE.md` — regras do projeto.
 - `.claude/skills/` — as skills.
 - `docs/produto/` — visão e fases.
-- `docs/funcionalidades/fase-<n>/` — um documento por funcionalidade e, ao lado, o plano técnico (`<nn>-<nome>-plano.md`).
+- `docs/funcionalidades/fase-<n>/` — um documento por funcionalidade e, ao lado, o plano técnico (`<nn>-<nome>-plano.md`). Existem `fase-1/` (publicada em 23/12/2026) e `fase-2/` (planejada em 23/12/2026).
 - `docs/tecnico/arquitetura.md` — este arquivo.
 - `docs/memoria/` — decisões e aprendizados (ainda não existe).
 
@@ -135,6 +135,31 @@ setlistApp/
 - Os códigos `D-01`, `D-04`, `D-05`, `RE-01`, `RE-02`, `RE-05` e `RF-17` nos comentários apontam documentos que não estão no repositório: pendente de validação (Manoela).
 - O comentário "palco, sempre escura" no CSS está desatualizado: o tema é claro.
 
+## Fase 2 (planejada em 23/12/2026)
+Seis planos em `docs/funcionalidades/fase-2/`, em cinco entregas, numa branch só (`fase-2`) e um pull request ao fim da fase (pedido de Manoela em 23/12/2026: "publicar fase por fase com 1 MR"). Plano escrito com ela ausente: opção recomendada, seguida em 23/12/2026; Manoela valida depois.
+
+### Ordem das entregas
+1. Tom em lista com nome (plano 01, T1 a T7).
+2. Colar cifra completa (plano 02, T1 a T16).
+3. Leitura da cifra (plano 03, T1 a T10). Depende da 2.
+4. Cópia de segurança (plano 04, T1 a T11).
+5. Caminho até Pronta e acabamentos (planos 05 e 06, T1 a T10).
+
+Em cada entrega, lógica (`developer`) antes de tela (`frontend-developer`); um só escritor no `index.html` de cada vez; revisão (`reviewer`) ao fim de cada entrega. A entrega 2 usa `htmlDoSelectDeTom`, da 1; se a 1 não estiver pronta, a 2 não começa.
+
+### O que muda nos dados
+- `musicas/<id>` ganha dois campos opcionais (plano 02): `tomCifra`, o tom em que a cifra guardada está escrita, e `capoCifra`, a casa do capotraste da cifra (1 a 11). Ausentes valem "usar `tomOriginal`" e "sem capotraste": nada é convertido no banco.
+- `tomOriginal` e `tomShow` continuam texto; a lista fechada (plano 01) só muda como o valor é escolhido. Valor fora da lista continua guardado até alguém trocar.
+- No aparelho (`localStorage`): `setlist-app:v2:aba` (aba Letra ou Cifra, plano 03) e `setlist-app:v2:copia:<rotulo>` (cópias datadas, plano 04). O espelho `setlist-app:v2` não muda.
+- Restaurar uma cópia (plano 04) é a única gravação que troca ramos inteiros: um `PATCH` na raiz com `pessoas`, `generos`, `musicas`, `shows` e `itens`.
+
+### Padrões novos
+- A cifra é transposta a partir do tom da cifra (`cifraParaTocar`), e não mais do tom original; sem `tomCifra`, vale o tom original, como antes.
+- Só o que passa em `ehAcorde` é transposto ou pintado como acorde: título de seção entre colchetes, tablatura e marcas de repetição saem iguais.
+- A aba Cifra é desenhada por partes (`partesDaCifra`) e cada par de acordes e letra é quebrado em colunas (`quebrarPar`), medido na largura da área em que a música está.
+- Nenhum texto de letra ou cifra é buscado em outro site: entra só pelo que a pessoa cola. Os casos de regra e os roteiros usam letra inventada.
+- Testes de restaurar e de banco vazio rodam só no banco de mentira.
+
 ## Verificações
 Aprovado por Manoela em 22/12/2026:
 - Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `setlistVerificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.
@@ -164,4 +189,8 @@ Aprovado por Manoela em 22/12/2026:
 - **Regras do setlist com mapa ausente valendo "todos"** (23/12/2026): `shows/<id>/pessoas` e `shows/<id>/generos` só existem quando parte das opções está desmarcada. Por quê: os dois setlists que já existem ficam certos sem gravar nada neles, e uma pessoa ou um gênero criado depois entra sozinho nos setlists que valem para todos. Alternativa: gravar o mapa completo em todo setlist, descartada porque exigiria gravar nos setlists antigos e deixaria de fora, sem aviso, o gênero criado depois. Opção recomendada, seguida em 23/12/2026; Manoela valida depois.
 - **Uma tela para "Organizar" e "Todas as músicas"** (23/12/2026): as duas áreas são a mesma `#tela-organizar`, desenhada de dois jeitos. Por quê: tabela, cartões, edição na célula, filtros e contagem são os mesmos. Alternativa: duas telas, descartada porque dobraria o código a quatro dias do show.
 - **Tom com nome por regra** (23/12/2026): `nomeDoTom` monta o nome a partir do texto do tom (letra, "#" ou "b", "m"), em vez de uma tabela; texto que não é um tom fica sem nome. O nome na lista de sugestões usa o atributo `label` do `option`, que o navegador pode ou não mostrar (developer.mozilla.org/en-US/docs/Web/HTML/Element/datalist, pelo resumo de uma busca em 23/12/2026: não confirmado); o plano não depende disso.
+- **Cifra entra por colagem, sem busca em outro site** (23/12/2026): a banda copia a cifra no site e cola no app; o app não busca pelo link. Por quê: a página de termos do Cifra Club (`cifraclub.com.br/aviso-legal.html`) não pôde ser lida (a rede deste computador bloqueia o site): permissão não confirmada; o Vagalume, site parecido, proíbe copiar e coletar o conteúdo (`vagalume.com.br/terms/`, resumo de busca em 23/12/2026); e se o site deixa uma página de outro endereço ler o conteúdo dele não foi medido. Alternativas: servidor próprio no meio (função do Vercel; o plano Hobby é para uso pessoal e não comercial, `vercel.com/docs/plans/hobby`, resumo de busca; seria arquivo novo e decisão de Manoela) e serviços públicos que repassam páginas (dependem de terceiros e podem cair no meio do ensaio): descartadas nesta fase. Opção recomendada, seguida em 23/12/2026; Manoela valida depois.
+- **Tom da cifra separado do tom original** (23/12/2026): campos `tomCifra` e `capoCifra` na música. Por quê e alternativas: plano 02 da Fase 2.
+- **Cópia de segurança só nos aparelhos** (23/12/2026): cópias datadas no `localStorage`, arquivo para baixar e restauração com confirmação; o app nunca restaura sozinho. Por quê: não pede servidor, login nem arquivo novo. Alternativa: cópia dentro do próprio banco (quem apaga o banco apagaria a cópia) e servidor com agendamento (arquivo novo, decisão de Manoela). Não protege de má-fé; fechar o banco com login continua "para depois".
+- **App garantido sem internet fica fora da Fase 2** (23/12/2026): hoje o app abre sem rede só se o navegador tiver guardado a página. Garantir isso pede um "service worker" (programa que o navegador guarda para servir a página sem rede), que precisa ser um arquivo próprio no mesmo endereço do app (`developer.mozilla.org/docs/Web/API/ServiceWorkerContainer/register`, resumo de busca em 23/12/2026: o endereço do programa tem de ser da mesma origem; registrar a partir de um texto dentro da página: não confirmado). Arquivo novo ao lado do `index.html` é decisão de Manoela: pendente.
 - **Hospedagem**: o Vercel fica até 27/12. Trocar de lugar é decisão de Manoela, para depois do show.
