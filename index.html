@@ -383,6 +383,14 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .abrir{flex:0 0 auto;width:32px;min-height:var(--toque);font-size:20px;color:var(--tinta2)}
 .pega{flex:0 0 auto;width:24px;min-height:var(--toque);display:grid;place-items:center;cursor:grab;color:var(--tinta2);font-size:16px}
 .vago{color:var(--tinta2);font-family:var(--t-texto);font-weight:400}
+/* marca de atenção do tom que não é um tom: fica antes do valor, na célula e no cartão */
+.tom-atencao{display:inline-grid;place-items:center;flex:0 0 auto;width:18px;height:18px;margin-right:4px;border-radius:50%;
+  background:var(--perigo);color:var(--cartao);font-family:var(--t-texto);font-size:12px;font-weight:700;line-height:1;vertical-align:middle}
+/* a lista de tom na célula: a coluna é estreita para o nome do tom, então a lista fica invisível por cima da célula,
+   que continua mostrando só o tom, com a borda de edição */
+.tab td{position:relative}
+.editor.por-cima{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.cel.aberta{box-shadow:inset 0 0 0 2px var(--brasa);border-radius:8px}
 .etq{display:inline-block;padding:4px 8px;border-radius:6px;background:var(--cartao);border:1px solid var(--linha);
   font-family:var(--t-texto);font-size:12.5px;font-weight:600}
 /* relevância: da mais forte (1) à mais clara (3), só com as cores que já existem */
@@ -2833,10 +2841,17 @@ function valorDaCelula(l,campo){
   var v=String(l[campo]==null?'':l[campo]);
   if(campo==='relevancia')return {cru:v,texto:v,html:v?'<span class="etq rel-'+esc(v)+'">'+esc(v)+'</span>':vago};
   if(campo==='genero')return {cru:v,texto:v,html:v?'<span class="etq">'+esc(v)+'</span>':vago};
-  // a célula de tom mostra só o tom; o nome por extenso vai no title e no nome para o leitor de tela
-  if(campo==='tomOriginal'||campo==='tomShow')return {cru:v,texto:tomComNome(v),html:v?esc(v):vago};
+  // a célula de tom mostra só o tom; o nome por extenso vai no title e no nome para o leitor de tela.
+  // O que não é um tom ("S#") ganha a marca de atenção, e o title e o leitor de tela dizem o que fazer
+  if(campo==='tomOriginal'||campo==='tomShow'){
+    if(tomComAtencao(v))return {cru:v,texto:v+'. '+TXT_TOM_ATENCAO,dica:TXT_TOM_ATENCAO,html:MARCA_TOM_ATENCAO+esc(v)};
+    return {cru:v,texto:tomComNome(v),html:v?esc(v):vago};
+  }
   return {cru:v,texto:v,html:v?esc(v):vago};
 }
+// A marca de atenção do tom que não é um tom, na célula e no cartão. O texto dela é lido junto com o nome do botão.
+var TXT_TOM_ATENCAO='Não é um tom. Escolha um da lista.';
+var MARCA_TOM_ATENCAO='<span class="tom-atencao" title="'+TXT_TOM_ATENCAO+'" aria-hidden="true">!</span>';
 // função colunasDaArea: devolve as colunas da tabela da área que está na tela.
 function colunasDaArea(){
   return modoAtual==='musicas'?COLUNAS_BANCO:COLUNAS_SETLIST;
@@ -2857,7 +2872,7 @@ function botaoDaCelula(l,campo,classe){
   // no cartão do celular o botão da ordem diz o que o toque faz
   var rotulo=campo==='ordem'&&!comTabela.matches?'Ordem '+l.posicao+'. Mudar a ordem':nome+' de '+(l.titulo||'Sem título')+': '+(v.texto||'vazio');
   return '<button class="'+classe+'" data-campo="'+campo+'" data-chave="'+esc(l.id+'|'+campo)+'" data-valor="'+esc(v.cru)+'" '+
-    (v.texto&&!noCartao?'title="'+esc(v.texto)+'" ':'')+
+    (v.texto&&!noCartao?'title="'+esc(v.dica||v.texto)+'" ':'')+
     'aria-label="'+esc(rotulo)+'">'+
     (noCartao?'<span class="rot">'+esc(nome)+'</span>':'')+valor+'</button>';
 }
@@ -2873,7 +2888,7 @@ function botaoCurto(l,campo){
   }
   if(campo==='tomShow'){
     var nomeTom=nomeDoTom(l.tomShow);
-    html=l.tomShow?'<span class="cel-tom">'+esc(l.tomShow)+'</span>'+(nomeTom?' - '+esc(nomeTom):''):'<span class="vago">sem tom</span>';
+    html=l.tomShow?(tomComAtencao(l.tomShow)?MARCA_TOM_ATENCAO:'')+'<span class="cel-tom">'+esc(l.tomShow)+'</span>'+(nomeTom?' - '+esc(nomeTom):''):'<span class="vago">sem tom</span>';
   }
   return '<button class="org-campo" data-campo="'+campo+'" data-chave="'+esc(l.id+'|'+campo)+'" data-valor="'+esc(v.cru)+'" '+
     'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+(v.texto||(campo==='tomShow'?'sem tom':'vazio')))+'">'+
@@ -3122,7 +3137,7 @@ function pintarOrganizar(){
   var rolagem=tela.scrollTop;
   repintandoOrg=true;
   el('o-corpo').innerHTML=(linhas.length?(comTabela.matches?htmlDaTabela(linhas):htmlDosCartoes(linhas)):vazio)+
-    listaDeGeneros('lista-generos-org')+listaDeTons('lista-tons-org');
+    listaDeGeneros('lista-generos-org');
   repintandoOrg=false;
   ajustarCaixaOrg();
   ajustarEtiquetas();
@@ -3170,27 +3185,37 @@ function gravarCampo(r){
   return gravar(r.caminhos);
 }
 // função editarNaCelula: troca o botão da célula por um campo de edição, no computador. A alteração é guardada ao
-// sair do campo ou com Enter; Esc desfaz. valorInicial é o que já tinha sido digitado antes de um redesenho.
+// sair do campo ou com Enter; Esc desfaz. A relevância e os tons são listas fechadas: guardam ao escolher.
+// valorInicial é o que já tinha sido digitado ou escolhido antes de um redesenho.
 function editarNaCelula(b,valorInicial){
   var campo=b.dataset.campo,linha=b.closest('tr'),id=linha.dataset.id,idItem=linha.dataset.item,cancelou=false,terminou=false;
-  var inp=document.createElement(campo==='relevancia'?'select':'input');
+  var ehTom=campo==='tomOriginal'||campo==='tomShow',ehLista=ehTom||campo==='relevancia';
+  // aberto é o valor de quando a célula abriu pela primeira vez; ele atravessa os redesenhos junto com o digitado
+  var aberto=editandoOrg&&editandoOrg.chave===b.dataset.chave?editandoOrg.aberto:b.dataset.valor;
+  var inp=document.createElement(ehLista?'select':'input');
   inp.className='editor';
   inp.setAttribute('aria-label',campo==='titulo-item'?'Texto':nomeDaColuna(campo));
   if(campo==='relevancia')inp.innerHTML=opcoes([['','—'],['1','1'],['2','2'],['3','3']],'');
+  // as opções de tom saem do valor de quando a célula abriu: se ele está fora da lista, continua sendo uma opção
+  // mesmo depois de um redesenho, e sair sem escolher não troca nada
+  if(ehTom)inp.innerHTML=htmlDasOpcoesDeTom(aberto);
   if(campo==='genero')inp.setAttribute('list','lista-generos-org');
-  if(campo==='tomOriginal'||campo==='tomShow'){inp.setAttribute('list','lista-tons-org');inp.setAttribute('autocapitalize','off');}
   if(campo==='ordem')inp.setAttribute('inputmode','numeric');
   inp.autocomplete='off';
   inp.value=valorInicial===undefined?b.dataset.valor:valorInicial;
   // a linha deixa de arrastar enquanto se digita, senão o mouse não seleciona o texto do campo
   var arrastava=linha.getAttribute('draggable');
   linha.removeAttribute('draggable');
-  b.hidden=true;b.parentNode.insertBefore(inp,b);
-  // aberto é o valor de quando a célula abriu pela primeira vez; ele atravessa os redesenhos junto com o digitado
-  var aberto=editandoOrg&&editandoOrg.chave===b.dataset.chave?editandoOrg.aberto:b.dataset.valor;
+  // a coluna de tom é estreita para "G#m - Sol sustenido menor": a célula continua mostrando só o tom, com a borda
+  // de edição, e a lista fica por cima dela, sem aparecer fechada
+  if(ehTom){inp.classList.add('por-cima');b.classList.add('aberta');}else b.hidden=true;
+  b.parentNode.insertBefore(inp,b);
   editandoOrg={chave:b.dataset.chave,valor:inp.value,aberto:aberto};
   inp.focus();
   if(inp.select&&valorInicial===undefined)inp.select();
+  // a lista de tom já abre no mesmo clique que abriu a célula. Nem todo navegador tem showPicker, e ele recusa
+  // abrir sem um clique do músico: nos dois casos a lista fica fechada na célula e abre com outro clique ou com espaço
+  if(ehTom&&valorInicial===undefined&&inp.showPicker){try{inp.showPicker();}catch(e){}}
   // função terminar: tira o campo, volta o botão e grava o que mudou. Não redesenha a tabela aqui: o clique que
   // tirou o foco do campo pode ser em outra célula, e redesenhar agora engoliria esse clique.
   function terminar(){
@@ -3199,7 +3224,7 @@ function editarNaCelula(b,valorInicial){
     terminou=true;
     var v=inp.value;
     editandoOrg=null;
-    inp.remove();b.hidden=false;
+    inp.remove();b.hidden=false;b.classList.remove('aberta');
     if(arrastava)linha.setAttribute('draggable',arrastava);
     // sem mudança do músico nada é gravado: o valor que outro aparelho pôs no banco com a célula aberta continua
     if(cancelou||!foiEditado(aberto,v))return;
@@ -3211,7 +3236,7 @@ function editarNaCelula(b,valorInicial){
     gravar(r.caminhos,TXT_NAO_GUARDOU_CURTO).then(function(ok){if(!ok)pintarOrganizar();});
   }
   inp.onblur=terminar;
-  inp.onchange=function(){if(campo==='relevancia')terminar();};
+  inp.onchange=function(){if(ehLista)terminar();};
   inp.onkeydown=function(e){
     if(e.key==='Enter'){e.preventDefault();terminar();}
     else if(e.key==='Escape'){e.stopPropagation();cancelou=true;terminar();}
@@ -3219,12 +3244,14 @@ function editarNaCelula(b,valorInicial){
 }
 // função modalTexto: janela com um campo só, para alterar um texto no celular: a alteração só é guardada ao tocar em
 // "Salvar". rotulo é o nome do campo, lista é o id de uma lista de sugestões (ou vazio) e caminhos(valor) devolve
-// {caminhos, erro}.
-function modalTexto(titulo,rotulo,valor,lista,numerico,caminhos){
+// {caminhos, erro}. Com htmlOpcoes (as opções prontas, já com a escolhida), o campo é uma lista fechada no lugar
+// do campo de digitar.
+function modalTexto(titulo,rotulo,valor,lista,numerico,caminhos,htmlOpcoes){
   abrirModal(titulo,
     '<div class="campo"><label for="t-valor">'+esc(rotulo)+'</label>'+
+    (htmlOpcoes?'<select id="t-valor">'+htmlOpcoes+'</select>':
     '<input id="t-valor" autocomplete="off" autocapitalize="off"'+(lista?' list="'+lista+'"':'')+(numerico?' inputmode="numeric"':'')+
-    ' value="'+esc(valor)+'"><p class="campo-erro" id="t-erro" role="alert" hidden></p></div>'+
+    ' value="'+esc(valor)+'">')+'<p class="campo-erro" id="t-erro" role="alert" hidden></p></div>'+
     '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
     '<button class="b-salvar" id="t-salvar">Salvar</button></div>',
   function(m){
@@ -3242,7 +3269,8 @@ function modalTexto(titulo,rotulo,valor,lista,numerico,caminhos){
     }
     b.onclick=salvar;
     el('t-valor').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();salvar();}};
-    setTimeout(function(){var c=el('t-valor');if(c){c.focus();c.select();}},60);
+    // a lista fechada não tem texto para selecionar
+    setTimeout(function(){var c=el('t-valor');if(c){c.focus();if(c.select)c.select();}},60);
   });
 }
 // função modalEscolha: janela para marcar opções (várias, ou uma só quando unica é verdadeiro). A escolha só é
@@ -3314,9 +3342,10 @@ function editarCampo(b){
       return Object.keys(mudancas).length?caminhosDoCampo(id,idItem,'relevancia',Object.keys(agora)[0]||''):{caminhos:{},erro:''};});
     return;
   }
-  var lista=campo==='genero'?'lista-generos-org':(campo==='tomOriginal'||campo==='tomShow'?'lista-tons-org':'');
-  modalTexto(nome||(b.dataset.valor||'Texto'),campo==='titulo-item'?'Texto':nomeDaColuna(campo),b.dataset.valor,lista,campo==='ordem',
-    function(v){return caminhosDoCampo(id,idItem,campo,v);});
+  var ehTom=campo==='tomOriginal'||campo==='tomShow';
+  modalTexto(nome||(b.dataset.valor||'Texto'),campo==='titulo-item'?'Texto':nomeDaColuna(campo),b.dataset.valor,
+    campo==='genero'?'lista-generos-org':'',campo==='ordem',
+    function(v){return caminhosDoCampo(id,idItem,campo,v);},ehTom?htmlDasOpcoesDeTom(b.dataset.valor):'');
 }
 // função criarPelaLinha: cria a música da linha "Nova música" de "Todas as músicas" no banco, sem pôr em nenhum
 // setlist, mesmo com um no filtro. Sem nome não cria; sem cantor não cria e pede o cantor; com nome repetido, pergunta antes.
@@ -3810,21 +3839,16 @@ function irPara(d){
 }
 
 /* ===== formulário ===== */
-// função listaDeTons: devolve a lista de sugestões dos campos de tom, com o id pedido (o formulário e o Organizar
-// podem estar na página ao mesmo tempo, e cada um precisa da sua).
-function listaDeTons(id){
-  var ts=['C','Cm','C#','C#m','Db','D','Dm','D#','D#m','Eb','Ebm','E','Em','F','Fm','F#','F#m',
-          'G','Gm','G#','G#m','Ab','Abm','A','Am','Bb','Bbm','B','Bm'];
-  // cada sugestão traz o nome do tom ao lado; o navegador pode mostrar ou não (o nome também está no cartão e no title)
-  return '<datalist id="'+id+'">'+ts.map(function(t){
-    return '<option value="'+t+'" label="'+esc(tomComNome(t))+'"></option>';}).join('')+'</datalist>';
-}
-var DATALIST=listaDeTons('lista-tons');
-// função htmlDoSelectDeTom: recebe o id do campo e o tom guardado e devolve a lista fechada de tom (um <select>),
-// com o valor guardado escolhido. O valor de cada opção é só o tom ("Em"); o nome é só para ler.
-function htmlDoSelectDeTom(id,valor){
+// função htmlDasOpcoesDeTom: recebe o tom guardado e devolve as opções da lista de tom em HTML, com ele escolhido.
+// O valor de cada opção é só o tom ("Em"); o nome é só para ler. Serve ao formulário, à célula e à janela do celular.
+function htmlDasOpcoesDeTom(valor){
   var v=String(valor==null?'':valor);
-  return '<select id="'+esc(id)+'">'+opcoes(opcoesDeTom(v).map(function(o){return [o.valor,o.texto];}),v)+'</select>';
+  return opcoes(opcoesDeTom(v).map(function(o){return [o.valor,o.texto];}),v);
+}
+// função htmlDoSelectDeTom: recebe o id do campo e o tom guardado e devolve a lista fechada de tom (um <select>),
+// com o valor guardado escolhido.
+function htmlDoSelectDeTom(id,valor){
+  return '<select id="'+esc(id)+'">'+htmlDasOpcoesDeTom(valor)+'</select>';
 }
 function abrirForm(){
   var it=itemAtual();
@@ -3861,9 +3885,9 @@ function abrirForm(){
       '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div>'+
       '<p class="campo-erro" id="f-erro-cantor" role="alert" hidden></p></div>'+
       '<div class="dois"><div class="campo"><label for="f-tom1">Tom original</label>'+
-      '<input id="f-tom1" list="lista-tons" autocapitalize="off" value="'+esc(it.tomOriginal||'')+'"></div>'+
+      htmlDoSelectDeTom('f-tom1',it.tomOriginal)+'</div>'+
       '<div class="campo"><label for="f-tom2">Tom no show</label>'+
-      '<input id="f-tom2" list="lista-tons" autocapitalize="off" value="'+esc(it.tomShow||'')+'"></div></div>'+DATALIST+
+      htmlDoSelectDeTom('f-tom2',it.tomShow)+'</div></div>'+
       '<div class="campo"><label for="f-linkc">Link da cifra</label>'+
       '<input id="f-linkc" type="url" inputmode="url" placeholder="https://..." value="'+esc(it.linkCifra||'')+'"></div>'+
       '<div class="campo"><label for="f-linkv">Link do vídeo</label>'+
