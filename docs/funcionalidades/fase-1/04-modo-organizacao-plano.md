@@ -76,4 +76,9 @@ Decisões de Manoela: cada música tem pelo menos um cantor (T3, T8, T9 e verifi
   - "Organizar" entrou como quinto botão do rodapé da lista, até o menu do plano 06; a tela tem "← Lista" para voltar. O roteiro "com o menu aberto e recolhido" fica para a entrega 6.
   - No celular os filtros ficam em duas colunas e rolam com a página (não ficam presos no topo), para não tomarem a tela.
   - Textos que faltavam no planejamento e no mockup; Manoela pode trocar: "Criar" (botão da linha "Nova música"), "Nenhuma música ainda. Crie a primeira aqui embaixo." (banco vazio), "Treino · <n> de <total>" (selo curto da situação na tabela, como no mockup), "vazio" e "—" (célula sem valor), "← Organizar" (voltar da música aberta pelo Organizar), e os nomes para leitor de tela ("Abrir <música>", "<Coluna> de <música>: <valor>", "Subir", "Descer"). "Excluir", "Tocar de novo pra excluir" e "Excluído." são os que o formulário já usa.
+- Correções da revisão (23/12/2026):
+  - As janelas "Quem canta" e "Setlists" guardam o que estava marcado ao abrir e gravam só o que a janela marcou ou desmarcou (`mudancasDaEscolha`); a célula de texto e a janela de texto só gravam se o músico mudou o valor de quando abriram (`foiEditado`).
+  - Com outro filtro junto do setlist, as linhas não arrastam e a ordem aparece sem poder ser alterada (`ordemLivre`).
+  - O tipo do item e a cor da pessoa só entram na tela com valores conhecidos (`tipoSeguro`, `corSegura`).
+  - Texto novo, opção recomendada, seguida em 23/12/2026; Manoela valida depois: "Não deu pra guardar agora.", quando a célula volta ao valor anterior.
 - Arrastar fica só no computador: no celular, arrastar com o dedo disputa com a rolagem da página e exigiria bem mais código sem biblioteca. No celular, a ordem muda pelo número da coluna "Ordem", que o planejamento já prevê.
