@@ -14,6 +14,8 @@
 /* Layout: uma coluna de palco; ações no rodapé fixo ao alcance do polegar (D-04) */
 /* Claro fixo, a pedido da Manoela (07/11). Não segue o tema do aparelho,
    e o modo palco deixou de ser escuro junto. */
+/* escala (proposta visual aprovada por Manoela, 23/12/2026): texto em 12, 14, 16, 20, 28 e 32 px, cada tamanho com um
+   papel; cantos de 6 (selo), 10 (botão e campo) e 12 px (cartão e janela), além dos botões em pílula */
 :root,:root[data-theme="dark"],:root[data-theme="light"]{
   color-scheme:light;
   --papel:#F3F0EA; --cartao:#FFFFFF; --tinta:#1A1714;
@@ -52,16 +54,16 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   border-bottom:1px solid var(--linha);padding-block:12px 10px}
 .topo-linha{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
 .titulo-show{font-size:28px;line-height:1.05;text-transform:uppercase}
-.sub-show{margin:3px 0 0;color:var(--tinta2);font-size:13px}
+.sub-show{margin:3px 0 0;color:var(--tinta2);font-size:14px}
 .icone-btn{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
-  display:grid;place-items:center;font-size:19px;border:1px solid var(--linha);background:var(--cartao)}
+  display:grid;place-items:center;font-size:20px;border:1px solid var(--linha);background:var(--cartao)}
 .busca-caixa{margin-top:10px;position:relative;display:flex;gap:8px}
 .busca-caixa input{flex:1;min-width:0;width:100%;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);
   background:var(--cartao);padding:0 14px}
 .chips{display:flex;gap:7px;overflow-x:auto;margin-top:9px;padding-bottom:3px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;min-height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--linha);
-  background:var(--cartao);font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  background:var(--cartao);font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .chip[aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca);color:var(--tinta)}
 /* no celular os filtros de pessoa e de situação ficam atrás do botão "Filtrar", ao lado da busca, como no Organizar
    (plano 06 da Fase 2); continuam valendo fechados. A partir de 720 px o botão some e as fileiras voltam (bloco @media) */
@@ -83,13 +85,13 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .lista-cab .c-artista,.lista-cab .c-notas,.item-artista,.item-notas{display:none}
 .item{width:100%;min-height:58px;padding:8px 0;text-align:left;border-bottom:1px solid var(--linha)}
 .item-n{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-.num{font-family:var(--t-display);font-size:22px;font-weight:600;color:var(--tinta);line-height:1;
+.num{font-family:var(--t-display);font-size:20px;font-weight:600;color:var(--tinta);line-height:1;
   font-variant-numeric:tabular-nums}
 .item-corpo{min-width:0;display:flex;flex-direction:column;gap:2px}
 .item-titulo{font-family:var(--t-display);font-size:20px;font-weight:600;line-height:1.1;
   text-transform:uppercase;overflow-wrap:anywhere}
 .item-sub{font-size:14px;color:var(--tinta2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tom{font-family:var(--t-mono);font-size:13px;font-weight:600;color:var(--tom);white-space:nowrap}
+.tom{font-family:var(--t-mono);font-size:14px;font-weight:600;color:var(--tom);white-space:nowrap}
 .tom-sem{color:var(--tinta2)}
 .marcas{font-size:12px;color:var(--tinta2)}
 .ic-nota{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:var(--tinta2);
@@ -98,12 +100,12 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .item-status{justify-self:end}
 /* círculo de quem canta: a inicial na cor da pessoa (--cor, posta no style); dois cantores se sobrepõem um pouco */
 .circ{display:inline-grid;place-items:center;flex:0 0 auto;box-sizing:border-box;width:28px;height:28px;border-radius:50%;
-  border:2px solid var(--cor);background:color-mix(in srgb,var(--cor) 15%,transparent);font-size:13px;font-weight:700;
+  border:2px solid var(--cor);background:color-mix(in srgb,var(--cor) 15%,transparent);font-size:14px;font-weight:700;
   color:var(--tinta);line-height:1}
 .circ+.circ{margin-left:-10px}
 /* coluna Status: no treino, quantos marcaram e um tracinho por pessoa; Ensaio e Pronta por extenso (Pronta com ✓,
    para a cor não ser o único sinal) */
-.st{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:var(--t-mono);font-size:13px;font-weight:600;
+.st{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:var(--t-mono);font-size:14px;font-weight:600;
   white-space:nowrap;font-variant-numeric:tabular-nums}
 .tracos{display:flex;gap:2px}
 .tracos i{width:5px;height:4px;border-radius:2px;background:var(--linha)}
@@ -133,7 +135,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .vazio-acao{display:flex;justify-content:center;margin-top:16px}
 /* linha do item aberto na tela da música: só se vê em tela larga, com a lista ao lado da música (bloco @media no fim).
    Usa a mesma marca do modo atual no menu: fundo claro e borda forte */
-#lista li.aberta{background:var(--cartao);outline:2px solid var(--tinta);border-radius:8px;margin-inline:-8px;padding-inline:8px}
+#lista li.aberta{background:var(--cartao);outline:2px solid var(--tinta);border-radius:10px;margin-inline:-8px;padding-inline:8px}
 
 /* menu: um nav só. No celular fica embaixo; a partir de 720 px vai para a lateral esquerda (bloco @media no fim).
    Fica acima das telas Organizar e Palco (z-index 45) e abaixo da tela da música e das janelas.
@@ -144,7 +146,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 /* no celular cada modo é só o nome, sem ícone (as dicas "pra tocar" saíram na proposta visual de 23/12/2026) */
 .rodape>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid transparent;
-  background:transparent;font-size:13px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:transparent;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
   white-space:nowrap;line-height:16px}
 .rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
 /* o modo atual tem fundo de papel e uma barra escura em cima (no computador, à esquerda); o Palco, que já é cheio,
@@ -160,14 +162,14 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   background:var(--papel);display:flex;align-items:center;gap:4px;text-align:left}
 #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
 .set-txt{flex:1;min-width:0;display:flex;flex-direction:column}
-.set-rot{font-size:11px;font-weight:700;letter-spacing:.06em;line-height:12px;text-transform:uppercase;color:var(--tinta2)}
+.set-rot{font-size:12px;font-weight:700;letter-spacing:.06em;line-height:12px;text-transform:uppercase;color:var(--tinta2)}
 .set-nome{font-family:var(--t-display);font-size:20px;font-weight:700;line-height:20px;text-transform:uppercase;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* no celular, nome que não cabe numa linha passa a até duas, em letra menor, para o botão não ficar mais alto que os
    vizinhos (12 + 2 × 15 px cabem nos 46 de --toque); o que não couber nem assim termina em reticências (plano 06).
    A classe é posta por medirNomeDoSetlist, que mede o nome numa linha só; no computador ela nunca é posta */
 .set-nome.nome-longo{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;
-  overflow-wrap:anywhere;font-size:15px;line-height:15px}
+  overflow-wrap:anywhere;font-size:16px;line-height:15px}
 /* no celular a folha sobe: a seta aponta para cima */
 .set-seta{flex:0 0 auto;width:16px;height:16px;transform:rotate(180deg)}
 /* no celular "Todas as músicas" e os Ajustes ficam na folha do seletor; em "Todas as músicas" é o botão do setlist
@@ -200,13 +202,13 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   border-bottom:1px solid var(--palco-linha);padding-block:10px;
   padding-top:calc(10px + env(safe-area-inset-top,0px));flex:0 0 auto}
 .m-btn{min-height:var(--toque);min-width:var(--toque);padding:0 13px;border-radius:10px;
-  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-size:13px;font-weight:600;
+  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-size:14px;font-weight:600;
   display:grid;place-items:center}
-.m-contador{font-family:var(--t-mono);font-size:13px;color:var(--palco-tinta2);font-variant-numeric:tabular-nums}
+.m-contador{font-family:var(--t-mono);font-size:14px;color:var(--palco-tinta2);font-variant-numeric:tabular-nums}
 .m-rolagem{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
   padding-bottom:calc(var(--toque) + 26px)}
 .m-cabeca{padding-block:15px 11px;border-bottom:1px solid var(--palco-linha)}
-.m-titulo{font-size:31px;line-height:1.04;text-transform:uppercase}
+.m-titulo{font-size:32px;line-height:1.04;text-transform:uppercase}
 .m-artista{color:var(--acorde);font-size:14px;font-weight:600;margin-top:3px}
 /* linha do artista com a situação à direita (plano 05 da Fase 2): o artista é cortado com reticências e a situação
    fica inteira. O botão tem a altura de toque, mas as margens negativas não deixam a linha crescer por causa dele */
@@ -222,28 +224,28 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .m-faixa>div:first-child{padding-left:0}
 .m-faixa>div+div{border-left:1px solid var(--palco-linha)}
 .m-faixa dt{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--palco-tinta2)}
-.m-faixa dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:15px;font-weight:600}
+.m-faixa dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:16px;font-weight:600}
 .m-faixa .circ{width:24px;height:24px;font-size:12px}
 .m-quem{display:inline-flex;align-items:center;gap:6px}
 .m-tom{font-family:var(--t-mono);font-weight:700;color:var(--tom);white-space:nowrap}
 .m-tom small{font-size:12px;font-weight:600}
 .m-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
 .m-links .m-link{justify-content:center;min-height:var(--toque);border-color:transparent;background:var(--papel);font-size:14px}
-.m-link{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--palco-linha);
-  color:var(--palco-tinta);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;
+.m-link{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--palco-linha);
+  color:var(--palco-tinta);font-size:12px;font-weight:600;display:inline-flex;align-items:center;
   gap:5px;text-decoration:none}
 .abas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 4px;position:sticky;top:0;
   background:var(--palco-fundo);z-index:2}
 /* as abas são um trilho de papel (::before) com o fundo escuro da aba escolhida (::after) por cima; --aba-i (0, 1 ou 2)
    é posto por renderAbas, e o fundo desliza até a aba tocada */
 .abas::before{content:"";position:absolute;inset:12px 0;border-radius:12px;background:var(--papel)}
-.abas::after{content:"";position:absolute;top:16px;bottom:16px;left:4px;width:calc((100% - 8px) / 3);border-radius:9px;
+.abas::after{content:"";position:absolute;top:16px;bottom:16px;left:4px;width:calc((100% - 8px) / 3);border-radius:10px;
   background:var(--palco-tinta);transform:translateX(calc(var(--aba-i,0) * 100%))}
 .aba{position:relative;z-index:1;min-height:40px;border:0;background:none;color:var(--palco-tinta);font-size:14px;font-weight:600}
 .aba[aria-selected="true"]{color:var(--palco-fundo)}
 #m-conteudo{padding-bottom:22px}
 .letra-bloco{margin:0 0 17px;padding-left:12px;border-left:3px solid var(--palco-linha)}
-.letra-voz{font-family:var(--t-display);font-size:13px;font-weight:700;text-transform:uppercase;
+.letra-voz{font-family:var(--t-display);font-size:14px;font-weight:700;text-transform:uppercase;
   letter-spacing:.1em;margin-bottom:5px}
 .letra-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
   font-size:var(--tam,21px);font-family:var(--t-texto)}
@@ -267,7 +269,7 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 /* a linha "Tom:" no alto da aba Cifra, com o tom em laranja, como no PDF */
 .cifra-tom{margin:4px 0 0;font-family:var(--t-texto);font-size:14px;line-height:1.55;color:var(--palco-tinta)}
 .cifra-tom span{color:var(--acorde);font-weight:700}
-.cifra-nota{margin:4px 0 0;font-family:var(--t-texto);font-size:13px;line-height:1.4;color:var(--palco-tinta2)}
+.cifra-nota{margin:4px 0 0;font-family:var(--t-texto);font-size:14px;line-height:1.4;color:var(--palco-tinta2)}
 .cifra-corrido{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .cifra-corrido b{color:var(--acorde);font-weight:700}
 .sem{color:var(--palco-tinta2);font-size:14px;line-height:1.55;padding:26px 0}
@@ -276,27 +278,27 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   padding:7px max(16px,env(safe-area-inset-left,0px));
   padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
 .m-rodape .nav{flex:1;min-height:var(--toque);border-radius:10px;border:1px solid var(--palco-linha);
-  color:var(--palco-tinta);font-size:13px;font-weight:600}
+  color:var(--palco-tinta);font-size:14px;font-weight:600}
 .m-rodape .nav:disabled{opacity:.3}
 /* "Próxima" é a ação mais usada no palco: botão cheio, escuro */
 .m-rodape #m-proxima{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
 .m-rodape .tam{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
-  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-family:var(--t-display);font-size:17px;font-weight:700}
+  border:1px solid var(--palco-linha);color:var(--palco-tinta);font-family:var(--t-display);font-size:16px;font-weight:700}
 
 /* ---------- FORMULÁRIO ---------- */
 .form{padding-block:15px 26px}
 .campo{margin-bottom:13px}
 .campo label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;
   letter-spacing:.07em;color:var(--palco-tinta2);margin-bottom:5px}
-.campo input,.campo select,.campo textarea{width:100%;min-height:var(--toque);border-radius:9px;
+.campo input,.campo select,.campo textarea{width:100%;min-height:var(--toque);border-radius:10px;
   border:1px solid var(--linha);background:var(--papel);color:var(--tinta);padding:11px 13px}
-.campo textarea{min-height:130px;font-family:var(--t-mono);font-size:13px;line-height:1.55;
+.campo textarea{min-height:130px;font-family:var(--t-mono);font-size:14px;line-height:1.55;
   white-space:pre;resize:vertical}
 .campo textarea.letra{font-family:var(--t-texto);white-space:pre-wrap;font-size:14px}
 .dois{display:flex;gap:9px}.dois>*{flex:1;min-width:0}
 .marcadores{display:flex;flex-wrap:wrap;gap:7px}
 .marcador{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--palco-linha);
-  color:var(--palco-tinta);font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+  color:var(--palco-tinta);font-size:14px;font-weight:600;display:flex;align-items:center;gap:7px}
 .marcador[aria-pressed="true"]{border-color:currentColor}
 .ajuda{font-size:12px;color:var(--palco-tinta2);line-height:1.5;margin:5px 0 0}
 .form-acoes{display:flex;gap:9px;margin-top:19px}
@@ -304,7 +306,7 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .b-salvar{background:var(--palco-tinta);color:var(--palco-fundo)}
 .b-cancelar{border:1px solid var(--palco-linha);color:var(--palco-tinta)}
 .b-excluir{width:100%;min-height:var(--toque);border-radius:10px;border:1px solid #D8B4AD;
-  color:#A63A2B;font-size:13px;font-weight:600;margin-top:11px;background:none}
+  color:#A63A2B;font-size:14px;font-weight:600;margin-top:11px;background:none}
 .b-excluir.confirma{background:#F7E2DE;border-color:#A63A2B;color:#7A251A}
 
 /* ---------- MODAIS ---------- */
@@ -315,7 +317,7 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .modal-topo{position:sticky;top:0;background:var(--cartao);border-bottom:1px solid var(--linha);
   display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;z-index:2}
-.modal-topo h2{font-size:21px;text-transform:uppercase}
+.modal-topo h2{font-size:20px;text-transform:uppercase}
 .modal-corpo{padding-block:15px}
 .modal .campo label{color:var(--tinta2)}
 .modal .campo input,.modal .campo select,.modal .campo textarea{
@@ -323,17 +325,17 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .modal .b-salvar{background:var(--brasa);color:#FFF}
 .modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
 /* janela "Colar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Abrir a cifra no site" */
-.colar-musica{margin:0 0 8px;font-size:15px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.colar-musica{margin:0 0 8px;font-size:16px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .colar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
 .colar-acoes .texto-btn{flex:1 1 auto;display:grid;place-items:center;text-decoration:none;color:var(--tinta)}
 .b-salvar:disabled{opacity:.5}
-.previa{border:1px solid var(--linha);border-radius:11px;overflow:hidden;margin-top:11px}
+.previa{border:1px solid var(--linha);border-radius:10px;overflow:hidden;margin-top:11px}
 .previa-cab{background:var(--papel);border-bottom:1px solid var(--linha);padding:9px 12px;
   font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tinta2)}
 .previa-corpo{padding:11px 12px;max-height:190px;overflow:auto;font-family:var(--t-mono);
   font-size:12px;line-height:1.6;white-space:pre;margin:0}
-.previa-corpo.fluido{white-space:pre-wrap;font-family:var(--t-texto);font-size:13px}
-.aviso{border-radius:10px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:11px;
+.previa-corpo.fluido{white-space:pre-wrap;font-family:var(--t-texto);font-size:14px}
+.aviso{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:11px;
   border:1px solid var(--linha);background:var(--papel)}
 .aviso.cuidado{border-color:var(--brasa);background:var(--brasa-fraca)}
 .pessoa-linha{display:flex;gap:8px;align-items:center;margin-bottom:9px}
@@ -345,12 +347,12 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .copias{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .copia-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 12px;
   border:1px solid var(--linha);border-radius:10px;background:var(--cartao)}
-.copia-info{flex:1 1 180px;min-width:0;margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.copia-info{flex:1 1 180px;min-width:0;margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .copia-info .etq{margin-left:4px;padding:2px 6px;font-size:12px}
 .copia-acoes{display:flex;gap:8px;flex:0 0 auto}
 .copias-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .copias-botoes .texto-btn{flex:1 1 auto}
-.copias-vazio{margin:8px 0 0;font-size:13px;color:var(--tinta2)}
+.copias-vazio{margin:8px 0 0;font-size:14px;color:var(--tinta2)}
 /* janela "Restaurar": o que há hoje no banco e o que há na cópia */
 .restaurar-resumo{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 /* importar PDF, em "Colar várias": uma linha por PDF, com o arquivo, a música, a leitura, "Guardar em" e "Deixar de fora" */
@@ -359,7 +361,7 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .pdf-linha .aviso{margin-top:8px}
 .pdf-arquivo{margin:0;font-size:12px;color:var(--tinta2);overflow-wrap:anywhere}
 .pdf-musica{margin:4px 0 0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
-.pdf-leitura{margin:4px 0 0;font-size:13px;color:var(--tinta2)}
+.pdf-leitura{margin:4px 0 0;font-size:14px;color:var(--tinta2)}
 .pdf-linha .campo{margin:8px 0 0}
 .pdf-linha .texto-btn{width:100%;margin-top:8px}
 
@@ -368,10 +370,10 @@ body.arrastando,body.arrastando *{cursor:col-resize}
    no computador é uma lista suspensa embaixo do botão do menu (bloco @media no fim).
    Fica acima do menu e da tela da música e abaixo das janelas. Espaços na escala 4, 8, 12, 16 e 24 px. */
 .texto-btn{min-height:var(--toque);padding:0 12px;border-radius:10px;border:1px solid var(--linha);
-  background:var(--cartao);font-size:13px;font-weight:600}
+  background:var(--cartao);font-size:14px;font-weight:600}
 .b-largo{width:100%;min-height:var(--toque);padding:0 16px;border-radius:10px;background:var(--brasa);color:var(--cartao);
   font-size:14px;font-weight:700}
-.selo{flex:0 0 auto;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+.selo{flex:0 0 auto;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   padding:4px 8px;border-radius:6px;background:var(--brasa);color:var(--cartao);white-space:nowrap}
 #seletor{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
 body.seletor-aberto{overflow:hidden}
@@ -379,7 +381,7 @@ body.seletor-aberto{overflow:hidden}
   border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 .sel-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;
   border-bottom:1px solid var(--linha)}
-.sel-topo h2{font-size:22px;text-transform:uppercase}
+.sel-topo h2{font-size:20px;text-transform:uppercase}
 .sel-corpo{padding:16px;display:flex;flex-direction:column;gap:16px}
 #sel-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 #sel-lista:empty{display:none}
@@ -392,7 +394,7 @@ body.seletor-aberto{overflow:hidden}
 .sel-nome-linha{display:flex;align-items:center;gap:8px;min-width:0}
 .sel-nome{min-width:0;font-family:var(--t-display);font-size:20px;font-weight:700;line-height:1;text-transform:uppercase;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sel-resumo{font-size:13px;color:var(--tinta2)}
+.sel-resumo{font-size:14px;color:var(--tinta2)}
 .ic-linha{flex:0 0 auto;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sel-marca{stroke:var(--brasa);stroke-width:2}
 .sel-pe{border-top:1px solid var(--linha);padding-top:16px;display:flex;gap:8px}
@@ -411,11 +413,11 @@ body.seletor-aberto{overflow:hidden}
 .marcador.regra .ic-linha{width:14px;height:14px;stroke:var(--brasa);stroke-width:2;display:none}
 .marcador.regra[aria-pressed="true"] .ic-linha{display:block}
 .marcador.regra .ponto{width:8px;height:8px}
-.regras-ajuda{margin:0;font-size:13px;line-height:1.5;color:var(--tinta2)}
+.regras-ajuda{margin:0;font-size:14px;line-height:1.5;color:var(--tinta2)}
 .regras-ajuda strong{color:var(--tinta)}
 /* o botão de apagar reaproveita .b-excluir, que sozinho ocupa a linha inteira; ao lado de outro botão, divide a linha */
 .form-acoes .b-excluir{width:auto;margin-top:0}
-.confirma-txt{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.confirma-txt{margin:0;font-size:16px;line-height:1.5;overflow-wrap:anywhere}
 .campo-erro{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--perigo)}
 /* escolha única da janela "Novo setlist": dois botões de rádio com a área de toque inteira */
 .escolhas{border:0;margin:0 0 13px;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
@@ -431,30 +433,30 @@ body.seletor-aberto{overflow:hidden}
 .sit-ensaio{background:var(--brasa-fraca);color:var(--tinta);border-color:var(--brasa)}
 .sit-pronta{background:var(--ok);color:var(--cartao);border-color:var(--ok)}
 /* botão de situação (hoje só os da janela "Situação"; na tela da música a situação fica em .m-sit) */
-button.sit{min-height:38px;padding:0 12px;border-radius:8px;font-size:13px}
+button.sit{min-height:38px;padding:0 12px;border-radius:10px;font-size:14px}
 /* filtros de situação: segunda fileira de chips, com a área de toque inteira */
 .chip.alto{min-height:var(--toque);border-radius:calc(var(--toque) / 2)}
 .quem-lista{display:flex;flex-direction:column;gap:9px;margin-top:12px}
 .quem-btn{min-height:54px;border-radius:12px;border:1px solid var(--linha);background:var(--cartao);padding:0 16px;
-  display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;text-align:left;width:100%}
+  display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600;text-align:left;width:100%}
 .quem-btn .ponto{width:12px;height:12px}
 .quem-btn[aria-pressed="true"]{border-color:var(--tinta)}
 .treinos{display:flex;flex-direction:column;gap:7px;margin:12px 0}
 .treino-linha{min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);background:var(--cartao);padding:0 14px;
-  display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600;text-align:left;width:100%;color:var(--tinta)}
+  display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;text-align:left;width:100%;color:var(--tinta)}
 .treino-linha .ponto{width:11px;height:11px}
 .treino-linha .nome{flex:1;min-width:0;overflow-wrap:anywhere}
-.treino-linha .feito{font-size:13px;font-weight:500;color:var(--tinta2)}
+.treino-linha .feito{font-size:14px;font-weight:500;color:var(--tinta2)}
 .treino-linha.marcou{background:var(--brasa-fraca)}
 /* a linha de quem está usando o aparelho é a única que se toca: ganha borda forte */
 button.treino-linha.eu{border-color:var(--tinta)}
 .situacoes{display:flex;flex-wrap:wrap;gap:8px}
-.situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700;justify-content:center}
+.situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:14px;font-weight:700;justify-content:center}
 .situacoes button[aria-pressed="true"]{outline:2px solid var(--tinta);outline-offset:2px}
 /* "Pronta" com a música em Treino individual: desligada, sem a cor de Pronta e com a borda tracejada (plano 05) */
 .situacoes button[aria-disabled="true"]{background:var(--cartao);color:var(--tinta2);border-color:var(--linha);
   border-style:dashed;cursor:not-allowed}
-.st-bloqueio{margin:8px 0 0;font-size:13px;color:var(--tinta2)}
+.st-bloqueio{margin:8px 0 0;font-size:14px;color:var(--tinta2)}
 
 /* ---------- MODO ORGANIZAÇÃO ---------- */
 /* tela por cima da lista e por baixo da tela da música, com rolagem própria (é ela que segura o cabeçalho da tabela) */
@@ -479,7 +481,7 @@ button.treino-linha.eu{border-color:var(--tinta)}
    espaço interno de um jeito. A seta (um triângulo de 10 x 5 px feito com dois degradês, na cor --tinta2) fica a 16 px
    da borda direita; o espaço interno da direita (36 px) deixa 12 px entre ela e o texto, igual ao da esquerda */
 .org-filtros select{min-height:var(--toque);min-width:0;width:100%;border-radius:10px;border:1px solid var(--linha);
-  background:var(--cartao);padding:0 36px 0 12px;font-size:13px;font-weight:600;
+  background:var(--cartao);padding:0 36px 0 12px;font-size:14px;font-weight:600;
   -webkit-appearance:none;appearance:none;text-overflow:ellipsis;
   background-image:linear-gradient(45deg,transparent 50%,var(--tinta2) 50%),linear-gradient(135deg,var(--tinta2) 50%,transparent 50%);
   background-position:calc(100% - 21px) 50%,calc(100% - 16px) 50%;background-size:5px 5px;background-repeat:no-repeat}
@@ -490,7 +492,7 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .org-contagem>span{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:2px 4px}
 .org-contagem>span .ponto{width:8px;height:8px}
 .org-contagem>span strong{grid-column:1 / -1;text-align:center}
-.org-contagem strong{font-family:var(--t-display);font-size:22px;font-weight:700;line-height:1;color:var(--tinta);
+.org-contagem strong{font-family:var(--t-display);font-size:20px;font-weight:700;line-height:1;color:var(--tinta);
   font-variant-numeric:tabular-nums}
 /* a caixa ocupa a largura da área, alinhada com a faixa de contagem. A tabela enche a caixa e nunca fica mais estreita
    que a soma das colunas (htmlDaTabela): as colunas estreitas têm largura fixa e a sobra vai toda para "Música" */
@@ -505,7 +507,7 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .tab thead th{position:sticky;top:0;z-index:2;background:var(--papel)}
 .tab thead th:first-child{border-top-left-radius:10px}
 .tab thead th:last-child{border-top-right-radius:10px}
-.tab thead button{width:100%;min-height:var(--toque);padding:4px 8px;text-align:left;font-size:11.5px;font-weight:700;
+.tab thead button{width:100%;min-height:var(--toque);padding:4px 8px;text-align:left;font-size:12px;font-weight:700;
   letter-spacing:.02em;text-transform:uppercase;color:var(--tinta2);line-height:1.2}
 .tab tbody tr:last-child>*{border-bottom:none;height:calc(var(--toque) + 1px)}
 /* botão que ocupa a célula inteira: tocar nele abre a edição */
@@ -519,8 +521,8 @@ button.treino-linha.eu{border-color:var(--tinta)}
 .cel-varios>*{flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* com "+n" na célula, a etiqueta que ficou deixa o lugar dele */
 .com-mais>*:not(.mais){max-width:calc(100% - 30px)}
-.mais{font-size:12.5px;font-weight:600;color:var(--tinta2)}
-.cel-titulo{font-family:var(--t-display);font-size:19px;font-weight:600;text-transform:uppercase;line-height:1.1}
+.mais{font-size:12px;font-weight:600;color:var(--tinta2)}
+.cel-titulo{font-family:var(--t-display);font-size:20px;font-weight:600;text-transform:uppercase;line-height:1.1}
 .cel-tom{font-family:var(--t-mono);font-weight:600}
 /* o tom do show na cor do tom, na tabela e no cartão; o original fica em tinta */
 .cel[data-campo="tomShow"]{font-family:var(--t-mono);font-weight:600;color:var(--tom)}
@@ -540,18 +542,18 @@ button.treino-linha.eu{border-color:var(--tinta)}
    que continua mostrando só o tom, com a borda de edição */
 .tab td{position:relative}
 .editor.por-cima{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
-.cel.aberta{box-shadow:inset 0 0 0 2px var(--brasa);border-radius:8px}
+.cel.aberta{box-shadow:inset 0 0 0 2px var(--brasa);border-radius:10px}
 .etq{display:inline-block;padding:4px 8px;border-radius:6px;background:var(--cartao);border:1px solid var(--linha);
-  font-family:var(--t-texto);font-size:12.5px;font-weight:600}
+  font-family:var(--t-texto);font-size:12px;font-weight:600}
 /* relevância: da mais forte (1) à mais clara (3), só com as cores que já existem */
 .rel-1{background:var(--brasa);color:var(--cartao);border-color:transparent}
 .rel-2{background:var(--brasa-fraca);border-color:transparent}
 .rel-3{background:var(--papel);color:var(--tinta2);border-color:transparent}
 .cantor{display:inline-flex;align-items:center;gap:4px;font-weight:600}
-.editor{width:100%;min-height:var(--toque);border:2px solid var(--brasa);border-radius:8px;background:var(--cartao);
+.editor{width:100%;min-height:var(--toque);border:2px solid var(--brasa);border-radius:10px;background:var(--cartao);
   color:var(--tinta);padding:0 8px;font-size:14px}
 .linha-bloco>*,.linha-pausa>*{background:var(--papel)}
-.linha-bloco .cel{font-family:var(--t-display);font-size:15px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brasa)}
+.linha-bloco .cel{font-family:var(--t-display);font-size:16px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brasa)}
 .linha-pausa .cel{font-family:var(--t-display);font-size:14px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta2)}
 .cel-acao{text-align:right!important;padding-right:8px!important;overflow:visible!important}
 /* marca de onde a linha arrastada vai cair */
@@ -579,7 +581,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 /* o selo da situação não é cortado no cartão: num celular estreito "Treino · 0 de 5" não cabe numa linha e quebra
    dentro do selo, que fica na largura do campo */
 .org-cartao .org-campo[data-campo="situacao"]>span:last-child{white-space:normal}
-.org-cartao .org-campo .sit{white-space:normal;max-width:100%;padding:0;border:0;background:none;border-radius:0;font-size:15px;
+.org-cartao .org-campo .sit{white-space:normal;max-width:100%;padding:0;border:0;background:none;border-radius:0;font-size:16px;
   font-weight:600;color:var(--tinta)}
 .org-cartao .org-campo .sit-ensaio{color:var(--brasa)}
 .org-cartao .org-campo .sit-pronta{color:var(--ok)}
@@ -587,13 +589,13 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .nome-cartao{flex:1;min-width:0;padding-left:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mais-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* "Tirar" e "Apagar": um toque, com "Desfazer" no aviso. Botão de texto, com a área de toque inteira */
-.b-tirar{min-width:var(--toque);min-height:var(--toque);padding:0 4px;font-size:13px;font-weight:600;color:var(--tinta2);
+.b-tirar{min-width:var(--toque);min-height:var(--toque);padding:0 4px;font-size:14px;font-weight:600;color:var(--tinta2);
   text-decoration:underline;white-space:nowrap}
 .tab .b-tirar{min-height:0;height:var(--toque)}
-.vazio-nota{margin-top:16px!important;font-size:13px}
+.vazio-nota{margin-top:16px!important;font-size:14px}
 .org-campo{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:var(--toque);
-  min-width:0;padding:4px 8px;text-align:left;border-radius:8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
-.org-campo .rot{font-family:var(--t-texto);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+  min-width:0;padding:4px 8px;text-align:left;border-radius:10px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.org-campo .rot{font-family:var(--t-texto);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
 .org-nova{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 #o-erro{margin:0 0 12px}
 /* no cartão do celular as etiquetas podem quebrar de linha, inteiras */
@@ -603,24 +605,24 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
-.faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
+.faixa{background:var(--tinta);color:var(--papel);font-size:12px;line-height:1.4;
   margin:-12px calc(0px - max(16px,env(safe-area-inset-right,0px))) 12px calc(0px - max(16px,env(safe-area-inset-left,0px)));
   padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px))}
 /* o aviso do palco fica dentro do topo, no lugar do contador e com a altura dos botões, para a letra não sair do lugar */
 .aviso-palco{flex:1;min-width:0;height:var(--toque);background:var(--tinta);color:var(--papel);border-radius:10px;
   padding-left:10px;display:flex;align-items:center;gap:8px;overflow:hidden}
-.aviso-palco p{margin:0;flex:1;min-width:0;font-size:12.5px;line-height:1.25}
-.aviso-palco button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:9px;
-  background:var(--papel);color:var(--tinta);font-size:13px;font-weight:700;border:2px solid var(--tinta)}
+.aviso-palco p{margin:0;flex:1;min-width:0;font-size:12px;line-height:1.25}
+.aviso-palco button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:10px;
+  background:var(--papel);color:var(--tinta);font-size:14px;font-weight:700;border:2px solid var(--tinta)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
-  font-size:13px;max-width:min(92vw,420px);line-height:1.4;text-align:center;
+  font-size:14px;max-width:min(92vw,420px);line-height:1.4;text-align:center;
   /* sem a largura do conteúdo, o left:50% faz o aviso longo encolher para metade da tela */
   width:max-content}
 /* aviso com botão ("Desfazer"): o texto à esquerda e o botão à direita, com a área de toque inteira */
 #toast.com-acao{display:flex;align-items:center;gap:16px;padding:4px 4px 4px 16px;text-align:left;font-size:14px}
-#toast button{flex:0 0 auto;min-height:var(--toque);padding:0 16px;border-radius:8px;background:var(--papel);color:var(--tinta);
+#toast button{flex:0 0 auto;min-height:var(--toque);padding:0 16px;border-radius:10px;background:var(--papel);color:var(--tinta);
   font-size:14px;font-weight:700}
 /* janela "Escolher músicas": só a lista rola; a contagem e o botão de adicionar ficam sempre à vista */
 .jan-escolher{gap:12px}
@@ -635,16 +637,16 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .esc-linha[aria-disabled="true"] .esc-caixa{border-color:var(--linha);background:var(--papel)}
 .esc-linha[aria-disabled="true"] .esc-nome{color:var(--tinta2)}
 .esc-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.esc-nome{font-family:var(--t-display);font-size:19px;font-weight:600;line-height:1;text-transform:uppercase;
+.esc-nome{font-family:var(--t-display);font-size:20px;font-weight:600;line-height:1;text-transform:uppercase;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.esc-meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tinta2);min-width:0}
+.esc-meta{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tinta2);min-width:0}
 .esc-meta>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .esc-ja{flex:0 0 auto;background:var(--papel);color:var(--tinta2);border-color:transparent}
 .esc-pe{display:flex;align-items:center;gap:12px}
 #x-conta{flex:1;font-size:14px;font-weight:600}
 .esc-pe .b-salvar{flex:0 0 auto;min-height:var(--toque);padding:0 16px;border-radius:10px;font-size:14px;font-weight:700}
 .esc-pe .b-salvar:disabled{opacity:.4}
-.link-btn{min-height:var(--toque);padding:0;text-align:left;font-size:13px;color:var(--brasa);text-decoration:underline}
+.link-btn{min-height:var(--toque);padding:0;text-align:left;font-size:14px;color:var(--brasa);text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){
   #toast{animation:sobe .22s ease-out}@keyframes sobe{from{opacity:0;transform:translate(-50%,9px)}}
   /* movimento (proposta visual de 23/12/2026): curto, só em resposta a um toque, e só posição e transparência.
@@ -674,7 +676,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:8px;border-top:none;border-right:1px solid var(--linha);
     padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
   /* no computador cada modo é uma linha: ícone e nome */
-  .rodape>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:15px;gap:8px;line-height:1.1}
+  .rodape>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:16px;gap:8px;line-height:1.1}
   .rodape>button:not(.forte):not([aria-current]){font-weight:600}
   .rodape>button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--tinta)}
   .rodape .ico{display:block}
@@ -684,12 +686,12 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .modo-musicas #btn-setlist{border:1px solid var(--linha)}
   .modo-musicas #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
   .menu-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-  .menu-nome{font-family:var(--t-display);font-weight:700;font-size:24px;letter-spacing:.04em;text-transform:uppercase;
+  .menu-nome{font-family:var(--t-display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;
     white-space:nowrap;overflow:hidden}
   /* o seletor fica no alto do menu, acima do Palco: rótulo, botão com o nome e, embaixo, a data e o número de músicas */
   .menu-setlist{flex:0 0 auto;flex-direction:column;gap:4px;margin-bottom:8px}
   .menu-rot{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
-  .menu-resumo{display:block;font-size:13px;color:var(--tinta2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .menu-resumo{display:block;font-size:14px;color:var(--tinta2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #btn-setlist{flex:0 0 auto;padding:0 12px;gap:8px;justify-content:space-between}
   .set-rot,#btn-setlist .ico{display:none}
   .set-seta{width:18px;height:18px;transform:none}
