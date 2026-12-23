@@ -213,16 +213,34 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .m-artista-linha{display:flex;align-items:center;gap:8px;margin-top:3px;min-height:26px}
 .m-artista-linha .m-artista{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m-sit{flex:0 0 auto;margin-left:auto;min-height:var(--toque);margin-block:-10px;padding:0;display:flex;align-items:center}
-.m-dados{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;align-items:center}
-.m-tom{font-family:var(--t-mono);font-size:14px;font-weight:600;padding:5px 11px;border-radius:7px;
-  background:var(--brasa-fraca);color:var(--brasa);white-space:nowrap}
+.m-artista{color:var(--palco-tinta2);font-weight:400}
+/* faixa da música (proposta visual aprovada por Manoela, 23/12/2026): um dado por coluna, rótulo em cima e valor
+   embaixo; os links ficam numa fileira de botões iguais logo abaixo */
+.m-dados{margin-top:12px}
+.m-faixa{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-block:1px solid var(--palco-linha)}
+.m-faixa>div{padding:10px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.m-faixa>div:first-child{padding-left:0}
+.m-faixa>div+div{border-left:1px solid var(--palco-linha)}
+.m-faixa dt{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--palco-tinta2)}
+.m-faixa dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:15px;font-weight:600}
+.m-faixa .circ{width:24px;height:24px;font-size:12px}
+.m-quem{display:inline-flex;align-items:center;gap:6px}
+.m-tom{font-family:var(--t-mono);font-weight:700;color:var(--tom);white-space:nowrap}
+.m-tom small{font-size:12px;font-weight:600}
+.m-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.m-links .m-link{justify-content:center;min-height:var(--toque);border-color:transparent;background:var(--papel);font-size:14px}
 .m-link{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--palco-linha);
   color:var(--palco-tinta);font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;
   gap:5px;text-decoration:none}
-.abas{display:flex;gap:6px;padding-block:11px;position:sticky;top:0;background:var(--palco-fundo);z-index:2}
-.aba{flex:1;min-height:40px;border-radius:9px;border:1px solid var(--palco-linha);
-  color:var(--palco-tinta2);font-size:13px;font-weight:600}
-.aba[aria-selected="true"]{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
+.abas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 4px;position:sticky;top:0;
+  background:var(--palco-fundo);z-index:2}
+/* as abas são um trilho de papel (::before) com o fundo escuro da aba escolhida (::after) por cima; --aba-i (0, 1 ou 2)
+   é posto por renderAbas, e o fundo desliza até a aba tocada */
+.abas::before{content:"";position:absolute;inset:12px 0;border-radius:12px;background:var(--papel)}
+.abas::after{content:"";position:absolute;top:16px;bottom:16px;left:4px;width:calc((100% - 8px) / 3);border-radius:9px;
+  background:var(--palco-tinta);transform:translateX(calc(var(--aba-i,0) * 100%))}
+.aba{position:relative;z-index:1;min-height:40px;border:0;background:none;color:var(--palco-tinta);font-size:14px;font-weight:600}
+.aba[aria-selected="true"]{color:var(--palco-fundo)}
 #m-conteudo{padding-bottom:22px}
 .letra-bloco{margin:0 0 17px;padding-left:12px;border-left:3px solid var(--palco-linha)}
 .letra-voz{font-family:var(--t-display);font-size:13px;font-weight:700;text-transform:uppercase;
@@ -260,6 +278,8 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .m-rodape .nav{flex:1;min-height:var(--toque);border-radius:10px;border:1px solid var(--palco-linha);
   color:var(--palco-tinta);font-size:13px;font-weight:600}
 .m-rodape .nav:disabled{opacity:.3}
+/* "Próxima" é a ação mais usada no palco: botão cheio, escuro */
+.m-rodape #m-proxima{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
 .m-rodape .tam{min-width:var(--toque);min-height:var(--toque);border-radius:10px;
   border:1px solid var(--palco-linha);color:var(--palco-tinta);font-family:var(--t-display);font-size:17px;font-weight:700}
 
@@ -609,6 +629,21 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .link-btn{min-height:var(--toque);padding:0;text-align:left;font-size:13px;color:var(--brasa);text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){
   #toast{animation:sobe .22s ease-out}@keyframes sobe{from{opacity:0;transform:translate(-50%,9px)}}
+  /* movimento (proposta visual de 23/12/2026): curto, só em resposta a um toque, e só posição e transparência.
+     A música entra deslizando da direita (fora do lado a lado, que já cresce pela borda); o fundo da aba desliza;
+     o conteúdo novo da aba aparece esmaecendo; a linha da lista afunda de leve ao ser tocada */
+  #tela-musica.entrando{animation:desliza .25s cubic-bezier(.2,0,0,1)}
+  @keyframes desliza{from{transform:translateX(100%)}}
+  .abas::after{transition:transform .22s cubic-bezier(.2,0,0,1)}
+  #m-conteudo.trocou{animation:esmaece .2s ease-out}
+  @keyframes esmaece{from{opacity:0;transform:translateY(6px)}}
+  .item{transition:transform .12s ease-out}
+  .item:active{transform:scale(.985)}
+}
+@media (prefers-reduced-motion:reduce){
+  /* quem desliga as animações vê só um esmaecer curto na troca de aba */
+  #m-conteudo.trocou{animation:so-esmaece .15s linear}
+  @keyframes so-esmaece{from{opacity:0}}
 }
 :focus-visible{outline:2px solid var(--brasa);outline-offset:2px}
 @media(min-width:720px){
@@ -5430,6 +5465,11 @@ function mostrarMusica(idItem,idAvulsa){
   }
   atualId=idItem;avulsaId=idAvulsa;copiaAtual=null;abaAtual=abaParaAbrir(abaGuardada(),itemAtual());
   el('tela-musica').hidden=false;
+  // a música entra deslizando da direita (CSS #tela-musica.entrando); no lado a lado quem anima é a largura (abrirLado)
+  if(estavaFechada&&!ladoALado()){
+    var tm=el('tela-musica');tm.classList.remove('entrando');void tm.offsetWidth;tm.classList.add('entrando');
+    tm.addEventListener('animationend',function fim(){tm.classList.remove('entrando');tm.removeEventListener('animationend',fim);});
+  }
   // com uma música aberta o menu some no celular; no computador ele fica, menos no Palco, que é em tela inteira (CSS)
   document.body.classList.add('musica-aberta');
   document.body.classList.toggle('palco-aberto',noPalco);
@@ -5523,23 +5563,20 @@ function renderMusica(manter){
   el('m-artista-linha').hidden=!it.artista&&!comSit;
   var d=el('m-dados');d.innerHTML='';
   if(it.tipo==='musica'){
-    var s=semitons(it);
-    var t=document.createElement('span');t.className='m-tom';
-    if(it.tomOriginal&&it.tomShow&&s!==0)
-      t.textContent='Tom: '+it.tomOriginal+' → '+it.tomShow+' ('+(s>0?'+':'')+s+')';
-    else if(it.tomShow||it.tomOriginal)t.textContent='Tom: '+(it.tomShow||it.tomOriginal);
-    else t.textContent='Tom não definido';
-    d.appendChild(t);
-    (it.cantores||[]).forEach(function(c){
-      var p=pessoa(c);if(!p)return;
-      var e=document.createElement('span');e.className='m-link';
-      e.style.borderColor=p.cor;
-      e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
-      d.appendChild(e);
-    });
-    d.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
-    if(linkSeguro(it.linkCifra))d.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
-    if(linkSeguro(it.linkVideo))d.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
+    // faixa com um dado por coluna: o tom (com os semitons quando muda) e quem canta, com o círculo e o nome
+    var s=semitons(it),tom=tomCurto(it);
+    var tomHtml=tom?'<span class="m-tom">'+esc(tom)+(it.tomOriginal&&it.tomShow&&s!==0?' <small>('+(s>0?'+':'')+s+')</small>':'')+'</span>':
+      '<span class="tom-sem">—<span class="so-leitor"> sem tom</span></span>';
+    var quem=(it.cantores||[]).map(function(c){var p=pessoa(c);
+      return p?'<span class="m-quem">'+circulosDeCantor([c]).replace('<span class="so-leitor">'+esc(p.nome)+'</span>','')+esc(p.nome)+'</span>':'';}).join('');
+    var faixa=document.createElement('dl');faixa.className='m-faixa';
+    faixa.innerHTML='<div><dt>Tom</dt><dd>'+tomHtml+'</dd></div><div><dt>Cantor</dt><dd>'+(quem||'<span class="tom-sem">—</span>')+'</dd></div>';
+    d.appendChild(faixa);
+    var links=document.createElement('div');links.className='m-links';
+    links.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
+    if(linkSeguro(it.linkCifra))links.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
+    if(linkSeguro(it.linkVideo))links.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
+    d.appendChild(links);
   }
   el('m-abas').hidden=it.tipo!=='musica';
   renderAbas();renderConteudo();
@@ -5575,8 +5612,10 @@ function linkExterno(href,txt){
   a.target='_blank';a.rel='noopener noreferrer';a.textContent=txt;return a;
 }
 function renderAbas(){
-  Array.prototype.forEach.call(el('m-abas').children,function(b){
-    b.setAttribute('aria-selected',b.dataset.aba===abaAtual?'true':'false');});
+  Array.prototype.forEach.call(el('m-abas').children,function(b,i){
+    b.setAttribute('aria-selected',b.dataset.aba===abaAtual?'true':'false');
+    // a posição da aba escolhida leva o fundo escuro até ela (CSS .abas::after)
+    if(b.dataset.aba===abaAtual)el('m-abas').style.setProperty('--aba-i',i);});
 }
 function buscaCifra(it){
   return 'https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
@@ -6700,7 +6739,9 @@ el('m-maior').onclick=function(){tamanho=Math.min(42,tamanho+2);guardarTam();red
 function guardarTam(){try{localStorage.setItem(CHAVE+':tam',String(tamanho));}catch(e){}}
 Array.prototype.forEach.call(el('m-abas').children,function(b){
   // o aparelho lembra a aba Letra ou Cifra para as próximas músicas (guardarAba não guarda Notas)
-  b.onclick=function(){abaAtual=b.dataset.aba;guardarAba(abaAtual);renderAbas();renderConteudo();};});
+  b.onclick=function(){abaAtual=b.dataset.aba;guardarAba(abaAtual);renderAbas();renderConteudo();
+    // o conteúdo novo entra esmaecendo; tirar e pôr a classe recomeça a animação
+    var c=el('m-conteudo');c.classList.remove('trocou');void c.offsetWidth;c.classList.add('trocou');};});
 // girar o aparelho ou mudar a largura da janela refaz a quebra da cifra. A espera de 150 ms junta os avisos seguidos
 // de quem arrasta a borda da janela, para uma cifra longa não ser redesenhada dezenas de vezes por segundo.
 // a largura do botão do setlist muda com a da janela, e a fonte do nome chega depois da página: o nome é medido de novo
