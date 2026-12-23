@@ -221,6 +221,12 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .show-acoes .b-excluir,.form-acoes .b-excluir{width:auto;margin-top:0}
 .confirma-txt{margin:0;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 .campo-erro{margin:5px 0 0;font-size:12px;line-height:1.5;color:var(--perigo)}
+/* escolha única da janela "Novo setlist": dois botões de rádio com a área de toque inteira */
+.escolhas{border:0;margin:0 0 13px;padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
+.escolha{flex:1 1 0;min-width:130px;min-height:var(--toque);display:flex;align-items:center;gap:8px;padding:6px 12px;
+  border:1px solid var(--linha);border-radius:10px;background:var(--papel);font-size:14px;font-weight:600;cursor:pointer}
+.escolha input{flex:0 0 auto;width:18px;height:18px;margin:0;accent-color:var(--brasa)}
+.escolha:has(input:checked){border-color:var(--brasa);background:var(--brasa-fraca)}
 
 /* ---------- AVISOS DO BANCO ---------- */
 /* faixa de sem conexão: fica dentro do topo fixo da lista e vai de ponta a ponta, por isso desfaz as margens dele */
@@ -256,7 +262,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
         <p class="sub-show" id="sub-show"></p>
       </div>
       <div class="topo-botoes">
-        <button class="texto-btn" id="btn-shows">Shows</button>
+        <button class="texto-btn" id="btn-shows">Setlists</button>
         <button class="icone-btn" id="btn-ajustes" aria-label="Ajustes">⚙</button>
       </div>
     </div>
@@ -312,11 +318,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 <section id="tela-shows" hidden>
   <div class="envelope">
     <header class="s-topo gutter">
-      <h2 class="titulo-show">Shows</h2>
+      <h2 class="titulo-show">Setlists</h2>
       <button class="icone-btn" id="s-fechar" aria-label="Fechar">✕</button>
     </header>
     <div class="s-corpo gutter">
-      <button class="b-largo" id="s-novo">Novo show</button>
+      <button class="b-largo" id="s-novo">Novo setlist</button>
       <ul class="shows" id="s-lista"></ul>
     </div>
   </div>
@@ -443,7 +449,8 @@ function ouvirBanco(){
       if(d)receberAviso(tipo,d.path,d.data);
     });
   });
-  f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();});
+  // o sinal do banco chega a cada 30 segundos: serve também para notar que o dia virou com a tela acesa
+  f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();conferirDia();});
   f.addEventListener('cancel',perderConexao);
   f.addEventListener('auth_revoked',perderConexao);
   f.onerror=perderConexao;
@@ -476,6 +483,21 @@ function gravar(caminhos){
     return true;
   },falhou);
 }
+// função gravarSeNaoExiste: grava um valor num caminho ("shows/2026-12-27") só se ainda não houver nada lá.
+// É o que faz contar o primeiro a criar: o banco recusa o segundo com a resposta 412.
+// Devolve uma promessa com 'ok', 'existe' ou 'falhou'. Sem conexão, não envia nada e avisa, como gravar.
+function gravarSeNaoExiste(caminho,valor){
+  if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve('falhou');}
+  function falhou(){aviso(TXT_NAO_GUARDOU);return 'falhou';}
+  // "null_etag" é a etiqueta que o banco dá a um lugar vazio: com ela no if-match, o PUT só grava se o lugar estiver vazio
+  return fetch(BANCO+'/'+caminho+'.json',{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
+    if(r.status===412)return 'existe';
+    if(!r.ok)return falhou();
+    arvore=aplicarEvento(arvore,'put','/'+caminho,clonar(valor));
+    guardarCopia();atualizarTela();
+    return 'ok';
+  },falhou);
+}
 // função mostrarConexao: mostra ou esconde a faixa de sem conexão da lista.
 function mostrarConexao(){el('faixa-conexao').hidden=!(semConexao&&arvore);}
 window.addEventListener('offline',perderConexao);
@@ -483,30 +505,46 @@ window.addEventListener('online',ouvirBanco);
 // ao voltar do segundo plano a conexão pode ter morrido sem avisar: o banco manda um sinal a cada 30 segundos,
 // então mais de 45 segundos de silêncio pedem uma conexão nova.
 document.addEventListener('visibilitychange',function(){
-  if(document.visibilityState==='visible'&&Date.now()-ultimoAviso>45000)ouvirBanco();
+  if(document.visibilityState!=='visible')return;
+  conferirDia();
+  if(Date.now()-ultimoAviso>45000)ouvirBanco();
 });
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
 // veioDoBanco: verdadeiro depois do primeiro aviso do banco; antes disso a árvore é só a cópia do aparelho.
-// pintarShows: redesenha a janela "Shows" enquanto ela está aberta; null com ela fechada.
-var showFixo=false, veioDoBanco=false, pintarShows=null;
+// diaDaEscolha: o dia (aaaa-mm-dd) em que o show aberto foi escolhido; null antes de o app abrir.
+// pintarShows: redesenha a tela "Setlists" enquanto ela está aberta; null com ela fechada.
+var showFixo=false, veioDoBanco=false, diaDaEscolha=null, pintarShows=null;
 // função listaNaFrente: diz se o músico está vendo a lista, sem música aberta e sem janela por cima.
 function listaNaFrente(){return el('tela-musica').hidden&&!el('modais').children.length;}
 // função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
 // de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
 // janela abertas), para o show não trocar por trás do que o músico está fazendo. Depois dela, uma mudança vinda
 // do banco não troca o show aberto.
+// Quando o dia vira com o app aberto, a escolha é refeita do mesmo jeito, como se o app fosse recarregado: vale até
+// para o show que o músico abriu à mão na véspera, e funciona sem conexão, com a cópia do aparelho.
+// Devolve verdadeiro quando escolheu.
 function fixarShow(){
-  if(showFixo||!veioDoBanco||noPalco||!listaNaFrente())return;
-  idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
-  showFixo=true;
+  var dia=hoje(),virou=diaDaEscolha!==null&&dia!==diaDaEscolha;
+  if(virou)showFixo=false;
+  if(showFixo||(!veioDoBanco&&!virou)||noPalco||!listaNaFrente())return false;
+  idShowAberto=escolherShow(arvore&&arvore.shows,dia);
+  diaDaEscolha=dia;
+  // só com a cópia do aparelho a escolha não fica fixa: a primeira árvore do banco ainda escolhe de novo
+  showFixo=veioDoBanco;
+  return true;
 }
-// função retomarEscolhaDoShow: faz a escolha do show que ficou esperando uma janela fechar e redesenha a lista com ele.
+// função retomarEscolhaDoShow: faz a escolha do show que ficou esperando (uma janela fechar, o dia virar)
+// e redesenha a lista com ele.
 function retomarEscolhaDoShow(){
-  if(showFixo||!veioDoBanco)return;
-  fixarShow();
-  if(showFixo)atualizarTela();
+  if(fixarShow())atualizarTela();
+}
+// função conferirDia: se o dia virou desde a escolha do show, passa a mostrar o próximo show do dia novo.
+// É chamada quando a página volta a ficar visível e a cada sinal do banco; fechar a música, sair do palco e
+// fechar a última janela já refazem a escolha por fixarShow.
+function conferirDia(){
+  if(diaDaEscolha!==null&&hoje()!==diaDaEscolha)retomarEscolhaDoShow();
 }
 // função hoje: devolve a data do aparelho como texto aaaa-mm-dd, o mesmo formato da data do show.
 function hoje(){
@@ -553,30 +591,52 @@ function contarMusicas(arv,id){
   return Object.keys(doShow).filter(function(k){
     return doShow[k].tipo==='musica'&&!!musicasDoBanco[doShow[k].musica];}).length;
 }
-// função idDoShowNovo: recebe os shows do banco e a data do show novo (ou a de hoje, se ele não tem data)
-// e devolve o id dele: a data; se já existe show com esse id, a data com -2, -3 e assim por diante.
-function idDoShowNovo(shows,data){
-  shows=shows||{};
+// função idDoShowNovo: recebe os shows do banco, a data do show novo (ou a de hoje, se ele não tem data) e as listas
+// do banco, e devolve o id dele: a data; se o id já está ocupado, a data com -2, -3 e assim por diante.
+// Está ocupado o id que tem show ou que tem lista (sobra de um show apagado, que não pode aparecer no show novo).
+function idDoShowNovo(shows,data,itens){
+  shows=shows||{};itens=itens||{};
   var id=data,n=1;
-  while(shows[id]){n++;id=data+'-'+n;}
+  while(shows[id]||itens[id]){n++;id=data+'-'+n;}
   return id;
+}
+// função nomePelaData: recebe uma data aaaa-mm-dd e devolve o nome do setlist criado por ela, em dia e mês ("27/12").
+function nomePelaData(data){
+  var p=String(data||'').split('-');
+  return p.length===3?p[2]+'/'+p[1]:'';
+}
+// função dadosDoShowNovo: recebe a escolha da janela "Novo setlist" ('data' ou 'nome') e o que foi digitado e devolve
+// o show a criar ({nome, data, local}). Pela data, o nome é a própria data; pelo nome, o show fica sem data.
+// Quando falta o campo da escolha, devolve {falta:'data'} ou {falta:'nome'}.
+function dadosDoShowNovo(tipo,data,nome,local){
+  data=String(data||'').trim();nome=String(nome||'').trim();local=String(local||'').trim();
+  if(tipo==='data')return data?{nome:nomePelaData(data),data:data,local:local}:{falta:'data'};
+  return nome?{nome:nome,data:'',local:local}:{falta:'nome'};
 }
 // função trocarShow: abre outro show na lista; funciona sem internet, com a árvore que o aparelho já tem.
 function trocarShow(id){
-  idShowAberto=id;showFixo=true;
+  idShowAberto=id;showFixo=true;diaDaEscolha=hoje();
   el('busca').value='';
   atualizarTela();
   window.scrollTo(0,0);
 }
 // função criarShow: grava um show novo, com a lista vazia, e abre nele.
 // Devolve uma promessa com verdadeiro se guardou.
+// Conta o primeiro a criar: se outro aparelho gravou o mesmo id antes, o banco recusa e este show entra
+// com o sufixo seguinte, sem apagar o do outro.
 function criarShow(nome,data,local){
-  var id=idDoShowNovo(arvore&&arvore.shows,data||hoje()),c={};
-  // o id não muda depois, mesmo que a data do show mude
-  c['shows/'+id]={nome:nome,data:data,local:local,criadoEm:Date.now()};
-  // se sobraram itens de um show apagado com este id, saem na mesma gravação
-  c['itens/'+id]=null;
-  return gravar(c).then(function(ok){if(ok)trocarShow(id);return ok;});
+  var base=data||hoje(),tomados={};
+  Object.keys((arvore&&arvore.shows)||{}).forEach(function(k){tomados[k]=true;});
+  function tentar(){
+    // o id não muda depois, mesmo que a data do show mude
+    var id=idDoShowNovo(tomados,base,arvore&&arvore.itens);
+    return gravarSeNaoExiste('shows/'+id,{nome:nome,data:data,local:local,criadoEm:Date.now()}).then(function(r){
+      if(r==='existe'){tomados[id]=true;return tentar();}
+      if(r==='ok')trocarShow(id);
+      return r==='ok';
+    });
+  }
+  return tentar();
 }
 // função caminhosDeApagar: recebe os shows do banco e o id de um show e devolve os caminhos que apagam o show e a lista dele.
 // As músicas não entram. Quando só existe um show, ou o show não existe, devolve vazio.
@@ -594,21 +654,21 @@ function apagarShow(id){
   if(!Object.keys(c).length)return Promise.resolve(false);
   return gravar(c);
 }
-// função abrirShows: abre a tela "Shows", com os shows em ordem de data e o próximo em destaque.
+// função abrirShows: abre a tela "Setlists", com os shows em ordem de data e o próximo em destaque.
 function abrirShows(){
   pintarShows=function(){
     var ul=el('s-lista');ul.innerHTML='';
     var lista=ordenarShows(arvore&&arvore.shows,hoje());
     lista.forEach(function(sh){
       var li=document.createElement('li');li.className='show-cartao'+(sh.proximo?' proximo':'');
-      // com um show só, "Apagar show" não aparece: o último show não pode ser apagado
+      // com um show só, "Apagar setlist" não aparece: o último show não pode ser apagado
       var nome=esc(sh.nome||'Setlist App');
       // o nome do show entra no nome dos botões, para o leitor de tela dizer qual show cada um abre ou apaga
       li.innerHTML='<div class="show-topo"><h3 class="show-nome">'+nome+'</h3>'+
-        (sh.proximo?'<span class="selo">Próximo show</span>':'')+'</div>'+
+        (sh.proximo?'<span class="selo">Próximo setlist</span>':'')+'</div>'+
         '<span class="show-resumo">'+esc(resumoShow(sh.data,sh.local,contarMusicas(arvore,sh.id)))+'</span>'+
         '<div class="show-acoes"><button class="b-abrir" aria-label="Abrir '+nome+'">Abrir</button>'+
-        (lista.length>1?'<button class="b-excluir" aria-label="Apagar show '+nome+'">Apagar show</button>':'')+'</div>';
+        (lista.length>1?'<button class="b-excluir" aria-label="Apagar setlist '+nome+'">Apagar setlist</button>':'')+'</div>';
       li.querySelector('.b-abrir').onclick=function(){fecharShows();trocarShow(sh.id);};
       var ap=li.querySelector('.b-excluir');
       if(ap)ap.onclick=function(){modalApagarShow(sh);};
@@ -624,30 +684,45 @@ function abrirShows(){
   el('tela-shows').hidden=false;el('tela-shows').scrollTop=0;
   document.body.style.overflow='hidden';
 }
-// função fecharShows: fecha a tela "Shows" e volta para a lista.
+// função fecharShows: fecha a tela "Setlists" e volta para a lista.
 function fecharShows(){
   pintarShows=null;
   el('tela-shows').hidden=true;
   document.body.style.overflow='';
 }
-// função modalNovoShow: abre a janela "Novo show" (nome, data e local); ao salvar, cria o show e abre a lista dele, vazia.
+// função modalNovoShow: abre a janela "Novo setlist". A escolha única entre "Data da Apresentação" e "Nome" decide
+// os campos: pela data aparecem Data e Local; pelo nome, Nome do Setlist e Local. Ao salvar, cria o show e abre
+// a lista dele, vazia, sem aviso.
 function modalNovoShow(){
-  abrirModal('Novo show',
-    '<div class="campo"><label for="n-nome">Nome do show</label><input id="n-nome" autocomplete="off">'+
-    '<p class="campo-erro" id="n-erro" role="alert" hidden>Escreva o nome do show.</p></div>'+
-    '<div class="dois"><div class="campo"><label for="n-data">Data</label><input id="n-data" type="date"></div>'+
-    '<div class="campo"><label for="n-local">Local</label><input id="n-local" autocomplete="off"></div></div>'+
+  abrirModal('Novo setlist',
+    '<fieldset class="escolhas" aria-label="Novo setlist">'+
+    '<label class="escolha"><input type="radio" name="n-tipo" value="data" checked>Data da Apresentação</label>'+
+    '<label class="escolha"><input type="radio" name="n-tipo" value="nome">Nome</label></fieldset>'+
+    '<div class="campo" id="n-campo-data"><label for="n-data">Data</label><input id="n-data" type="date">'+
+    '<p class="campo-erro" id="n-erro-data" role="alert" hidden>Escolha a data.</p></div>'+
+    '<div class="campo" id="n-campo-nome" hidden><label for="n-nome">Nome do Setlist</label><input id="n-nome" autocomplete="off">'+
+    '<p class="campo-erro" id="n-erro-nome" role="alert" hidden>Escreva o nome do setlist.</p></div>'+
+    '<div class="campo"><label for="n-local">Local</label><input id="n-local" autocomplete="off"></div>'+
     '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
     '<button class="b-salvar" id="n-salvar">Salvar</button></div>',
   function(m){
+    // função tipo: devolve a escolha marcada, 'data' ou 'nome'.
+    function tipo(){return m.querySelector('input[name="n-tipo"]:checked').value;}
+    // trocar a escolha só esconde o outro campo: o que foi digitado nele continua lá
+    Array.prototype.forEach.call(m.querySelectorAll('input[name="n-tipo"]'),function(r){
+      r.onchange=function(){
+        el('n-campo-data').hidden=tipo()!=='data';el('n-campo-nome').hidden=tipo()!=='nome';
+        el('n-erro-data').hidden=true;el('n-erro-nome').hidden=true;
+      };
+    });
     m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
     el('n-salvar').onclick=function(){
-      var nome=el('n-nome').value.trim();
-      el('n-erro').hidden=!!nome;
-      if(!nome){el('n-nome').focus();return;}
+      var d=dadosDoShowNovo(tipo(),el('n-data').value,el('n-nome').value,el('n-local').value);
+      el('n-erro-data').hidden=d.falta!=='data';el('n-erro-nome').hidden=d.falta!=='nome';
+      if(d.falta){el('n-'+d.falta).focus();return;}
       // o botão fica parado enquanto grava, para dois toques não criarem dois shows
       var b=el('n-salvar');b.disabled=true;
-      criarShow(nome,el('n-data').value,el('n-local').value.trim()).then(function(ok){
+      criarShow(d.nome,d.data,d.local).then(function(ok){
         if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
         m.remove();fecharShows();
       });
@@ -656,10 +731,10 @@ function modalNovoShow(){
 }
 // função modalApagarShow: pede a confirmação antes de apagar um show; as músicas dele continuam no banco.
 function modalApagarShow(sh){
-  abrirModal('Apagar show',
-    '<p class="confirma-txt">Apagar o show '+esc(sh.nome||'Setlist App')+'? As músicas continuam no banco.</p>'+
+  abrirModal('Apagar setlist',
+    '<p class="confirma-txt">Apagar o setlist '+esc(sh.nome||'Setlist App')+'? As músicas continuam no banco.</p>'+
     '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
-    '<button class="b-excluir confirma">Apagar show</button></div>',
+    '<button class="b-excluir confirma">Apagar setlist</button></div>',
   function(m){
     m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
     m.querySelector('.b-excluir').onclick=function(){
@@ -720,6 +795,10 @@ function criarMusica(campos,idShow){
   var cg=caminhosDeGenero(arvore&&arvore.generos,nomeGenero);
   Object.keys(cg).forEach(function(k){c[k]=cg[k];});
   return gravar(c).then(function(ok){return ok?{musica:id,item:idItem}:null;});
+}
+// função temCantor: recebe o mapa de quem canta e diz se há pelo menos uma pessoa marcada.
+function temCantor(cantores){
+  return Object.keys(cantores||{}).some(function(p){return !!cantores[p];});
 }
 // função musicaComMesmoNome: recebe um nome e devolve a música do banco com o mesmo nome ({id, titulo}), sem contar
 // maiúsculas e acentos, ou null. Quem cria uma música usa isto para avisar antes de gravar.
@@ -950,6 +1029,13 @@ function analisarLote(txt){
     return b;
   }).filter(function(b){return b.letra.trim();});
 }
+// função caminhosDeLetras: recebe os blocos de analisarLote e devolve os caminhos que gravam a letra de cada música.
+// Não confere o cantor: isso é só do formulário.
+function caminhosDeLetras(blocos){
+  var c={};
+  blocos.forEach(function(b){c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
+  return c;
+}
 function modalLetras(){
   var titulos=estado.itens.filter(function(i){return i.tipo==='musica';})
     .map(function(i){return i.titulo;});
@@ -979,9 +1065,7 @@ function modalLetras(){
       pv.innerHTML=h;
       el('L-nao').onclick=function(){m.remove();};
       el('L-sim').onclick=function(){
-        var c={};
-        blocos.forEach(function(b){c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
-        gravar(c).then(function(ok){
+        gravar(caminhosDeLetras(blocos)).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
           m.remove();aviso(blocos.length===1?'1 letra colada.':blocos.length+' letras coladas.');
         });
@@ -1057,7 +1141,7 @@ function renderLista(){
     var li=document.createElement('li');li.className='vazio';
     // sem árvore ainda: ou o banco está respondendo (lista em branco) ou não há conexão nem cópia guardada
     li.textContent = estado.itens.length===0
-      ? (arvore?'Nenhuma música ainda. Toque em + Música aqui embaixo.'
+      ? (arvore?(idShowAberto?'Nenhuma música ainda. Toque em + Música aqui embaixo.':'Nenhum setlist ainda. Crie um em Setlists.')
           :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''))
       : (busca?'Nada com esse nome.':'Ninguém canta nada com esse filtro.');
     if(li.textContent)ol.appendChild(li);
@@ -1371,7 +1455,8 @@ function abrirForm(){
       '<div class="campo"><label for="f-artista">Artista</label><input id="f-artista" value="'+esc(it.artista||'')+'"></div>'+
       '<div class="campo"><label for="f-genero">Gênero</label>'+
       '<input id="f-genero" list="lista-generos" autocomplete="off" value="'+esc(it.genero||'')+'">'+listaDeGeneros()+'</div>'+
-      '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div></div>'+
+      '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div>'+
+      '<p class="campo-erro" id="f-erro-cantor" role="alert" hidden></p></div>'+
       '<div class="dois"><div class="campo"><label for="f-tom1">Tom original</label>'+
       '<input id="f-tom1" list="lista-tons" autocapitalize="off" value="'+esc(it.tomOriginal||'')+'"></div>'+
       '<div class="campo"><label for="f-tom2">Tom no show</label>'+
@@ -1393,7 +1478,7 @@ function abrirForm(){
       '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
       '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
       // música que ainda não foi gravada não tem o que tirar nem apagar
-      (it.nova?'':'<button class="b-excluir" id="f-excluir">Tirar do show</button>'+
+      (it.nova?'':'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>'+
       '<button class="b-excluir" id="f-apagar">Apagar do banco</button>');
     var mc=el('f-cantores');
     estado.pessoas.forEach(function(p){
@@ -1426,17 +1511,26 @@ function abrirForm(){
     if(!armado){armado=true;ex.classList.add('confirma');
       ex.textContent=ehMusica?'Tocar de novo pra tirar':'Tocar de novo pra excluir';
       tmr=setTimeout(function(){armado=false;ex.classList.remove('confirma');
-        ex.textContent=ehMusica?'Tirar do show':'Excluir';},4000);
+        ex.textContent=ehMusica?'Tirar do setlist':'Excluir';},4000);
       return;}
     clearTimeout(tmr);
     tirarDoShow(idShowAberto,it.id).then(function(ok){
       if(!ok)return;
-      fecharMusica();aviso(ehMusica?'Tirada do show. Continua no banco.':'Excluído.');
+      fecharMusica();aviso(ehMusica?'Tirada do setlist. Continua no banco.':'Excluído.');
     });
   };
   // guarda os valores de quando o formulário abriu, para gravar só o que a pessoa mudou
   formAntes=lerForm(it.tipo);
   el('m-rolagem').scrollTop=0;
+}
+// função conferirCantor: recebe o mapa de quem canta do formulário, mostra ou esconde o erro abaixo de "Quem canta"
+// e devolve verdadeiro se há cantor. Toda música tem pelo menos um cantor; sem ninguém cadastrado na banda,
+// o erro manda cadastrar nos Ajustes.
+function conferirCantor(cantores){
+  var ok=temCantor(cantores),erro=el('f-erro-cantor');
+  erro.textContent=estado.pessoas.length?'Escolha quem canta.':'Cadastre quem canta nos Ajustes.';
+  erro.hidden=ok;
+  return ok;
 }
 // função lerForm: recebe o tipo do item e devolve os valores que estão no formulário aberto.
 function lerForm(tipo){
@@ -1477,7 +1571,11 @@ function salvarForm(){
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
   var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShowAberto+'/'+it.id+'/';
   var agora=lerForm(it.tipo);
-  if(it.tipo==='musica'){agora.linkCifra=completarLink(agora.linkCifra);agora.linkVideo=completarLink(agora.linkVideo);}
+  if(it.tipo==='musica'){
+    agora.linkCifra=completarLink(agora.linkCifra);agora.linkVideo=completarLink(agora.linkVideo);
+    // sem cantor não salva, mesmo sem outra mudança: é aqui que a música antiga sem cantor ganha o dela
+    if(!conferirCantor(agora.cantores)){el('f-erro-cantor').scrollIntoView({block:'center'});return;}
+  }
   var c=camposAlterados(base,formAntes,agora);
   function fim(){el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');}
   if(!Object.keys(c).length){fim();return;}
@@ -1490,12 +1588,14 @@ function salvarForm(){
   gravar(c).then(function(ok){if(ok)fim();});
 }
 // função salvarMusicaNova: grava a música do formulário de "+ Música" no banco e no fim do show aberto.
-// Sem nome não grava; com o nome de uma música que já existe, pergunta antes.
+// Sem nome ou sem cantor não grava; com o nome de uma música que já existe, pergunta antes.
 function salvarMusicaNova(){
   var v=lerForm('musica'),b=el('f-salvar');
   v.linkCifra=completarLink(v.linkCifra);v.linkVideo=completarLink(v.linkVideo);
   el('f-erro').hidden=!!v.titulo;
+  var comCantor=conferirCantor(v.cantores);
   if(!v.titulo){el('f-titulo').focus();return;}
+  if(!comCantor){el('f-erro-cantor').scrollIntoView({block:'center'});return;}
   function criar(){
     // o botão fica parado enquanto grava, para dois toques não criarem duas músicas
     b.disabled=true;
@@ -1577,11 +1677,7 @@ function modalColar(){
           if(r.tom)el('f-tom1').value=r.tom;
           m.remove();aviso('Importado.');return;
         }
-        var c={},base='musicas/'+it.musicaId+'/';
-        c[base+'cifra']=r.cifra;
-        if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
-        if(r.tom)c[base+'tomOriginal']=r.tom;
-        gravar(c).then(function(ok){
+        gravar(caminhosDeColarCifra(it.musicaId,r)).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
           m.remove();abrirForm();aviso('Importado.');
         });
@@ -1589,13 +1685,24 @@ function modalColar(){
     };
   });
 }
+// função caminhosDeColarCifra: recebe o id da música e o resultado de analisar() e devolve os caminhos a gravar:
+// a cifra e, quando o texto foi reconhecido, a letra e o tom lido. Não confere o cantor: isso é só do formulário.
+function caminhosDeColarCifra(idMusica,r){
+  var c={},base='musicas/'+idMusica+'/';
+  c[base+'cifra']=r.cifra;
+  if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
+  if(r.tom)c[base+'tomOriginal']=r.tom;
+  return c;
+}
 function modalAjustes(){
   abrirModal('Ajustes',
-    '<div class="campo"><label for="a-nome">Nome do show</label><input id="a-nome" value="'+esc(estado.show.nome||'')+'"></div>'+
+    '<div class="campo"><label for="a-nome">Nome do Setlist</label><input id="a-nome" value="'+esc(estado.show.nome||'')+'">'+
+    '<p class="campo-erro" id="a-erro-nome" role="alert" hidden>Escreva o nome do setlist.</p></div>'+
     '<div class="dois"><div class="campo"><label for="a-data">Data</label><input id="a-data" type="date" value="'+esc(estado.show.data||'')+'"></div>'+
     '<div class="campo"><label for="a-local">Local</label><input id="a-local" value="'+esc(estado.show.local||'')+'"></div></div>'+
     '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
-    '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button></div>'+
+    '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
+    '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias letras de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
@@ -1628,21 +1735,64 @@ function modalAjustes(){
     el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
     el('a-letras').onclick=function(){m.remove();modalLetras();};
     el('a-copiar').onclick=function(){copiarLista();};
+    // nome e data do show de quando a janela abriu: é com eles que se sabe se o nome era a própria data
+    var showAntes={nome:estado.show.nome||'',data:estado.show.data||''};
     // função lerAjustes: devolve os valores que estão na janela de Ajustes (dados do show e pessoas com nome).
+    // O nome do show passa por nomeNosAjustes; fica null quando falta o nome e não há data para dar nome ao show.
     function lerAjustes(){
-      return {show:{nome:el('a-nome').value.trim()||'Setlist App',data:el('a-data').value,local:el('a-local').value.trim()},
+      var data=el('a-data').value;
+      return {show:{nome:nomeNosAjustes(showAntes,{nome:el('a-nome').value,data:data}),data:data,local:el('a-local').value.trim()},
         pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
     }
     // guarda os valores de quando a janela abriu, para gravar só o que esta janela mudou
     var antes=lerAjustes(), showAberto=idShowAberto;
     el('a-salvar').onclick=function(){
+      var agora=lerAjustes();
+      el('a-erro-nome').hidden=agora.show.nome!==null;
+      if(agora.show.nome===null){el('a-nome').focus();return;}
+      // quem canta sozinho alguma música não sai da banda: a música ficaria sem cantor
+      var so=pessoaQueCantaSozinha(antes.pessoas,agora.pessoas,arvore),erro=el('a-erro-pessoa');
+      erro.hidden=!so;
+      if(so){
+        erro.textContent=so.nome+' canta sozinho(a) em '+so.n+(so.n===1?' música':' músicas')+'. Escolha outro cantor para elas antes.';
+        erro.scrollIntoView({block:'nearest'});return;
+      }
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
-      var c=ajustesAlterados(antes,lerAjustes(),showAberto,arvore,maior);
+      var c=ajustesAlterados(antes,agora,showAberto,arvore,maior);
       function fim(){m.remove();aviso('Ajustes salvos.');}
       if(!Object.keys(c).length){fim();return;}
       gravar(c).then(function(ok){if(ok)fim();});
     };
   });
+}
+// função nomeNosAjustes: recebe o nome e a data do show de quando os Ajustes abriram e os de agora e devolve o nome a salvar.
+// O show criado pela data tem a data como nome ("27/12"): se a data muda e o nome não foi mexido, o nome acompanha.
+// Nome apagado num show com data volta a ser a data; nome apagado num show sem data devolve null (não dá para salvar).
+function nomeNosAjustes(antes,agora){
+  var nome=String(agora.nome||'').trim();
+  if(!nome)return agora.data?nomePelaData(agora.data):null;
+  var eraAData=!!antes.data&&antes.nome===nomePelaData(antes.data);
+  if(eraAData&&nome===antes.nome&&agora.data&&agora.data!==antes.data)return nomePelaData(agora.data);
+  return nome;
+}
+// função musicasSoDe: recebe a árvore e o id de uma pessoa e devolve os ids das músicas em que ela é a única que canta.
+function musicasSoDe(arv,idPessoa){
+  var doBanco=(arv&&arv.musicas)||{};
+  return Object.keys(doBanco).filter(function(k){
+    var cantam=Object.keys(doBanco[k].cantores||{}).filter(function(p){return doBanco[k].cantores[p];});
+    return cantam.length===1&&cantam[0]===idPessoa;
+  });
+}
+// função pessoaQueCantaSozinha: recebe as pessoas dos Ajustes de antes e de agora e a árvore e devolve a primeira pessoa
+// tirada que canta sozinha alguma música ({nome, n}, com o número de músicas), ou null se nenhuma.
+function pessoaQueCantaSozinha(pessoasAntes,pessoasAgora,arv){
+  for(var i=0;i<pessoasAntes.length;i++){
+    var p=pessoasAntes[i];
+    if(pessoasAgora.some(function(q){return q.id===p.id;}))continue;
+    var n=musicasSoDe(arv,p.id).length;
+    if(n)return {nome:p.nome,n:n};
+  }
+  return null;
 }
 // função ajustesAlterados: compara os Ajustes de quando a janela abriu com os de agora e devolve os caminhos a gravar.
 // Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
@@ -1709,7 +1859,7 @@ function aviso(txt){
 /* ===== ações ===== */
 function adicionar(tipo){
   // sem show aberto não há onde pôr o item: ou o banco ainda não respondeu, ou não existe nenhum show
-  if(!idShowAberto){aviso(conectado?'Crie um show primeiro, em Shows.':TXT_SEM_CONEXAO);return;}
+  if(!idShowAberto){aviso(conectado?'Crie um setlist primeiro, em Setlists.':TXT_SEM_CONEXAO);return;}
   // a música só é gravada ao salvar o formulário: assim dá para avisar de nome repetido antes de criar
   if(tipo==='musica'){abrirMusicaNova();return;}
   var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
@@ -1767,7 +1917,7 @@ zona.addEventListener('touchend',function(e){
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)irPara(dx<0?1:-1);
 },{passive:true});
 document.addEventListener('keydown',function(e){
-  // Esc fecha a tela "Shows" quando não há janela aberta por cima dela
+  // Esc fecha a tela "Setlists" quando não há janela aberta por cima dela
   if(e.key==='Escape'&&!el('tela-shows').hidden&&!el('modais').children.length){fecharShows();return;}
   if(el('tela-musica').hidden||!el('m-form').hidden)return;
   if(e.key==='ArrowRight')irPara(1);
@@ -1854,6 +2004,32 @@ function verificar(){
   caso('id do show novo é a data',idDoShowNovo(doisShows,'2027-01-10'),'2027-01-10');
   caso('segundo show na mesma data ganha -2',idDoShowNovo(doisShows,'2026-12-27'),'2026-12-27-2');
   caso('terceiro show na mesma data ganha -3',idDoShowNovo({'2026-12-27':{},'2026-12-27-2':{}},'2026-12-27'),'2026-12-27-3');
+  // conta o primeiro a criar: id com sobra de lista de um show apagado também está ocupado
+  caso('id com lista sem show está ocupado',idDoShowNovo({},'2026-12-27',{'2026-12-27':{x:{tipo:'pausa'}}}),'2026-12-27-2');
+  caso('id ocupado por show e o seguinte por lista',
+    idDoShowNovo({'2026-12-27':{}},'2026-12-27',{'2026-12-27-2':{x:{tipo:'pausa'}}}),'2026-12-27-3');
+  // novo setlist: pela data o nome é a data; pelo nome fica sem data
+  caso('nome pela data',[nomePelaData('2026-12-27'),nomePelaData('2027-01-05'),nomePelaData('')],['27/12','05/01','']);
+  caso('setlist criado pela data',dadosDoShowNovo('data','2026-12-27','',''),{nome:'27/12',data:'2026-12-27',local:''});
+  caso('setlist criado pela data ignora o nome digitado na outra escolha',
+    dadosDoShowNovo('data','2026-12-27','Ensaio',' Bar '),{nome:'27/12',data:'2026-12-27',local:'Bar'});
+  caso('setlist criado pelo nome',dadosDoShowNovo('nome','','Ensaio aberto',''),{nome:'Ensaio aberto',data:'',local:''});
+  caso('setlist criado pelo nome ignora a data digitada na outra escolha',
+    dadosDoShowNovo('nome','2026-12-27',' Ensaio aberto ',''),{nome:'Ensaio aberto',data:'',local:''});
+  caso('pela data sem data: falta a data',dadosDoShowNovo('data','','',''),{falta:'data'});
+  caso('pelo nome só com espaços: falta o nome',dadosDoShowNovo('nome','','  ',''),{falta:'nome'});
+  // Ajustes: o nome que era a data acompanha a data nova; nome próprio fica
+  caso('nome que era a data acompanha a data nova',
+    nomeNosAjustes({nome:'27/12',data:'2026-12-27'},{nome:'27/12',data:'2026-12-28'}),'28/12');
+  caso('nome próprio fica quando a data muda',
+    nomeNosAjustes({nome:'Niver Jonas',data:'2026-11-07'},{nome:'Niver Jonas',data:'2026-11-08'}),'Niver Jonas');
+  caso('nome trocado junto com a data vale o digitado',
+    nomeNosAjustes({nome:'27/12',data:'2026-12-27'},{nome:'Réveillon',data:'2026-12-31'}),'Réveillon');
+  caso('sem mexer o nome não muda',nomeNosAjustes({nome:'27/12',data:'2026-12-27'},{nome:'27/12',data:'2026-12-27'}),'27/12');
+  caso('nome vazio com data vira a data',nomeNosAjustes({nome:'Niver Jonas',data:'2026-11-07'},{nome:' ',data:'2026-11-07'}),'07/11');
+  caso('nome vazio sem data não salva',nomeNosAjustes({nome:'Ensaio',data:''},{nome:'',data:''}),null);
+  caso('nome que era a data fica quando a data é tirada',
+    nomeNosAjustes({nome:'27/12',data:'2026-12-27'},{nome:'27/12',data:''}),'27/12');
   caso('apagar um show grava só o show e a lista dele',caminhosDeApagar(doisShows,'2026-12-27'),
     {'shows/2026-12-27':null,'itens/2026-12-27':null});
   caso('o último show não é apagado',caminhosDeApagar({'2026-11-07':{nome:'Niver Jonas'}},'2026-11-07'),{});
@@ -2018,6 +2194,31 @@ function verificar(){
   caso('Ajustes não recriam show nem pessoa apagados por outro aparelho',
     ajustesAlterados(abertura,e,'2026-11-07',bancoSem,2),{'pessoas/mano/cor':'#E05A47'});
 
+  // cantor obrigatório: pelo menos uma pessoa marcada
+  caso('sem cantor',[temCantor({}),temCantor({leo:false}),temCantor(null)],[false,false,false]);
+  caso('com cantor',temCantor({leo:true}),true);
+  // colar cifra e colar várias letras numa música sem cantor gravam o mesmo de sempre
+  caso('colar cifra não confere o cantor',
+    caminhosDeColarCifra('i05',{cifra:'Am  Dm',letra:'linha',tom:'A',reconheceu:true}),
+    {'musicas/i05/cifra':'Am  Dm','musicas/i05/letra':'linha','musicas/i05/tomOriginal':'A'});
+  caso('colar várias letras não confere o cantor',
+    caminhosDeLetras([{item:{musicaId:'i05'},letra:'um'},{item:{musicaId:'i01'},letra:'dois'}]),
+    {'musicas/i05/letra':'um','musicas/i01/letra':'dois'});
+  // tirar pessoa nos Ajustes: três músicas (Leo; Manô e Leo; Manô)
+  var tresMusicas={musicas:{m1:{cantores:{leo:true}},m2:{cantores:{mano:true,leo:true}},m3:{cantores:{mano:true}},m4:{}}};
+  caso('músicas em que a pessoa canta sozinha',[musicasSoDe(tresMusicas,'leo'),musicasSoDe(tresMusicas,'mano'),
+    musicasSoDe(tresMusicas,'dan')],[['m1'],['m3'],[]]);
+  caso('tirar quem canta sozinho alguma música é recusado',
+    pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],tresMusicas),{nome:'Leo',n:1});
+  caso('tirar quem não canta sozinho passa',
+    pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),null);
+  caso('sem tirar ninguém passa',pessoaQueCantaSozinha(abertura.pessoas,abertura.pessoas,tresMusicas),null);
+  // música antiga sem cantor abre e lista normalmente
+  e=exemplo();delete e.musicas.i05.cantores;
+  caso('música sem cantor aparece na lista',
+    montarEstado(e,'2026-11-07').itens.filter(function(i){return i.id==='i05';}).map(function(i){return [i.titulo,i.cantores];}),
+    [['Infiel',[]]]);
+
   // mover: o normal grava só o item movido; vizinhos com a mesma ordem pedem renumerar o show inteiro
   var quatro=[{id:'a',ordem:1},{id:'b',ordem:2},{id:'c',ordem:3},{id:'d',ordem:4}];
   caso('mover grava só a ordem do item movido',caminhosDeMover(quatro,3,-1,'S'),{'itens/S/d/ordem':2.5});
@@ -2043,10 +2244,14 @@ function verificar(){
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
     pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
-    sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente};
-  // os casos decidem se a lista está na frente, para darem igual com uma música ou uma janela aberta na hora de rodar
-  var naFrente=true;
+    sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
+    hoje:hoje,diaDaEscolha:diaDaEscolha};
+  // os casos decidem se a lista está na frente, para darem igual com uma música ou uma janela aberta na hora de rodar,
+  // e que dia é hoje, para darem igual em qualquer dia
+  var naFrente=true,diaFalso='2026-12-23';
   listaNaFrente=function(){return naFrente;};
+  hoje=function(){return diaFalso;};
+  diaDaEscolha=null;
   try{
     // nome repetido: a comparação não olha maiúsculas nem acentos
     arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
@@ -2068,7 +2273,7 @@ function verificar(){
     caso('no palco aparece o aviso de atualização',temAtualizacao,true);
 
     // show aberto: a primeira árvore do banco escolhe de novo; depois, uma mudança do banco não troca o show.
-    // O escolhido é o de 27/12 em qualquer dia depois de 07/11/2026: até 27/12 por ser o próximo, depois por ser o mais recente
+    // Nestes casos hoje é 23/12/2026, e o próximo show é o de 27/12
     pintarShows=null;noPalco=false;
     arvore=exemplo();idShowAberto='2026-11-07';showFixo=false;veioDoBanco=false;
     fixarShow();
@@ -2103,17 +2308,49 @@ function verificar(){
     receberAviso('patch','/',{'shows/2026-11-07':null,'itens/2026-11-07':null});
     caso('show aberto apagado em outro aparelho: abre o que sobrou',idShowAberto,'2026-12-27');
 
+    // dia novo com o app aberto: no dia 27 o show aberto é o de 27/12; existe um de 30/12
+    function viradaDoDia(){
+      arvore=exemplo();arvore.shows['2026-12-30']={nome:'30/12',data:'2026-12-30',local:'',criadoEm:12};
+      idShowAberto='2026-12-27';showFixo=true;veioDoBanco=true;noPalco=false;naFrente=true;
+      diaFalso='2026-12-27';diaDaEscolha='2026-12-27';
+    }
+    viradaDoDia();conferirDia();
+    caso('no mesmo dia o show não troca',[idShowAberto,showFixo],['2026-12-27',true]);
+    idShowAberto='2026-11-07';conferirDia();
+    caso('no mesmo dia o show aberto à mão fica',idShowAberto,'2026-11-07');
+    diaFalso='2026-12-28';conferirDia();
+    caso('o dia virou com a lista na frente: abre o próximo show do dia novo, mesmo com outro aberto à mão',
+      [idShowAberto,diaDaEscolha,showFixo,estado.show.nome],['2026-12-30','2026-12-28',true,'30/12']);
+    viradaDoDia();naFrente=false;diaFalso='2026-12-28';conferirDia();
+    caso('o dia virou com música ou janela aberta: não troca',idShowAberto,'2026-12-27');
+    naFrente=true;retomarEscolhaDoShow();
+    caso('ao fechar a música ou a janela, troca',idShowAberto,'2026-12-30');
+    viradaDoDia();noPalco=true;diaFalso='2026-12-28';conferirDia();
+    caso('o dia virou no palco: não troca',idShowAberto,'2026-12-27');
+    noPalco=false;fixarShow();
+    caso('ao sair do palco, troca',idShowAberto,'2026-12-30');
+    viradaDoDia();veioDoBanco=false;showFixo=false;diaFalso='2026-12-28';conferirDia();
+    caso('o dia virou sem conexão: troca com a cópia do aparelho, e o banco ainda escolhe de novo',
+      [idShowAberto,showFixo],['2026-12-30',false]);
+    // sem nenhum show, a lista convida a criar um
+    arvore={pessoas:exemplo().pessoas};idShowAberto=null;diaFalso='2026-12-23';atualizarTela();
+    caso('lista sem nenhum setlist',el('lista').textContent,'Nenhum setlist ainda. Crie um em Setlists.');
+    arvore=exemplo();
+
     // sem conexão, gravar não chama fetch; com um show só, apagar não grava nada mesmo com conexão
     var chamadas=0,resposta=null;
     window.fetch=function(){chamadas++;return Promise.reject(new Error('verificação'));};
     conectado=true;
+    arvore.shows={'2026-12-27':arvore.shows['2026-12-27']};
     apagarShow('2026-12-27');
     caso('apagar o último show não grava nada',chamadas,0);
     conectado=false;
     gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resposta=ok;});
     caso('gravar sem conexão não chama fetch',chamadas,0);
+    gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
+    caso('gravar só se não existe, sem conexão, não chama fetch',chamadas,0);
   }finally{
-    window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;
+    window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;
     arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
@@ -2130,6 +2367,8 @@ window.setlistVerificar=verificar;
 // abre com a cópia guardada no aparelho e depois mostra o que chegar do banco
 arvore=lerCopia();
 atualizarTela();
+// o dia em que o app abre conta como o dia da primeira escolha do show
+diaDaEscolha=hoje();
 ouvirBanco();
 if(navigator.onLine===false)perderConexao();
 })();
