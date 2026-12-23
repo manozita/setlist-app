@@ -418,11 +418,9 @@ function receberAviso(tipo,caminho,dados){
   arvore=aplicarEvento(arvore,tipo,caminho,dados);
   conectado=true;semConexao=false;ultimoAviso=Date.now();
   guardarCopia();
-  // o app abre com a cópia do aparelho, que pode não ter o show mais novo: a primeira árvore que chega do banco
-  // escolhe o show de novo. Depois disso, e no palco, uma mudança vinda do banco não troca o show aberto.
-  if(!showFixo&&!noPalco)idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
-  showFixo=true;
+  veioDoBanco=true;
   if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();return;}
+  fixarShow();
   atualizarTela();
 }
 // função perderConexao: marca que o app está sem conexão e, se a conexão foi encerrada de vez, tenta abrir de novo.
@@ -490,8 +488,20 @@ document.addEventListener('visibilitychange',function(){
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
+// veioDoBanco: verdadeiro depois do primeiro aviso do banco; antes disso a árvore é só a cópia do aparelho.
 // pintarShows: redesenha a janela "Shows" enquanto ela está aberta; null com ela fechada.
-var showFixo=false, pintarShows=null;
+var showFixo=false, veioDoBanco=false, pintarShows=null;
+// função listaNaFrente: diz se o músico está vendo a lista, sem música aberta e sem janela por cima.
+function listaNaFrente(){return el('tela-musica').hidden&&!el('modais').children.length;}
+// função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
+// de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
+// janela abertas), para o show não trocar por trás do que o músico está fazendo. Depois dela, uma mudança vinda
+// do banco não troca o show aberto.
+function fixarShow(){
+  if(showFixo||!veioDoBanco||noPalco||!listaNaFrente())return;
+  idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
+  showFixo=true;
+}
 // função hoje: devolve a data do aparelho como texto aaaa-mm-dd, o mesmo formato da data do show.
 function hoje(){
   var d=new Date();
@@ -552,12 +562,14 @@ function trocarShow(id){
   atualizarTela();
   window.scrollTo(0,0);
 }
-// função criarShow: grava um show novo, com a lista vazia (o banco não guarda lista vazia), e abre nele.
+// função criarShow: grava um show novo, com a lista vazia, e abre nele.
 // Devolve uma promessa com verdadeiro se guardou.
 function criarShow(nome,data,local){
   var id=idDoShowNovo(arvore&&arvore.shows,data||hoje()),c={};
   // o id não muda depois, mesmo que a data do show mude
   c['shows/'+id]={nome:nome,data:data,local:local,criadoEm:Date.now()};
+  // se sobraram itens de um show apagado com este id, saem na mesma gravação
+  c['itens/'+id]=null;
   return gravar(c).then(function(ok){if(ok)trocarShow(id);return ok;});
 }
 // função caminhosDeApagar: recebe os shows do banco e o id de um show e devolve os caminhos que apagam o show e a lista dele.
@@ -584,11 +596,13 @@ function abrirShows(){
     lista.forEach(function(sh){
       var li=document.createElement('li');li.className='show-cartao'+(sh.proximo?' proximo':'');
       // com um show só, "Apagar show" não aparece: o último show não pode ser apagado
-      li.innerHTML='<div class="show-topo"><h3 class="show-nome">'+esc(sh.nome||'Setlist App')+'</h3>'+
+      var nome=esc(sh.nome||'Setlist App');
+      // o nome do show entra no nome dos botões, para o leitor de tela dizer qual show cada um abre ou apaga
+      li.innerHTML='<div class="show-topo"><h3 class="show-nome">'+nome+'</h3>'+
         (sh.proximo?'<span class="selo">Próximo show</span>':'')+'</div>'+
         '<span class="show-resumo">'+esc(resumoShow(sh.data,sh.local,contarMusicas(arvore,sh.id)))+'</span>'+
-        '<div class="show-acoes"><button class="b-abrir">Abrir</button>'+
-        (lista.length>1?'<button class="b-excluir">Apagar show</button>':'')+'</div>';
+        '<div class="show-acoes"><button class="b-abrir" aria-label="Abrir '+nome+'">Abrir</button>'+
+        (lista.length>1?'<button class="b-excluir" aria-label="Apagar show '+nome+'">Apagar show</button>':'')+'</div>';
       li.querySelector('.b-abrir').onclick=function(){fecharShows();trocarShow(sh.id);};
       var ap=li.querySelector('.b-excluir');
       if(ap)ap.onclick=function(){modalApagarShow(sh);};
@@ -604,6 +618,7 @@ function abrirShows(){
   el('tela-shows').hidden=false;el('tela-shows').scrollTop=0;
   document.body.style.overflow='hidden';
 }
+// função fecharShows: fecha a tela "Shows" e volta para a lista.
 function fecharShows(){
   pintarShows=null;
   el('tela-shows').hidden=true;
@@ -786,7 +801,7 @@ function modalLetras(){
         blocos.forEach(function(b){c['musicas/'+b.item.musicaId+'/letra']=b.letra;});
         gravar(c).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
-          m.remove();aviso(blocos.length+' letras coladas.');
+          m.remove();aviso(blocos.length===1?'1 letra colada.':blocos.length+' letras coladas.');
         });
       };
     };
@@ -883,13 +898,26 @@ function ordemEntre(antes,depois){
   if(depois===null)return antes+1;
   return (antes+depois)/2;
 }
-function mover(i,d){
-  var its=estado.itens,j=i+d;if(j<0||j>=its.length)return;
+// função caminhosDeMover: recebe os itens do show em ordem, a posição do item, o sentido (-1 sobe, 1 desce) e o id do show
+// e devolve os caminhos a gravar. O normal é gravar só a ordem do item movido. Quando os dois vizinhos novos têm a mesma
+// ordem (duas pessoas adicionaram item ao mesmo tempo) ou quase a mesma, não há número entre eles: aí todos os itens
+// do show são renumerados (1, 2, 3...) na mesma gravação.
+function caminhosDeMover(its,i,d,idDoShow){
+  var j=i+d,c={},base='itens/'+idDoShow+'/';
+  if(j<0||j>=its.length)return c;
   // subindo, o item entra entre o de cima do vizinho e o vizinho; descendo, entre o vizinho e o de baixo dele
   var antes=d<0?its[j-1]:its[j], depois=d<0?its[j]:its[j+1];
-  var c={};
-  c['itens/'+idShowAberto+'/'+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
-  gravar(c);
+  if(antes&&depois&&Math.abs(depois.ordem-antes.ordem)<0.000001){
+    var nova=its.slice();nova.splice(j,0,nova.splice(i,1)[0]);
+    nova.forEach(function(it,n){c[base+it.id+'/ordem']=n+1;});
+    return c;
+  }
+  c[base+its[i].id+'/ordem']=ordemEntre(antes?antes.ordem:null,depois?depois.ordem:null);
+  return c;
+}
+function mover(i,d){
+  var c=caminhosDeMover(estado.itens,i,d,idShowAberto);
+  if(Object.keys(c).length)gravar(c);
 }
 function linhaMusica(it,idx,num){
   var li=document.createElement('li');
@@ -982,6 +1010,8 @@ function fecharMusica(){
   document.body.style.overflow='';
   // sair da música encerra o modo palco, e a lista passa a mostrar o que chegou enquanto isso
   noPalco=false;
+  // a escolha do show que ficou esperando a música fechar (ou o palco acabar) acontece agora
+  fixarShow();
   telaAcesa(false);atualizarTela();
 }
 // função mostrarAvisoPalco: mostra o aviso de atualização só no modo palco e só quando há mudança que a tela não mostrou.
@@ -1340,7 +1370,7 @@ function modalAjustes(){
     var antes=lerAjustes(), showAberto=idShowAberto;
     el('a-salvar').onclick=function(){
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
-      var c=ajustesAlterados(antes,lerAjustes(),showAberto,(arvore&&arvore.musicas)||{},maior);
+      var c=ajustesAlterados(antes,lerAjustes(),showAberto,arvore,maior);
       function fim(){m.remove();aviso('Ajustes salvos.');}
       if(!Object.keys(c).length){fim();return;}
       gravar(c).then(function(ok){if(ok)fim();});
@@ -1349,15 +1379,18 @@ function modalAjustes(){
 }
 // função ajustesAlterados: compara os Ajustes de quando a janela abriu com os de agora e devolve os caminhos a gravar.
 // Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
-// musicas é o ramo de músicas do banco e maiorOrdem é a maior ordem de pessoa que existe hoje.
-function ajustesAlterados(antes,agora,idDoShow,musicas,maiorOrdem){
-  var c={};
-  if(idDoShow)Object.keys(agora.show).forEach(function(k){
+// arv é a árvore do banco de agora e maiorOrdem é a maior ordem de pessoa que existe hoje.
+// Show ou pessoa que outro aparelho apagou com a janela aberta não recebe campo: gravar um campo solto
+// recriaria o registro pela metade.
+function ajustesAlterados(antes,agora,idDoShow,arv,maiorOrdem){
+  var c={},musicas=(arv&&arv.musicas)||{},pessoasDoBanco=(arv&&arv.pessoas)||{};
+  if(idDoShow&&((arv&&arv.shows)||{})[idDoShow])Object.keys(agora.show).forEach(function(k){
     if(agora.show[k]!==antes.show[k])c['shows/'+idDoShow+'/'+k]=agora.show[k];});
   function achar(lista,id){for(var i=0;i<lista.length;i++)if(lista[i].id===id)return lista[i];return null;}
   agora.pessoas.forEach(function(p){
     var a=achar(antes.pessoas,p.id);
     if(!a){maiorOrdem++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maiorOrdem};return;}
+    if(!pessoasDoBanco[p.id])return;
     if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
     if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
   });
@@ -1408,8 +1441,8 @@ function aviso(txt){
 
 /* ===== ações ===== */
 function adicionar(tipo){
-  // sem show aberto não há onde pôr o item; isso só acontece antes de o banco responder
-  if(!idShowAberto){if(!conectado)aviso(TXT_SEM_CONEXAO);return;}
+  // sem show aberto não há onde pôr o item: ou o banco ainda não respondeu, ou não existe nenhum show
+  if(!idShowAberto){aviso(conectado?'Crie um show primeiro, em Shows.':TXT_SEM_CONEXAO);return;}
   var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
   var ordem=ordemEntre(ult?ult.ordem:null,null);
   if(tipo==='pausa'){
@@ -1606,13 +1639,35 @@ function verificar(){
   // Ajustes: B abre a janela; A cria a pessoa "dan" e muda o local; B salva sem mexer e não desfaz nada
   var abertura={show:{nome:'Niver Jonas',data:'2026-11-07',local:''},
     pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',ordem:1},{id:'mano',nome:'Manô',cor:'#C4557F',ordem:2}]};
-  var musicasDepois={i05:{cantores:{mano:true,dan:true}},i01:{cantores:{leo:true,mano:true}}};
-  caso('Ajustes sem mexer não grava nada',ajustesAlterados(abertura,clonar(abertura),'2026-11-07',musicasDepois,3),{});
+  var bancoDepois={shows:{'2026-11-07':{nome:'Niver Jonas',data:'2026-11-07',local:'',criadoEm:5}},
+    pessoas:{leo:{nome:'Leo',cor:'#3E6FA8',ordem:1},mano:{nome:'Manô',cor:'#C4557F',ordem:2},dan:{nome:'Dan',cor:'#8A6E52',ordem:3}},
+    musicas:{i05:{cantores:{mano:true,dan:true}},i01:{cantores:{leo:true,mano:true}}}};
+  caso('Ajustes sem mexer não grava nada',ajustesAlterados(abertura,clonar(abertura),'2026-11-07',bancoDepois,3),{});
   e=clonar(abertura);e.show.local='Bar';e.pessoas[0].cor='#4F9153';e.pessoas.splice(1,1);
   e.pessoas.push({id:'nova',nome:'Bia',cor:'#E05A47'});
-  caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,'2026-11-07',musicasDepois,3),
+  caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,'2026-11-07',bancoDepois,3),
     {'shows/2026-11-07/local':'Bar','pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4},
      'pessoas/mano':null,'musicas/i05/cantores/mano':null,'musicas/i01/cantores/mano':null});
+  // Ajustes abertos em A; B apaga o show e a pessoa "leo"; A muda o local, o nome e a cor de "leo" e salva
+  var bancoSem={shows:{'2026-12-27':{nome:'27/12',data:'2026-12-27',local:'',criadoEm:9}},
+    pessoas:{mano:{nome:'Manô',cor:'#C4557F',ordem:2}},musicas:bancoDepois.musicas};
+  e=clonar(abertura);e.show.local='Bar';e.pessoas[0].nome='Leonardo';e.pessoas[0].cor='#4F9153';e.pessoas[1].cor='#E05A47';
+  caso('Ajustes não recriam show nem pessoa apagados por outro aparelho',
+    ajustesAlterados(abertura,e,'2026-11-07',bancoSem,2),{'pessoas/mano/cor':'#E05A47'});
+
+  // mover: o normal grava só o item movido; vizinhos com a mesma ordem pedem renumerar o show inteiro
+  var quatro=[{id:'a',ordem:1},{id:'b',ordem:2},{id:'c',ordem:3},{id:'d',ordem:4}];
+  caso('mover grava só a ordem do item movido',caminhosDeMover(quatro,3,-1,'S'),{'itens/S/d/ordem':2.5});
+  caso('mover para baixo',caminhosDeMover(quatro,0,1,'S'),{'itens/S/a/ordem':2.5});
+  caso('mover além da ponta não grava nada',caminhosDeMover(quatro,0,-1,'S'),{});
+  var empate=[{id:'a',ordem:1},{id:'b',ordem:2},{id:'c',ordem:2},{id:'d',ordem:3}];
+  caso('mover para entre dois itens de mesma ordem renumera o show',caminhosDeMover(empate,3,-1,'S'),
+    {'itens/S/a/ordem':1,'itens/S/b/ordem':2,'itens/S/d/ordem':3,'itens/S/c/ordem':4});
+  caso('mover para baixo entre dois itens de mesma ordem renumera o show',caminhosDeMover(empate,0,1,'S'),
+    {'itens/S/b/ordem':1,'itens/S/a/ordem':2,'itens/S/c/ordem':3,'itens/S/d/ordem':4});
+  caso('ordens quase iguais também renumeram',
+    caminhosDeMover([{id:'a',ordem:1},{id:'b',ordem:1.0000001},{id:'c',ordem:5}],2,-1,'S'),
+    {'itens/S/a/ordem':1,'itens/S/c/ordem':2,'itens/S/b/ordem':3});
 
   // links: só http e https viram link
   caso('link https passa',linkSeguro(' https://www.cifraclub.com.br/x/ '),'https://www.cifraclub.com.br/x/');
@@ -1623,8 +1678,12 @@ function verificar(){
   caso('link vazio',linkSeguro(''),'');
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
-  var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
-    sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden};
+  var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
+    pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
+    sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente};
+  // os casos decidem se a lista está na frente, para darem igual com uma música ou uma janela aberta na hora de rodar
+  var naFrente=true;
+  listaNaFrente=function(){return naFrente;};
   try{
     // modo palco: o aviso atualiza a árvore recebida, mas não o estado da tela
     arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);noPalco=true;temAtualizacao=false;
@@ -1634,9 +1693,24 @@ function verificar(){
     caso('no palco aparece o aviso de atualização',temAtualizacao,true);
 
     // show aberto: a primeira árvore do banco escolhe de novo; depois, uma mudança do banco não troca o show.
-    // Os dois shows do exemplo já passaram, então o escolhido é o mais recente em qualquer dia
+    // O escolhido é o de 27/12 em qualquer dia depois de 07/11/2026: até 27/12 por ser o próximo, depois por ser o mais recente
     pintarShows=null;noPalco=false;
-    arvore=exemplo();idShowAberto='2026-11-07';showFixo=false;
+    arvore=exemplo();idShowAberto='2026-11-07';showFixo=false;veioDoBanco=false;
+    fixarShow();
+    caso('sem aviso do banco o show da cópia continua',[idShowAberto,showFixo],['2026-11-07',false]);
+    // música aberta fora do palco: a escolha espera a música fechar
+    naFrente=false;
+    receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
+    caso('com música aberta o banco não troca o show',[idShowAberto,showFixo],['2026-11-07',false]);
+    naFrente=true;fixarShow();
+    caso('ao fechar a música o show é escolhido',[idShowAberto,showFixo],['2026-12-27',true]);
+    // palco: a escolha espera o palco acabar, e não fica marcada como feita
+    idShowAberto='2026-11-07';showFixo=false;noPalco=true;
+    receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
+    caso('no palco o banco não troca o show',[idShowAberto,showFixo],['2026-11-07',false]);
+    noPalco=false;fixarShow();
+    caso('ao sair do palco o show é escolhido',[idShowAberto,showFixo],['2026-12-27',true]);
+    idShowAberto='2026-11-07';showFixo=false;
     receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
     caso('a primeira árvore do banco escolhe o show',idShowAberto,'2026-12-27');
     idShowAberto='2026-11-07';
@@ -1655,8 +1729,8 @@ function verificar(){
     gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resposta=ok;});
     caso('gravar sem conexão não chama fetch',chamadas,0);
   }finally{
-    window.fetch=g.fetch;
-    arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;filtro=g.filtro;
+    window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;
+    arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
     clearTimeout(tToast);el('toast').hidden=g.toast;
