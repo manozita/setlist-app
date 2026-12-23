@@ -25,7 +25,7 @@
   --linha:#DDD6C9; --linha-forte:#C9C0AF; --brasa:#92600F; --brasa-fraca:#F2E4C6;
   /* tom na lista e na tela da música: o laranja do acorde mais escuro, para passar no contraste sobre o papel (5,5 para 1) */
   --tom:#9A4A0A;
-  /* acordes da cifra e artista da música (plano 10 da Fase 2): o laranja do PDF do Cifra Club, mais escuro para
+  /* acordes da cifra (plano 10 da Fase 2): o laranja do PDF do Cifra Club, mais escuro para
      passar no contraste mínimo de texto sobre o branco (5,0 para 1; decisão de Manoela, 23/12/2026) */
   --acorde:#B45309;
   --ok:#256B42; --perigo:#A63A2B;
@@ -214,13 +214,13 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   padding-bottom:calc(var(--toque) + 26px)}
 .m-cabeca{padding-block:15px 11px;border-bottom:1px solid var(--palco-linha)}
 .m-titulo{font-size:32px;line-height:1.04;text-transform:uppercase}
-.m-artista{color:var(--acorde);font-size:14px;font-weight:600;margin-top:3px}
+/* artista em cinza, sem seminegrito (proposta visual de 23/12/2026, no lugar do laranja do plano 10) */
+.m-artista{color:var(--palco-tinta2);font-size:14px;font-weight:400;margin-top:3px}
 /* linha do artista com a situação à direita (plano 05 da Fase 2): o artista é cortado com reticências e a situação
    fica inteira. O botão tem a altura de toque, mas as margens negativas não deixam a linha crescer por causa dele */
 .m-artista-linha{display:flex;align-items:center;gap:8px;margin-top:3px;min-height:26px}
 .m-artista-linha .m-artista{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .m-sit{flex:0 0 auto;margin-left:auto;min-height:var(--toque);margin-block:-10px;padding:0;display:flex;align-items:center}
-.m-artista{color:var(--palco-tinta2);font-weight:400}
 /* faixa da música (proposta visual aprovada por Manoela, 23/12/2026): um dado por coluna, rótulo em cima e valor
    embaixo; os links ficam numa fileira de botões iguais logo abaixo */
 .m-dados{margin-top:12px}
