@@ -5,17 +5,17 @@ Planejamento: [03-banco-de-musicas.md](03-banco-de-musicas.md) · Entrega: 3, ba
 Desde a entrega 1, cada música existe uma vez em `musicas/<id>` e a lista de um show só aponta para ela. Esta entrega ajusta as ações da lista a essa regra (criar, tirar do show, apagar do banco) e traz as 45 músicas do Notion, numa gravação única conferida por Manoela antes. A tela do banco é o modo organização, do plano 04.
 
 ## Tarefas
-- [ ] T1 `criarMusica(campos)`: grava `musicas/<id>` sem tom original e sem tom do show, com `situacao` `treino`. O "+ Música" da lista chama `criarMusica` e, na mesma gravação, cria o item no fim do show aberto — Onde: `index.html`, seção nova `/* ===== banco de músicas ===== */` e seção `ações` — Depende de: entrega 2
-- [ ] T2 `musicaComMesmoNome(titulo)`: compara com `normalizar()`, que já existe; quem cria avisa antes de gravar — Onde: seção `banco de músicas` — Depende de: T1
-- [ ] T3 `tirarDoShow(idShow, idItem)`: apaga só o item. O botão de excluir da tela da música passa a fazer isso — Onde: seções `banco de músicas` e `formulário` — Depende de: T1
-- [ ] T4 `apagarMusica(id)`: lista os shows em que ela está, pede confirmação e, num `PATCH` só, apaga a música e os itens que apontam para ela — Onde: seção `banco de músicas` — Depende de: T3
-- [ ] T5 `porMusica(idShow, idMusica)`: põe uma música do banco no fim de um show; recusa se ela já estiver nele — Onde: seção `banco de músicas` — Depende de: T1
-- [ ] T6 Campo `genero` no formulário da música; gênero novo digitado entra em `generos`. A situação é do plano 07 — Onde: seção `formulário` — Depende de: T1
-- [ ] T7 "Colar várias letras" continua casando pelo nome entre as músicas do show aberto e grava a letra em `musicas/<id>` — Onde: seção `colagem de letras em lote` — Depende de: entrega 1
-- [ ] T8 Preparar a entrada do Notion: ler a tabela "ANIVER IONAS" pelo conector, casar com o banco por `normalizar()` e montar a gravação: 25 músicas novas (nome como no Notion, gênero com o nome padrão que já está em `generos` — "Sertanojo" do Notion entra como "Sertanejo" —, quem canta e `situacao` `treino`; o resto vazio), gênero nas 20 que já existem, "Complicated" como Rock, show com o nome "27/12", data 2026-12-27 e local vazio, com 5 blocos e 45 músicas na ordem da coluna "Ordem" — Onde: comando avulso, sem arquivo novo — Depende de: T1
+- [x] T1 `criarMusica(campos)`: grava `musicas/<id>` sem tom original e sem tom do show, com `situacao` `treino`. O "+ Música" da lista chama `criarMusica` e, na mesma gravação, cria o item no fim do show aberto — Onde: `index.html`, seção nova `/* ===== banco de músicas ===== */` e seção `ações` — Depende de: entrega 2
+- [x] T2 `musicaComMesmoNome(titulo)`: compara com `normalizar()`, que já existe; quem cria avisa antes de gravar — Onde: seção `banco de músicas` — Depende de: T1
+- [x] T3 `tirarDoShow(idShow, idItem)`: apaga só o item. O botão de excluir da tela da música passa a fazer isso — Onde: seções `banco de músicas` e `formulário` — Depende de: T1
+- [x] T4 `apagarMusica(id)`: lista os shows em que ela está, pede confirmação e, num `PATCH` só, apaga a música e os itens que apontam para ela — Onde: seção `banco de músicas` — Depende de: T3
+- [x] T5 `porMusica(idShow, idMusica)`: põe uma música do banco no fim de um show; recusa se ela já estiver nele — Onde: seção `banco de músicas` — Depende de: T1
+- [x] T6 Campo `genero` no formulário da música; gênero novo digitado entra em `generos`. A situação é do plano 07 — Onde: seção `formulário` — Depende de: T1
+- [x] T7 "Colar várias letras" continua casando pelo nome entre as músicas do show aberto e grava a letra em `musicas/<id>` — Onde: seção `colagem de letras em lote` — Depende de: entrega 1
+- [x] T8 Preparar a entrada do Notion: ler a tabela "ANIVER IONAS" pelo conector, casar com o banco por `normalizar()` e montar a gravação: 25 músicas novas (nome como no Notion, gênero com o nome padrão que já está em `generos` — "Sertanojo" do Notion entra como "Sertanejo" —, quem canta e `situacao` `treino`; o resto vazio), gênero nas 20 que já existem, "Complicated" como Rock, show com o nome "27/12", data 2026-12-27 e local vazio, com 5 blocos e 45 músicas na ordem da coluna "Ordem" — Onde: comando avulso, sem arquivo novo — Depende de: T1
 - [ ] T9 Mostrar a Manoela a tabela do que vai entrar e esperar o ok; só então gravar, num `PATCH` único — Onde: comando avulso — Depende de: T8
-- [ ] T10 Telas (frontend-developer): aviso de nome repetido, confirmação de apagar do banco com a lista de shows, e os textos novos do botão de excluir — Onde: HTML, CSS — Depende de: T2, T3, T4
-- [ ] T11 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T1 a T5
+- [x] T10 Telas (frontend-developer): aviso de nome repetido, confirmação de apagar do banco com a lista de shows, e os textos novos do botão de excluir — Onde: HTML, CSS — Depende de: T2, T3, T4
+- [x] T11 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T1 a T5
 
 ## Verificações
 - Criar uma música no banco → caso de regra: depois de `criarMusica`, a música está em `musicas` e em nenhum `itens/<idShow>`. O roteiro fica no plano 04, que tem a tela.

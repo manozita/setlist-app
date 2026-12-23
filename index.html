@@ -667,6 +667,174 @@ function modalApagarShow(sh){
   });
 }
 
+/* ===== banco de músicas ===== */
+// Cada música existe uma vez em musicas/<id>; a lista de um show só aponta para ela. Por isso tirar de um show
+// e apagar do banco são ações diferentes.
+
+// função registroDeMusica: recebe os campos preenchidos e devolve o registro de uma música nova, como o banco guarda.
+// O que não veio fica vazio: a música nasce sem tom original e sem tom do show, nunca com um tom de exemplo.
+function registroDeMusica(campos){
+  campos=campos||{};
+  function txt(k){return String(campos[k]==null?'':campos[k]);}
+  var r={titulo:txt('titulo').trim(),artista:txt('artista').trim(),genero:txt('genero').trim(),
+    tomOriginal:txt('tomOriginal').trim(),tomShow:txt('tomShow').trim(),situacao:'treino',
+    linkCifra:txt('linkCifra').trim(),linkVideo:txt('linkVideo').trim(),
+    cifra:txt('cifra'),letra:txt('letra'),notas:txt('notas')};
+  // o banco não guarda mapa vazio: quem canta só entra quando há alguém marcado
+  var cantores={};
+  Object.keys(campos.cantores||{}).forEach(function(p){if(campos.cantores[p])cantores[p]=true;});
+  if(Object.keys(cantores).length)r.cantores=cantores;
+  return r;
+}
+// função ordemNoFim: recebe a árvore e o id de um show e devolve a ordem de um item novo no fim da lista dele.
+function ordemNoFim(arv,idShow){
+  var doShow=((arv&&arv.itens)||{})[idShow]||{},maior=null;
+  Object.keys(doShow).forEach(function(k){
+    var o=doShow[k].ordem||0;
+    if(maior===null||o>maior)maior=o;
+  });
+  return ordemEntre(maior,null);
+}
+// função caminhosDeCriarMusica: recebe a árvore, os campos, o id da música nova e, quando ela é criada dentro de um show,
+// o id do show e o do item. Devolve os caminhos a gravar: a música e, com show, o item no fim da lista dele.
+function caminhosDeCriarMusica(arv,campos,id,idShow,idItem){
+  var c={};
+  c['musicas/'+id]=registroDeMusica(campos);
+  if(idShow)c['itens/'+idShow+'/'+idItem]={tipo:'musica',ordem:ordemNoFim(arv,idShow),musica:id};
+  return c;
+}
+// função criarMusica: grava uma música nova no banco; com o id de um show, a mesma gravação a põe no fim da lista dele.
+// Devolve uma promessa com os ids ({musica, item}; item é null sem show) ou null se não guardou.
+function criarMusica(campos,idShow){
+  var id=novoId(),idItem=idShow?novoId():null;
+  var c=caminhosDeCriarMusica(arvore,campos,id,idShow,idItem);
+  // gênero digitado que ainda não existe entra na lista de gêneros na mesma gravação
+  var nomeGenero=generoDoBanco(arvore&&arvore.generos,c['musicas/'+id].genero);
+  c['musicas/'+id].genero=nomeGenero;
+  var cg=caminhosDeGenero(arvore&&arvore.generos,nomeGenero);
+  Object.keys(cg).forEach(function(k){c[k]=cg[k];});
+  return gravar(c).then(function(ok){return ok?{musica:id,item:idItem}:null;});
+}
+// função musicaComMesmoNome: recebe um nome e devolve a música do banco com o mesmo nome ({id, titulo}), sem contar
+// maiúsculas e acentos, ou null. Quem cria uma música usa isto para avisar antes de gravar.
+function musicaComMesmoNome(titulo){
+  var n=normalizar(titulo),doBanco=(arvore&&arvore.musicas)||{};
+  if(!n)return null;
+  var ids=Object.keys(doBanco).sort().filter(function(k){return normalizar(doBanco[k].titulo)===n;});
+  return ids.length?{id:ids[0],titulo:doBanco[ids[0]].titulo||''}:null;
+}
+// função caminhosDeTirar: recebe o id de um show e o de um item e devolve o caminho que tira o item da lista.
+// A música para a qual o item aponta não entra: ela continua no banco e nos outros shows.
+function caminhosDeTirar(idShow,idItem){
+  var c={};
+  c['itens/'+idShow+'/'+idItem]=null;
+  return c;
+}
+// função tirarDoShow: tira um item (música, bloco ou pausa) da lista de um show. Devolve uma promessa com verdadeiro se tirou.
+function tirarDoShow(idShow,idItem){
+  return gravar(caminhosDeTirar(idShow,idItem));
+}
+// função showsDaMusica: recebe a árvore e o id de uma música e devolve os nomes dos shows em que ela está, em ordem de data.
+function showsDaMusica(arv,id){
+  var itens=(arv&&arv.itens)||{};
+  return ordenarShows(arv&&arv.shows,hoje()).filter(function(sh){
+    var doShow=itens[sh.id]||{};
+    return Object.keys(doShow).some(function(k){return doShow[k].tipo==='musica'&&doShow[k].musica===id;});
+  }).map(function(sh){return sh.nome||'Setlist App';});
+}
+// função caminhosDeApagarMusica: recebe a árvore e o id de uma música e devolve os caminhos que apagam a música
+// e todos os itens que apontam para ela, em qualquer show. Música que não existe devolve vazio.
+function caminhosDeApagarMusica(arv,id){
+  var c={},itens=(arv&&arv.itens)||{};
+  if(!arv||!(arv.musicas||{})[id])return c;
+  c['musicas/'+id]=null;
+  Object.keys(itens).forEach(function(s){
+    Object.keys(itens[s]).forEach(function(k){
+      if(itens[s][k].tipo==='musica'&&itens[s][k].musica===id)c['itens/'+s+'/'+k]=null;
+    });
+  });
+  return c;
+}
+// função apagarMusica: apaga uma música do banco e a tira de todos os shows, numa gravação só.
+// Devolve uma promessa com verdadeiro se apagou. Quem chama pede a confirmação antes (modalApagarMusica).
+function apagarMusica(id){
+  var c=caminhosDeApagarMusica(arvore,id);
+  if(!Object.keys(c).length)return Promise.resolve(false);
+  return gravar(c);
+}
+// função caminhosDePor: recebe a árvore, o id de um show, o de uma música do banco e o do item novo e devolve o caminho
+// que põe a música no fim da lista do show. Devolve vazio se a música já está nele (uma vez só em cada show)
+// ou se a música ou o show não existem.
+function caminhosDePor(arv,idShow,idMusica,idItem){
+  var c={};
+  if(!arv||!(arv.shows||{})[idShow]||!(arv.musicas||{})[idMusica])return c;
+  var doShow=(arv.itens||{})[idShow]||{};
+  var jaEsta=Object.keys(doShow).some(function(k){return doShow[k].tipo==='musica'&&doShow[k].musica===idMusica;});
+  if(jaEsta)return c;
+  c['itens/'+idShow+'/'+idItem]={tipo:'musica',ordem:ordemNoFim(arv,idShow),musica:idMusica};
+  return c;
+}
+// função porMusica: põe uma música do banco no fim de um show. Devolve uma promessa com verdadeiro se pôs;
+// falso se ela já estava no show ou se não deu para gravar.
+function porMusica(idShow,idMusica){
+  var c=caminhosDePor(arvore,idShow,idMusica,novoId());
+  if(!Object.keys(c).length)return Promise.resolve(false);
+  return gravar(c);
+}
+// função idDeGenero: recebe o nome de um gênero e devolve o id dele no banco: sem acento, em minúsculas e com hífen
+// ("Rock BR" vira "rock-br").
+function idDeGenero(nome){
+  return normalizar(String(nome||'').replace(/%/g,' ')).replace(/ /g,'-');
+}
+// função generoDoBanco: recebe os gêneros do banco e um nome digitado e devolve o nome como já está no banco
+// ("rock br" vira "Rock BR"); se o gênero ainda não existe, devolve o que foi digitado, sem espaços nas pontas.
+function generoDoBanco(generos,nome){
+  nome=String(nome||'').trim();
+  var id=idDeGenero(nome);
+  return (id&&(generos||{})[id])||nome;
+}
+// função caminhosDeGenero: recebe os gêneros do banco e um nome e devolve o caminho que põe o gênero na lista,
+// ou vazio se ele já existe ou se o nome é vazio.
+function caminhosDeGenero(generos,nome){
+  var c={},id=idDeGenero(nome);
+  if(id&&!(generos||{})[id])c['generos/'+id]=String(nome).trim();
+  return c;
+}
+// função modalNomeRepetido: avisa que já existe uma música com o nome digitado e só cria outra se o músico confirmar.
+function modalNomeRepetido(nome,criar){
+  abrirModal('Nome repetido',
+    '<p class="confirma-txt">Já existe uma música chamada '+esc(nome)+'. Criar mesmo assim?</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" data-criar>Criar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    m.querySelector('[data-criar]').onclick=function(){m.remove();criar();};
+  });
+}
+// função modalApagarMusica: pede a confirmação antes de apagar uma música do banco e diz de quais shows ela sai.
+function modalApagarMusica(it){
+  var shows=showsDaMusica(arvore,it.musicaId),nome=esc(it.titulo||'Sem título');
+  abrirModal('Apagar do banco',
+    '<p class="confirma-txt">Apagar '+nome+' do banco?'+
+    (shows.length?' Ela sai de: '+esc(shows.join(', '))+'.':'')+'</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-excluir confirma">Apagar do banco</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    var b=m.querySelector('.b-excluir');
+    b.onclick=function(){
+      // outro aparelho pode ter apagado a música com esta janela aberta: aí não há mais o que apagar
+      if(!Object.keys(caminhosDeApagarMusica(arvore,it.musicaId)).length){m.remove();fecharMusica();return;}
+      // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
+      b.disabled=true;
+      apagarMusica(it.musicaId).then(function(ok){
+        if(!ok){b.disabled=false;return;} // em falha a janela continua aberta
+        m.remove();fecharMusica();aviso('Apagada do banco.');
+      });
+    };
+  });
+}
+
 /* ===== transposição (RE-01) ===== */
 var SEMI={C:0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,'E#':5,Fb:4,F:5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,'B#':0,Cb:11};
 var SUS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1005,6 +1173,18 @@ function abrirMusica(id){
   document.body.style.overflow='hidden';
   telaAcesa(true);renderMusica();
 }
+// função abrirMusicaNova: abre a tela da música direto no formulário de uma música que ainda não existe no banco.
+// Ela fica só na tela (em copiaAtual, sem item na lista) até o músico salvar; cancelar não grava nada.
+function abrirMusicaNova(){
+  atualId=null;abaAtual='letra';
+  // a música nova nasce sem tom: campo vazio quer dizer sem tom
+  copiaAtual={id:null,tipo:'musica',nova:true,titulo:'',artista:'',genero:'',cantores:[],tomOriginal:'',tomShow:'',
+    situacao:'treino',linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
+  el('tela-musica').hidden=false;el('rodape-lista').hidden=true;
+  document.body.style.overflow='hidden';
+  renderMusica();abrirForm();
+  setTimeout(function(){var f=el('f-titulo');if(f)f.focus();},60);
+}
 function fecharMusica(){
   el('tela-musica').hidden=true;el('rodape-lista').hidden=false;
   document.body.style.overflow='';
@@ -1161,8 +1341,11 @@ function abrirForm(){
     pintTipo();
   }else{
     f.innerHTML=
-      '<div class="campo"><label for="f-titulo">Música</label><input id="f-titulo" value="'+esc(it.titulo)+'"></div>'+
+      '<div class="campo"><label for="f-titulo">Música</label><input id="f-titulo" value="'+esc(it.titulo)+'">'+
+      '<p class="campo-erro" id="f-erro" role="alert" hidden>Escreva o nome da música.</p></div>'+
       '<div class="campo"><label for="f-artista">Artista</label><input id="f-artista" value="'+esc(it.artista||'')+'"></div>'+
+      '<div class="campo"><label for="f-genero">Gênero</label>'+
+      '<input id="f-genero" list="lista-generos" autocomplete="off" value="'+esc(it.genero||'')+'">'+listaDeGeneros()+'</div>'+
       '<div class="campo"><label>Quem canta</label><div class="marcadores" id="f-cantores"></div></div>'+
       '<div class="dois"><div class="campo"><label for="f-tom1">Tom original</label>'+
       '<input id="f-tom1" list="lista-tons" autocapitalize="off" value="'+esc(it.tomOriginal||'')+'"></div>'+
@@ -1184,7 +1367,9 @@ function abrirForm(){
       '<textarea id="f-notas" class="letra" style="min-height:80px">'+esc(it.notas||'')+'</textarea></div>'+
       '<div class="form-acoes"><button class="b-cancelar" id="f-cancelar">Cancelar</button>'+
       '<button class="b-salvar" id="f-salvar">Salvar</button></div>'+
-      '<button class="b-excluir" id="f-excluir">Excluir música</button>';
+      // música que ainda não foi gravada não tem o que tirar nem apagar
+      (it.nova?'':'<button class="b-excluir" id="f-excluir">Tirar do show</button>'+
+      '<button class="b-excluir" id="f-apagar">Apagar do banco</button>');
     var mc=el('f-cantores');
     estado.pessoas.forEach(function(p){
       var b=document.createElement('button');b.className='marcador';b.type='button';
@@ -1201,19 +1386,28 @@ function abrirForm(){
       mc.appendChild(b);
     });
     el('f-colar').onclick=modalColar;
+    if(!it.nova)el('f-apagar').onclick=function(){modalApagarMusica(it);};
   }
-  el('f-cancelar').onclick=function(){el('m-form').hidden=true;el('m-leitura').hidden=false;};
+  // cancelar uma música que ainda não foi gravada volta para a lista: não há o que ler
+  el('f-cancelar').onclick=function(){
+    if(it.nova){fecharMusica();return;}
+    el('m-form').hidden=true;el('m-leitura').hidden=false;
+  };
   el('f-salvar').onclick=salvarForm;
   var ex=el('f-excluir'),armado=false,tmr=null;
-  ex.onclick=function(){
-    if(!armado){armado=true;ex.classList.add('confirma');ex.textContent='Tocar de novo pra excluir';
+  // música sai do show e continua no banco; bloco e pausa são só do show e somem de vez
+  var ehMusica=it.tipo==='musica';
+  if(ex)ex.onclick=function(){
+    if(!armado){armado=true;ex.classList.add('confirma');
+      ex.textContent=ehMusica?'Tocar de novo pra tirar':'Tocar de novo pra excluir';
       tmr=setTimeout(function(){armado=false;ex.classList.remove('confirma');
-        ex.textContent=it.tipo==='musica'?'Excluir música':'Excluir';},4000);
+        ex.textContent=ehMusica?'Tirar do show':'Excluir';},4000);
       return;}
     clearTimeout(tmr);
-    // tira só o item da lista do show; a música continua guardada no banco
-    var c={};c['itens/'+idShowAberto+'/'+it.id]=null;
-    gravar(c).then(function(ok){if(!ok)return;fecharMusica();aviso('Excluído.');});
+    tirarDoShow(idShowAberto,it.id).then(function(ok){
+      if(!ok)return;
+      fecharMusica();aviso(ehMusica?'Tirada do show. Continua no banco.':'Excluído.');
+    });
   };
   // guarda os valores de quando o formulário abriu, para gravar só o que a pessoa mudou
   formAntes=lerForm(it.tipo);
@@ -1224,6 +1418,8 @@ function lerForm(tipo){
   var v={titulo:el('f-titulo').value.trim(),notas:el('f-notas').value};
   if(tipo!=='musica'){v.tipo=tipoForm;return v;}
   v.artista=el('f-artista').value.trim();
+  // o gênero digitado vira o nome que já está na lista ("rock br" vira "Rock BR")
+  v.genero=generoDoBanco(arvore&&arvore.generos,el('f-genero').value);
   v.tomOriginal=el('f-tom1').value.trim();
   v.tomShow=el('f-tom2').value.trim();
   v.linkCifra=el('f-linkc').value.trim();
@@ -1251,14 +1447,45 @@ function camposAlterados(base,antes,agora){
 }
 function salvarForm(){
   var it=itemAtual();
+  if(it.nova){salvarMusicaNova();return;}
   // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
   var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShowAberto+'/'+it.id+'/';
   var c=camposAlterados(base,formAntes,lerForm(it.tipo));
   function fim(){el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');}
   if(!Object.keys(c).length){fim();return;}
+  // gênero digitado que ainda não existe entra na lista de gêneros na mesma gravação
+  if(c[base+'genero']){
+    var cg=caminhosDeGenero(arvore&&arvore.generos,c[base+'genero']);
+    Object.keys(cg).forEach(function(k){c[k]=cg[k];});
+  }
   // em falha o formulário continua aberto com o que foi digitado
   gravar(c).then(function(ok){if(ok)fim();});
+}
+// função salvarMusicaNova: grava a música do formulário de "+ Música" no banco e no fim do show aberto.
+// Sem nome não grava; com o nome de uma música que já existe, pergunta antes.
+function salvarMusicaNova(){
+  var v=lerForm('musica'),b=el('f-salvar');
+  el('f-erro').hidden=!!v.titulo;
+  if(!v.titulo){el('f-titulo').focus();return;}
+  function criar(){
+    // o botão fica parado enquanto grava, para dois toques não criarem duas músicas
+    b.disabled=true;
+    criarMusica(v,idShowAberto).then(function(ids){
+      if(!ids){b.disabled=false;return;} // em falha o formulário continua aberto com o que foi digitado
+      atualId=ids.item;copiaAtual=null;
+      el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');
+    });
+  }
+  var repetida=musicaComMesmoNome(v.titulo);
+  if(repetida)modalNomeRepetido(repetida.titulo,criar);else criar();
+}
+// função listaDeGeneros: devolve a lista de sugestões do campo de gênero, com os gêneros do banco em ordem alfabética.
+function listaDeGeneros(){
+  var g=(arvore&&arvore.generos)||{};
+  var nomes=Object.keys(g).map(function(k){return String(g[k]);}).sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+  return '<datalist id="lista-generos">'+nomes.map(function(n){
+    return '<option value="'+esc(n)+'"></option>';}).join('')+'</datalist>';
 }
 
 /* ===== modais ===== */
@@ -1303,13 +1530,20 @@ function modalColar(){
       if(r.reconheceu)
         h+='<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
           '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
-      if(it.cifra||it.letra)
+      if(it.nova?(el('f-cifra').value||el('f-letra').value):(it.cifra||it.letra))
         h+='<div class="aviso cuidado">Esta música já tem conteúdo. Usar vai <strong>substituir</strong>.</div>';
       h+='<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">Cancelar</button>'+
         '<button class="b-salvar" id="c-usar">Usar</button></div>';
       p.innerHTML=h;
       el('c-cancelar').onclick=function(){m.remove();};
       el('c-usar').onclick=function(){
+        // música que ainda não foi gravada: o texto vai para os campos do formulário e entra no banco ao salvar
+        if(it.nova){
+          el('f-cifra').value=r.cifra;
+          if(r.reconheceu&&r.letra)el('f-letra').value=r.letra;
+          if(r.tom)el('f-tom1').value=r.tom;
+          m.remove();aviso('Importado.');return;
+        }
         var c={},base='musicas/'+it.musicaId+'/';
         c[base+'cifra']=r.cifra;
         if(r.reconheceu&&r.letra)c[base+'letra']=r.letra;
@@ -1443,16 +1677,11 @@ function aviso(txt){
 function adicionar(tipo){
   // sem show aberto não há onde pôr o item: ou o banco ainda não respondeu, ou não existe nenhum show
   if(!idShowAberto){aviso(conectado?'Crie um show primeiro, em Shows.':TXT_SEM_CONEXAO);return;}
+  // a música só é gravada ao salvar o formulário: assim dá para avisar de nome repetido antes de criar
+  if(tipo==='musica'){abrirMusicaNova();return;}
   var id=novoId(),c={},ult=estado.itens[estado.itens.length-1];
   var ordem=ordemEntre(ult?ult.ordem:null,null);
-  if(tipo==='pausa'){
-    c['itens/'+idShowAberto+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
-  }else{
-    // a música nova nasce sem tom: campo vazio quer dizer sem tom
-    c['musicas/'+id]={titulo:'',artista:'',genero:'',tomOriginal:'',tomShow:'',situacao:'treino',
-      linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
-    c['itens/'+idShowAberto+'/'+id]={tipo:'musica',ordem:ordem,musica:id};
-  }
+  c['itens/'+idShowAberto+'/'+id]={tipo:'pausa',ordem:ordem,titulo:'Pausa',notas:''};
   gravar(c).then(function(ok){
     if(!ok)return;
     abrirMusica(id);abrirForm();
@@ -1618,8 +1847,87 @@ function verificar(){
   caso('reordenar um show não muda a ordem do outro',
     montarEstado(e,'2026-11-07').itens.map(function(i){return i.id;}),['s00','i01','i05']);
 
+  // banco de músicas: criar uma música no banco não a põe em nenhum show, e ela nasce sem tom
+  var registroNovo={titulo:'Nova',artista:'',genero:'',tomOriginal:'',tomShow:'',situacao:'treino',
+    linkCifra:'',linkVideo:'',cifra:'',letra:'',notas:''};
+  a=aplicarEvento(exemplo(),'patch','/',caminhosDeCriarMusica(exemplo(),{titulo:'Nova'},'n1',null,null));
+  caso('música criada fica no banco',a.musicas.n1,registroNovo);
+  caso('música criada no banco não entra em nenhum show',a.itens,exemplo().itens);
+  caso('música nova nasce sem tom e sem transposição',
+    [a.musicas.n1.tomOriginal,a.musicas.n1.tomShow,semitons(a.musicas.n1)],['','',0]);
+  caso('sem os dois tons a cifra aparece como foi colada',
+    transporTexto('Am   Dm   G   C',semitons({tomOriginal:'Am',tomShow:''}),false),'Am   Dm   G   C');
+  caso('quem canta da música criada vira mapa',
+    registroDeMusica({titulo:'Nova',cantores:{mano:true}}).cantores,{mano:true});
+  // "+ Música" na lista: a mesma gravação cria a música e o item no fim do show aberto (a maior ordem era 3)
+  e=caminhosDeCriarMusica(exemplo(),{titulo:'Nova'},'n1','2026-11-07','x1');
+  caso('música criada na lista grava a música e o item juntos',e,
+    {'musicas/n1':registroNovo,'itens/2026-11-07/x1':{tipo:'musica',ordem:4,musica:'n1'}});
+  caso('música criada na lista entra no fim do show',
+    montarEstado(aplicarEvento(exemplo(),'patch','/',e),'2026-11-07').itens.map(function(i){return i.id;}),
+    ['s00','i01','i05','x1']);
+
+  // pôr uma música do banco num show: entra no fim, com os dados do banco, e uma vez só
+  function dadosDoItem(arv,show,idItem){
+    var it=montarEstado(arv,show).itens.filter(function(i){return i.id===idItem;})[0];
+    return [it.musicaId,it.titulo,it.artista,it.cantores,it.tomOriginal,it.tomShow,it.notas];
+  }
+  e=caminhosDePor(exemplo(),'2026-12-27','i05','z1');
+  caso('pôr uma música do banco num show grava só o item',e,
+    {'itens/2026-12-27/z1':{tipo:'musica',ordem:1,musica:'i05'}});
+  a=aplicarEvento(exemplo(),'patch','/',e);
+  caso('música posta no show tem os dados do banco',dadosDoItem(a,'2026-12-27','z1'),
+    ['i05','Infiel','Marília Mendonça',['mano'],'Am','Fm','nota']);
+  caso('os mesmos dados nos dois shows',dadosDoItem(a,'2026-12-27','z1'),dadosDoItem(a,'2026-11-07','i05'));
+  caso('pôr de novo a mesma música não cria segundo item',caminhosDePor(a,'2026-12-27','i05','z9'),{});
+  caso('pôr no fim de um show com itens',caminhosDePor(a,'2026-12-27','i01','z2'),
+    {'itens/2026-12-27/z2':{tipo:'musica',ordem:2,musica:'i01'}});
+  caso('música que não existe não entra no show',caminhosDePor(exemplo(),'2026-12-27','nada','z1'),{});
+  caso('show que não existe não recebe música',caminhosDePor(exemplo(),'2020-01-01','i05','z1'),{});
+
+  // tirar de um show e apagar do banco, com "Infiel" nos dois shows
+  function nosDois(){
+    var arv=exemplo();
+    arv.itens['2026-12-27']={z1:{tipo:'musica',ordem:1,musica:'i05'},z2:{tipo:'musica',ordem:2,musica:'i01'}};
+    return arv;
+  }
+  function idsDoShow(arv,show){return montarEstado(arv,show).itens.map(function(i){return i.id;});}
+  caso('tirar do show grava só o item',caminhosDeTirar('2026-11-07','i05'),{'itens/2026-11-07/i05':null});
+  a=aplicarEvento(nosDois(),'patch','/',caminhosDeTirar('2026-11-07','i05'));
+  caso('música tirada de um show continua no banco',a.musicas.i05,exemplo().musicas.i05);
+  caso('música tirada sai do show',idsDoShow(a,'2026-11-07'),['s00','i01']);
+  caso('música tirada de um show continua no outro',idsDoShow(a,'2026-12-27'),['z1','z2']);
+  caso('shows em que a música está, em ordem de data',showsDaMusica(nosDois(),'i05'),['Niver Jonas','27/12']);
+  caso('música que não está em nenhum show',showsDaMusica(exemplo(),'n1'),[]);
+  caso('apagar do banco grava a música e os itens dela',caminhosDeApagarMusica(nosDois(),'i05'),
+    {'musicas/i05':null,'itens/2026-11-07/i05':null,'itens/2026-12-27/z1':null});
+  a=aplicarEvento(nosDois(),'patch','/',caminhosDeApagarMusica(nosDois(),'i05'));
+  caso('música apagada some do banco e a outra fica',Object.keys(a.musicas),['i01']);
+  caso('música apagada some do primeiro show',idsDoShow(a,'2026-11-07'),['s00','i01']);
+  caso('música apagada some do segundo show',idsDoShow(a,'2026-12-27'),['z2']);
+  caso('música que não existe não é apagada',caminhosDeApagarMusica(nosDois(),'nada'),{});
+
+  // gênero: a lista cresce com o que se digita, sem repetir um nome que já existe
+  caso('id de gênero',['Rock BR','Música latina','Rap/Hip-hop','K-pop'].map(idDeGenero),
+    ['rock-br','musica-latina','rap-hip-hop','k-pop']);
+  caso('gênero digitado vira o nome que já existe',generoDoBanco({rock:'Rock','rock-br':'Rock BR'},' rock br '),'Rock BR');
+  caso('gênero novo fica como foi digitado',generoDoBanco({rock:'Rock'},' Reggae '),'Reggae');
+  caso('gênero novo entra na lista',caminhosDeGenero({rock:'Rock'},'Reggae'),{'generos/reggae':'Reggae'});
+  caso('gênero que já existe não entra de novo',caminhosDeGenero({rock:'Rock'},'ROCK'),{});
+  caso('gênero vazio não entra na lista',caminhosDeGenero({rock:'Rock'},''),{});
+  caso('formulário grava o gênero alterado',
+    camposAlterados('musicas/i05/',{genero:'',cantores:{}},{genero:'Rock',cantores:{}}),{'musicas/i05/genero':'Rock'});
+
   // transposição: de Am para Fm são -4 semitons
   caso('semitons de Am para Fm',semitons({tomOriginal:'Am',tomShow:'Fm'}),-4);
+  // o tom é da música: a cifra sai igual, já transposta, nos dois shows em que ela está
+  e=nosDois();e.musicas.i05.cifra='Am   Dm   G   C';
+  function cifraNoShow(arv,show,idItem){
+    var it=montarEstado(arv,show).itens.filter(function(i){return i.id===idItem;})[0];
+    return transporTexto(it.cifra,semitons(it),bemol(raiz(it.tomShow)));
+  }
+  caso('cifra de Am em Fm no primeiro show',cifraNoShow(e,'2026-11-07','i05'),'Fm   Bbm  Eb  Ab');
+  caso('cifra de Am em Fm no segundo show',cifraNoShow(e,'2026-12-27','z1'),'Fm   Bbm  Eb  Ab');
   caso('Am, Dm, G e C em Fm',['Am','Dm','G','C'].map(function(c){return transporAcorde(c,-4,bemol('F'));}),
     ['Fm','Bbm','Eb','Ab']);
   caso('subir 12 semitons não muda a cifra',transporTexto('Am   Dm   G   C\nletra da música',12,false),
@@ -1685,6 +1993,18 @@ function verificar(){
   var naFrente=true;
   listaNaFrente=function(){return naFrente;};
   try{
+    // nome repetido: a comparação não olha maiúsculas nem acentos
+    arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+    caso('nome repetido em minúsculas',musicaComMesmoNome('infiel'),{id:'i05',titulo:'Infiel'});
+    caso('nome repetido com maiúsculas e acento',musicaComMesmoNome('INFIÉL'),{id:'i05',titulo:'Infiel'});
+    caso('nome parecido não é repetido',musicaComMesmoNome('Infiel 2'),null);
+    caso('nome vazio não é repetido',musicaComMesmoNome(''),null);
+    // colar várias letras: casa pelo nome entre as músicas do show aberto, e a letra vai para a música do banco
+    caso('letras em lote casam pelo nome no show aberto',
+      analisarLote('INFIÉL\nlinha um\nlinha dois\n\nMúsica de outro show\nnão entra').map(function(b){
+        return [b.item.musicaId,b.letra];}),
+      [['i05','linha um\nlinha dois\n\nMúsica de outro show\nnão entra']]);
+
     // modo palco: o aviso atualiza a árvore recebida, mas não o estado da tela
     arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);noPalco=true;temAtualizacao=false;
     receberAviso('patch','/musicas/i05',{tomShow:'Gm'});
