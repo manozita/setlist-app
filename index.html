@@ -296,6 +296,9 @@ button.treino-linha.eu{border-color:var(--tinta)}
 /* a tabela tem a largura da soma das colunas (em COLUNAS_ORG), e a caixa acompanha: assim as colunas têm a mesma
    largura com o menu aberto e recolhido */
 .org-caixa{background:var(--cartao);border:1px solid var(--linha);border-radius:10px;width:fit-content;max-width:100%}
+/* quando a tabela não cabe ao lado do menu (ajustarCaixaOrg), ela rola para o lado dentro da própria caixa, para a
+   página não rolar para o lado. Só nesse caso o cabeçalho da tabela deixa de ficar preso no alto */
+.org-caixa.rola{overflow-x:auto}
 .tab{border-collapse:separate;border-spacing:0;table-layout:fixed}
 .tab th,.tab td{padding:0;border-bottom:1px solid var(--linha);text-align:left;vertical-align:middle;font-size:14px;font-weight:400}
 /* todas as linhas têm a mesma altura: a da área de toque. O texto que não cabe é cortado com reticências */
@@ -438,6 +441,18 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 }
 </style>
 
+<!-- o menu vem antes da lista no HTML para o foco do teclado seguir a ordem da tela no computador: menu, lista, música -->
+<nav class="rodape" id="rodape-lista" aria-label="Menu">
+  <div class="menu-topo">
+    <span class="menu-nome">Setlist App</span>
+    <button class="icone-btn" id="btn-recolher" aria-label="Recolher o menu" aria-expanded="true"><svg class="ic-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4L6 9l5 5"/></svg></button>
+  </div>
+  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><span class="ico" aria-hidden="true">▶</span><span class="rot">Palco</span></button>
+  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
+  <button id="btn-ajustes" aria-label="Ajustes"><span class="ico" aria-hidden="true">⚙</span><span class="rot">Ajustes</span></button>
+</nav>
+
 <div id="tela-lista" class="envelope">
   <header class="topo gutter">
     <div class="faixa" id="faixa-conexao" role="status" hidden>Sem conexão. Mostrando a última lista vista.</div>
@@ -461,17 +476,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 
 <div id="lado-vazio"><p class="vazio">Escolha uma música na lista.</p></div>
 
-<nav class="rodape" id="rodape-lista" aria-label="Menu">
-  <div class="menu-topo">
-    <span class="menu-nome">Setlist App</span>
-    <button class="icone-btn" id="btn-recolher" aria-label="Recolher o menu" aria-expanded="true"><svg class="ic-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 4L6 9l5 5"/></svg></button>
-  </div>
-  <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><span class="ico" aria-hidden="true">▶</span><span class="rot">Palco</span></button>
-  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
-  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
-  <button id="btn-ajustes" aria-label="Ajustes"><span class="ico" aria-hidden="true">⚙</span><span class="rot">Ajustes</span></button>
-</nav>
-
 <section id="tela-musica" hidden>
   <div class="m-topo gutter">
     <button class="m-btn" id="m-voltar">← Lista</button>
@@ -485,7 +489,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <div class="m-rolagem gutter" id="m-rolagem">
     <div id="m-leitura">
       <div class="m-cabeca">
-        <h2 class="m-titulo" id="m-titulo"></h2>
+        <h2 class="m-titulo" id="m-titulo" tabindex="-1"></h2>
         <p class="m-artista" id="m-artista"></p>
         <div class="m-dados" id="m-dados"></div>
       </div>
@@ -906,6 +910,7 @@ function dadosDoShowNovo(tipo,data,nome,local){
 }
 // função trocarShow: abre outro show na lista; funciona sem internet, com a árvore que o aparelho já tem.
 function trocarShow(id){
+  if(!podeSairDoForm())return;
   // em tela larga a lista e o botão "Setlists" ficam à mão com uma música aberta ao lado: a música é do setlist
   // anterior e fecha junto com a troca
   if(!el('tela-musica').hidden){esconderMusica();noPalco=false;}
@@ -1708,6 +1713,15 @@ function marcarAberta(){
     if(marca)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');
   });
 }
+// função mostrarLinhaAberta: lado a lado, rola a lista só o bastante para a linha marcada aparecer inteira entre o
+// topo preso da lista e o fim da janela. Serve a "Anterior", "Próxima" e às setas; clicar numa linha não rola nada.
+function mostrarLinhaAberta(){
+  var li=el('lista').querySelector('li.aberta');
+  if(!li||!ladoALado())return;
+  var r=li.getBoundingClientRect(),alto=document.querySelector('#tela-lista .topo').getBoundingClientRect().bottom;
+  if(r.top<alto+8)window.scrollBy(0,r.top-alto-8);
+  else if(r.bottom>window.innerHeight-8)window.scrollBy(0,r.bottom-window.innerHeight+8);
+}
 // função ordemEntre: recebe as ordens dos dois vizinhos novos (null quando não há vizinho) e devolve a ordem do item movido.
 function ordemEntre(antes,depois){
   if(antes===null&&depois===null)return 1;
@@ -1895,6 +1909,7 @@ function acertarPalco(){
 // função trocarModo: mostra a tela de um modo ('palco', 'lista' ou 'organizar') e marca o botão dele no menu.
 // A música aberta fecha, e o modo novo abre no começo.
 function trocarModo(modo){
+  if(!podeSairDoForm())return;
   if(['palco','lista','organizar'].indexOf(modo)<0)modo='lista';
   // a música fecha sem refazer a escolha do setlist (por isso não é fecharMusica): a caminho do Palco ou do Organizar
   // o setlist não pode trocar sozinho. Só o destino Lista retoma a escolha que ficou esperando, mais abaixo.
@@ -1927,6 +1942,8 @@ function mostrarMenu(recolhido){
   var b=el('btn-recolher');
   b.setAttribute('aria-label',recolhido?'Abrir o menu':'Recolher o menu');
   b.setAttribute('aria-expanded',recolhido?'false':'true');
+  // com o menu mais largo ou mais estreito, a tabela do Organizar pode passar a caber ou deixar de caber
+  ajustarCaixaOrg();
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
   b.onclick=function(){trocarModo(b.dataset.modo);};
@@ -1958,12 +1975,16 @@ el('btn-recolher').onclick=function(){
 var noOrganizar=false, filtrosOrg={show:'',genero:'',cantor:'',situacao:'todas'}, ordemOrg={coluna:'',sentido:1};
 var novasOrg=[], editandoOrg=null, repintandoOrg=false, armadoOrg=null, tArmadoOrg=null, arrastadoOrg=null;
 var pintadoFiltrosOrg='', pintadoPessoasOrg=null;
-var telaLarga=window.matchMedia('(min-width:720px)');
+// comTabela: a partir de 1000 px o Organizar mostra a tabela; abaixo disso, os cartões, porque a tabela mal apareceria
+// ao lado do menu.
+var comTabela=window.matchMedia('(min-width:1000px)');
 // as colunas da tabela: campo, nome que o músico vê e largura em px; "ordem" só aparece com um setlist no filtro.
-// As larguras são fixas e somam 990 px, o que cabe em 1280 px com o menu aberto: assim cada coluna tem a mesma
-// largura com o menu aberto e recolhido, e a tabela nunca rola para o lado nessa largura de tela.
-var COLUNAS_ORG=[['ordem','Ordem',58],['titulo','Música',172],['artista','Artista',104],['genero','Gênero',92],
-  ['cantores','Quem canta',112],['tomOriginal','Tom original',74],['tomShow','Tom do show',64],['situacao','Situação',116],
+// As larguras são fixas e somam 990 px, para cada coluna ter a mesma largura com o menu aberto e recolhido. A tabela
+// cabe inteira em 1280 px com o menu aberto; de 1000 px até a largura em que cabe, ela rola para o lado dentro da
+// própria caixa (ajustarCaixaOrg), e a página nunca rola para o lado.
+// "Tom original" e "Tom do show" têm a largura em que "G#m" cabe no campo de edição, ao lado da seta das sugestões.
+var COLUNAS_ORG=[['ordem','Ordem',58],['titulo','Música',162],['artista','Artista',104],['genero','Gênero',92],
+  ['cantores','Quem canta',112],['tomOriginal','Tom original',74],['tomShow','Tom do show',74],['situacao','Situação',116],
   ['relevancia','Relevância',86],['shows','Setlists',112]];
 // largura reservada para o "+n" das etiquetas que não cabem e o vão entre etiquetas, em px (iguais aos do CSS)
 var LARGURA_MAIS=26, VAO_ETIQUETAS=4;
@@ -2168,7 +2189,7 @@ function rotuloCurtoDaSituacao(l){
 // função valorDaCelula: recebe uma linha e um campo e devolve {html, texto, cru}: o que a célula mostra, o mesmo em
 // texto corrido (para o leitor de tela) e o valor como está no banco (o que o campo de edição recebe).
 function valorDaCelula(l,campo){
-  var vago='<span class="vago">'+(telaLarga.matches?'—':'vazio')+'</span>';
+  var vago='<span class="vago">'+(comTabela.matches?'—':'vazio')+'</span>';
   // quem canta e setlists podem ter várias etiquetas: "varios" avisa quem desenha a célula
   if(campo==='cantores'){
     return {cru:'',texto:l.cantoresTexto,varios:true,html:l.cantores.map(function(c){var p=pessoa(c);
@@ -2225,7 +2246,7 @@ function htmlDaTabela(linhas){
   var largura=cols.reduce(function(soma,c){return soma+c[2];},0);
   var h='<div class="org-caixa"><table class="tab" style="width:'+largura+'px"><thead><tr>'+cols.map(function(c){
     var minha=ordemOrg.coluna===c[0];
-    return '<th scope="col" style="width:'+c[2]+'px" aria-sort=""'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
+    return '<th scope="col" style="width:'+c[2]+'px" aria-sort="'+(minha?(ordemOrg.sentido>0?'ascending':'descending'):'none')+'">'+
       '<button data-ordenar="'+c[0]+'">'+esc(c[1])+(minha?(ordemOrg.sentido>0?' ▲':' ▼'):'')+'</button></th>';
   }).join('')+'</tr></thead><tbody>';
   var pega='<span class="pega" aria-hidden="true">⠿</span>';
@@ -2283,6 +2304,15 @@ function ajustarEtiquetas(){
     var mais=document.createElement('span');mais.className='mais';mais.textContent='+'+(filhos.length-k);
     c.appendChild(mais);c.classList.add('com-mais');
   });
+}
+// função ajustarCaixaOrg: confere se a tabela cabe no espaço ao lado do menu e, se não cabe, deixa a caixa dela rolar
+// para o lado. É medido na tela, e não fixado no CSS, porque depende do menu (aberto ou recolhido), da coluna "Ordem"
+// e da barra de rolagem do navegador.
+function ajustarCaixaOrg(){
+  var caixa=el('o-corpo').querySelector('.org-caixa');
+  if(!caixa)return;
+  caixa.classList.remove('rola');
+  caixa.classList.toggle('rola',caixa.querySelector('.tab').offsetWidth>caixa.clientWidth);
 }
 // função htmlDosCartoes: recebe as linhas e devolve os cartões do celular, com os mesmos campos da tabela.
 function htmlDosCartoes(linhas){
@@ -2368,9 +2398,10 @@ function pintarOrganizar(){
   if(campoAberto)editandoOrg.valor=campoAberto.value;
   var tela=el('tela-organizar'),rolagem=tela.scrollTop;
   repintandoOrg=true;
-  el('o-corpo').innerHTML=(linhas.length?(telaLarga.matches?htmlDaTabela(linhas):htmlDosCartoes(linhas)):
+  el('o-corpo').innerHTML=(linhas.length?(comTabela.matches?htmlDaTabela(linhas):htmlDosCartoes(linhas)):
     (vazio?'<p class="vazio">'+esc(vazio)+'</p>':''))+listaDeGeneros('lista-generos-org')+listaDeTons('lista-tons-org');
   repintandoOrg=false;
+  ajustarCaixaOrg();
   ajustarEtiquetas();
   tela.scrollTop=rolagem;
   pintarNovaOrg();
@@ -2379,7 +2410,7 @@ function pintarOrganizar(){
     Array.prototype.forEach.call(el('o-corpo').querySelectorAll('[data-chave]'),function(b){
       if(b.dataset.chave===editandoOrg.chave)botao=b;});
     // a linha da célula em edição pode ter saído da tela (outra pessoa apagou a música)
-    if(botao&&telaLarga.matches)editarNaCelula(botao,editandoOrg.valor);else editandoOrg=null;
+    if(botao&&comTabela.matches)editarNaCelula(botao,editandoOrg.valor);else editandoOrg=null;
   }
 }
 // função abrirOrganizar: abre a tela Organizar. Quem chama é trocarModo.
@@ -2412,7 +2443,7 @@ function gravarCampo(r){
 // função editarNaCelula: troca o botão da célula por um campo de edição, no computador. A alteração é guardada ao
 // sair do campo ou com Enter; Esc desfaz. valorInicial é o que já tinha sido digitado antes de um redesenho.
 function editarNaCelula(b,valorInicial){
-  var campo=b.dataset.campo,linha=b.closest('tr'),id=linha.dataset.id,idItem=linha.dataset.item,cancelou=false;
+  var campo=b.dataset.campo,linha=b.closest('tr'),id=linha.dataset.id,idItem=linha.dataset.item,cancelou=false,terminou=false;
   var inp=document.createElement(campo==='relevancia'?'select':'input');
   inp.className='editor';
   inp.setAttribute('aria-label',campo==='titulo-item'?'Texto':nomeDaColuna(campo));
@@ -2434,7 +2465,9 @@ function editarNaCelula(b,valorInicial){
   // função terminar: tira o campo, volta o botão e grava o que mudou. Não redesenha a tabela aqui: o clique que
   // tirou o foco do campo pode ser em outra célula, e redesenhar agora engoliria esse clique.
   function terminar(){
-    if(repintandoOrg||!inp.parentNode)return;
+    // tirar o campo da tela dispara a saída dele, que chamaria esta função de novo no meio da primeira
+    if(repintandoOrg||terminou)return;
+    terminou=true;
     var v=inp.value;
     editandoOrg=null;
     inp.remove();b.hidden=false;
@@ -2544,7 +2577,7 @@ function editarCampo(b){
           :{caminhos:{},erro:TXT_NAO_GUARDOU};});
     return;
   }
-  if(telaLarga.matches){editarNaCelula(b);return;}
+  if(comTabela.matches){editarNaCelula(b);return;}
   if(campo==='relevancia'){
     var agoraRel={};if(b.dataset.valor)agoraRel[b.dataset.valor]=true;
     modalEscolha(nome,[{id:'1',nome:'1'},{id:'2',nome:'2'},{id:'3',nome:'3'}],agoraRel,true,'',function(mudancas,agora){
@@ -2682,14 +2715,22 @@ el('o-corpo').addEventListener('drop',function(e){
 });
 el('o-corpo').addEventListener('dragend',function(){arrastadoOrg=null;limparAlvoOrg();});
 // ao passar de celular para computador (ou o contrário), a mesma tela troca de cartões para tabela
-if(telaLarga.addEventListener)telaLarga.addEventListener('change',pintarOrganizar);
-else if(telaLarga.addListener)telaLarga.addListener(pintarOrganizar);
+if(comTabela.addEventListener)comTabela.addEventListener('change',pintarOrganizar);
+else if(comTabela.addListener)comTabela.addListener(pintarOrganizar);
+window.addEventListener('resize',ajustarCaixaOrg);
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
 // noPalco: verdadeiro só com uma música aberta pelo modo Palco. temAtualizacao: chegou mudança que o palco ainda não mostrou.
 // avulsaId: id da música aberta pelo Organizar que não está no show aberto; ela abre sozinha, sem anterior e próxima.
 var atualId=null, copiaAtual=null, noPalco=false, temAtualizacao=false, avulsaId=null;
+// LARGURA_LADO: a largura a partir da qual a lista e a música ficam lado a lado (a mesma do bloco @media do CSS).
+var LARGURA_LADO=window.matchMedia('(min-width:1100px)');
+// função ladoALado: diz se a lista e a música estão lado a lado agora: tela larga, modo Lista e fora do Palco,
+// como no CSS. O layout é todo do CSS; isto serve só ao foco do teclado e à rolagem da lista.
+function ladoALado(){
+  return LARGURA_LADO.matches&&modoAtual==='lista'&&!noPalco&&!noOrganizar;
+}
 var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
 try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
 var wake=null;
@@ -2723,6 +2764,7 @@ function itemAtual(){
   return copiaAtual;
 }
 function abrirMusica(id){
+  if(!podeSairDoForm())return;
   mostrarMusica(id,null);
 }
 // função mostrarMusica: abre a tela da música num item da lista (idItem) ou numa música avulsa do banco (idAvulsa).
@@ -2736,6 +2778,8 @@ function mostrarMusica(idItem,idAvulsa){
   // a página de baixo para de rolar pela classe musica-aberta (CSS); em tela larga, no modo Lista, a lista continua
   // visível e rolando ao lado, e abrir a música não mexe na rolagem dela
   telaAcesa(true);renderMusica();
+  // lado a lado, o foco do teclado vai para o título da música aberta, sem rolar nada
+  if(ladoALado())el('m-titulo').focus({preventScroll:true});
 }
 // função abrirMusicaAvulsa: abre a tela de uma música do banco que não está no show aberto (vem do Organizar).
 // Dá para ler e editar; não há anterior nem próxima, porque ela não está na lista.
@@ -2753,6 +2797,7 @@ function esconderMusica(){
   marcarAberta();
 }
 function fecharMusica(){
+  var lado=ladoALado(),idAberto=atualId;
   esconderMusica();
   // sair da música encerra o Palco e volta para a Lista, que passa a mostrar o que chegou enquanto isso
   noPalco=false;
@@ -2760,6 +2805,12 @@ function fecharMusica(){
   // a escolha do show que ficou esperando a música fechar (ou o palco acabar) acontece agora
   fixarShow();
   atualizarTela();
+  // lado a lado, o foco do teclado volta para a linha que estava aberta
+  if(lado){
+    var linha=null;
+    Array.prototype.forEach.call(el('lista').children,function(li){if(li.dataset.id===String(idAberto))linha=li.querySelector('button');});
+    if(linha)linha.focus();
+  }
 }
 // função mostrarAvisoPalco: mostra o aviso de atualização só no modo palco e só quando há mudança que a tela não mostrou.
 function mostrarAvisoPalco(){
@@ -2895,9 +2946,10 @@ function renderConteudo(){
 }
 function irPara(d){
   var lista=itensDaTela(),i=indiceAtual(),j=i+d;
-  if(i<0||j<0||j>=lista.length)return;
+  if(i<0||j<0||j>=lista.length||!podeSairDoForm())return;
   atualId=lista[j].id;copiaAtual=null;
   el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();
+  mostrarLinhaAberta();
 }
 
 /* ===== formulário ===== */
@@ -3059,6 +3111,20 @@ function camposAlterados(base,antes,agora){
     }else if(agora[k]!==antes[k])c[base+k]=agora[k];
   });
   return c;
+}
+// função formMudou: recebe os valores do formulário de quando ele abriu e os de agora e diz se o músico alterou algo.
+function formMudou(antes,agora){
+  return !!antes&&!!agora&&Object.keys(camposAlterados('',antes,agora)).length>0;
+}
+// função podeSairDoForm: diz se dá para trocar de música, de modo ou de setlist. Com o formulário "Editar" aberto e
+// algum campo alterado, não dá: avisa e devolve falso, para o que foi digitado não se perder sem aviso. Em tela larga
+// a lista e o menu ficam à mão com o formulário aberto ao lado.
+function podeSairDoForm(){
+  if(el('tela-musica').hidden||el('m-form').hidden)return true;
+  var it=itemAtual();
+  if(!it||!formMudou(formAntes,lerForm(it.tipo)))return true;
+  aviso('Salve ou cancele a edição antes de trocar.');
+  return false;
 }
 function salvarForm(){
   var it=itemAtual();
@@ -3960,6 +4026,25 @@ function verificar(){
   caso('etiquetas: a primeira aparece sempre',quantasCabem([80,40],30,26,4),1);
   caso('etiquetas: célula sem etiqueta',quantasCabem([],100,26,4),0);
   caso('colunas da tabela somam 990 px',COLUNAS_ORG.reduce(function(soma,c){return soma+c[2];},0),990);
+  // cabeçalho da tabela: cada coluna diz ao leitor de tela se está ordenada, num atributo só
+  (function(){
+    var gOrdem=ordemOrg,caixa=document.createElement('div');
+    ordemOrg={coluna:'titulo',sentido:-1};
+    caixa.innerHTML=htmlDaTabela([]);
+    ordemOrg=gOrdem;
+    var ths=caixa.querySelectorAll('thead th');
+    caso('aria-sort no cabeçalho: a coluna ordenada e as outras',
+      Array.prototype.map.call(ths,function(th){return th.getAttribute('aria-sort');}).filter(function(v,i,a){return a.indexOf(v)===i;}),
+      ['descending','none']);
+    caso('cabeçalho sem atributo solto',
+      Array.prototype.every.call(ths,function(th){
+        return Array.prototype.map.call(th.attributes,function(a){return a.name;}).sort().join()==='aria-sort,scope,style';}),true);
+  })();
+  // formulário "Editar": só conta como alterado o que o músico mudou
+  caso('formulário igual ao de quando abriu não mudou',formMudou({titulo:'A',notas:'',cantores:{leo:true}},{titulo:'A',notas:'',cantores:{leo:true}}),false);
+  caso('formulário com texto alterado mudou',formMudou({titulo:'A',notas:'',cantores:{leo:true}},{titulo:'B',notas:'',cantores:{leo:true}}),true);
+  caso('formulário com cantor desmarcado mudou',formMudou({titulo:'A',notas:'',cantores:{leo:true}},{titulo:'A',notas:'',cantores:{}}),true);
+  caso('sem formulário aberto nada mudou',formMudou(null,null),false);
   // menu: aparelho sem a preferência guardada (versão anterior) começa com o menu aberto
   caso('menu sem preferência guardada começa aberto',menuComecaRecolhido(null),false);
   caso('menu guardado como recolhido começa recolhido',menuComecaRecolhido('recolhido'),true);
@@ -4060,7 +4145,10 @@ function verificar(){
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
     pintarShows:pintarShows,filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
-    hoje:hoje,diaDaEscolha:diaDaEscolha};
+    hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg};
+  // os casos redesenham o Organizar com árvores de exemplo, e o redesenho limpa o filtro de um setlist que não existe
+  // nelas: por isso trabalham numa cópia dos filtros e da ordem que o músico deixou
+  filtrosOrg=clonar(filtrosOrg);ordemOrg=clonar(ordemOrg);
   // os casos decidem se a lista está na frente, para darem igual com uma música ou uma janela aberta na hora de rodar,
   // e que dia é hoje, para darem igual em qualquer dia
   var naFrente=true,diaFalso='2026-12-23';
@@ -4118,12 +4206,15 @@ function verificar(){
     // só a volta para a Lista retoma a escolha que ficou esperando
     var gModo={modo:modoAtual,org:noOrganizar,musica:el('tela-musica').hidden,palco:el('tela-palco').hidden,
       telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,
-      atual:atualId,copia:copiaAtual,novas:novasOrg,editando:editandoOrg,busca:el('busca').value,falsa:listaNaFrente};
+      atual:atualId,copia:copiaAtual,novas:novasOrg,editando:editandoOrg,busca:el('busca').value,falsa:listaNaFrente,
+      form:el('m-form').hidden,leitura:el('m-leitura').hidden};
     // estes casos usam a listaNaFrente de verdade, que olha o modo. Se as verificações rodarem com uma janela ou a
     // tela "Setlists" aberta, a Lista não está na frente e a escolha continua esperando
     var telaLimpa=!el('modais').children.length&&el('tela-shows').hidden;
     try{
       listaNaFrente=g.listaNaFrente;el('busca').value='';
+      // um formulário "Editar" que o músico deixou aberto não entra nestes casos
+      el('m-form').hidden=true;el('m-leitura').hidden=false;
       idShowAberto='2026-11-07';showFixo=false;noPalco=false;modoAtual='lista';noOrganizar=false;
       estado=montarEstado(arvore,idShowAberto);atualId='i05';el('tela-musica').hidden=false;
       trocarModo('organizar');
@@ -4168,7 +4259,7 @@ function verificar(){
       caso('a linha da música aberta fica marcada na lista',marcadas(),['i05']);
       caso('o modo Lista fica marcado no corpo da página',document.body.classList.contains('modo-lista'),true);
       irPara(-1);
-      caso('ao passar para a anterior, a marca vai junto',marcadas(),[atualId]);
+      caso('ao passar para a anterior, a marca vai junto',marcadas(),['i01']);
       fecharMusica();
       caso('ao fechar a música ao lado, a escolha do setlist acontece e a marca sai',[idShowAberto,showFixo,marcadas()],
         telaLimpa?['2026-12-27',true,[]]:['2026-11-07',false,[]]);
@@ -4180,10 +4271,28 @@ function verificar(){
       trocarModo('organizar');
       caso('fora da Lista o corpo da página perde a marca do modo',document.body.classList.contains('modo-lista'),false);
       trocarModo('lista');
+      // formulário "Editar" com campo alterado: a música, o modo e o setlist não trocam, e o digitado continua lá.
+      // Só roda se o músico não tiver um formulário aberto, porque abre um por cima
+      if(gModo.form){
+        idShowAberto='2026-11-07';showFixo=true;estado=montarEstado(arvore,idShowAberto);renderLista();
+        abrirMusica('i05');abrirForm();
+        abrirMusica('i01');
+        caso('formulário sem alteração: clicar em outra linha troca a música',[atualId,el('m-form').hidden],['i01',true]);
+        abrirMusica('i05');abrirForm();el('f-titulo').value='Infiel (ao vivo)';
+        abrirMusica('i01');irPara(-1);trocarModo('organizar');trocarShow('2026-12-27');
+        caso('formulário com alteração: música, modo e setlist não trocam e o digitado fica',
+          [atualId,modoAtual,idShowAberto,el('m-form').hidden,el('f-titulo').value,el('toast').textContent],
+          ['i05','lista','2026-11-07',false,'Infiel (ao vivo)','Salve ou cancele a edição antes de trocar.']);
+        el('f-titulo').value='Infiel';
+        trocarModo('organizar');
+        caso('alteração desfeita: o modo troca',[modoAtual,el('tela-musica').hidden],['organizar',true]);
+        trocarModo('lista');
+      }
     }finally{
       noPalco=false;modoAtual=gModo.modo;noOrganizar=gModo.org;novasOrg=gModo.novas;editandoOrg=gModo.editando;
       el('tela-musica').hidden=gModo.musica;el('tela-palco').hidden=gModo.palco;el('tela-organizar').hidden=gModo.telaOrg;
       document.body.style.overflow=gModo.rolar;document.body.className=gModo.classes;
+      el('m-form').hidden=gModo.form;el('m-leitura').hidden=gModo.leitura;
       atualId=gModo.atual;copiaAtual=gModo.copia;marcarModo();
       listaNaFrente=gModo.falsa;el('busca').value=gModo.busca;
       arvore=exemplo();
@@ -4328,6 +4437,7 @@ function verificar(){
     perguntouQuem=g4.perguntouQuem;pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;quemGuardado=g4.quemGuardado;pintarQuem=g4.pintarQuem;
     arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
+    filtrosOrg=g.filtrosOrg;ordemOrg=g.ordemOrg;pintadoFiltrosOrg='';
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
     clearTimeout(tToast);el('toast').hidden=g.toast;
     // os casos do show aberto redesenharam a lista com o exemplo: volta a tela para o estado de verdade
