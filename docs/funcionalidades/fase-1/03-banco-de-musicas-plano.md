@@ -13,7 +13,7 @@ Desde a entrega 1, cada música existe uma vez em `musicas/<id>` e a lista de um
 - [x] T6 Campo `genero` no formulário da música; gênero novo digitado entra em `generos`. A situação é do plano 07 — Onde: seção `formulário` — Depende de: T1
 - [x] T7 "Colar várias letras" continua casando pelo nome entre as músicas do show aberto e grava a letra em `musicas/<id>` — Onde: seção `colagem de letras em lote` — Depende de: entrega 1
 - [x] T8 Preparar a entrada do Notion: ler a tabela "ANIVER IONAS" pelo conector, casar com o banco por `normalizar()` e montar a gravação: 25 músicas novas (nome como no Notion, gênero com o nome padrão que já está em `generos` — "Sertanojo" do Notion entra como "Sertanejo" —, quem canta e `situacao` `treino`; o resto vazio), gênero nas 20 que já existem, "Complicated" como Rock, show com o nome "27/12", data 2026-12-27 e local vazio, com 5 blocos e 45 músicas na ordem da coluna "Ordem" — Onde: comando avulso, sem arquivo novo — Depende de: T1
-- [ ] T9 Mostrar a Manoela a tabela do que vai entrar e esperar o ok; só então gravar, num `PATCH` único — Onde: comando avulso — Depende de: T8
+- [x] T9 Mostrar a Manoela a tabela do que vai entrar e esperar o ok; só então gravar, num `PATCH` único — Onde: comando avulso — Depende de: T8
 - [x] T10 Telas (frontend-developer): aviso de nome repetido, confirmação de apagar do banco com a lista de shows, e os textos novos do botão de excluir — Onde: HTML, CSS — Depende de: T2, T3, T4
 - [x] T11 Casos de regra na seção `verificações` — Onde: fim do script — Depende de: T1 a T5
 
