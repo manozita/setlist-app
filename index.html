@@ -113,8 +113,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .st-ensaio,.st-pronta{font-family:var(--t-texto);font-size:12px;font-weight:700}
 .st-ensaio{color:var(--brasa)}
 .st-pronta{color:var(--ok)}
-@container lista (min-width:640px){
-  .lista-cab,.item{grid-template-columns:40px minmax(0,1fr) minmax(120px,200px) 88px 80px 72px 48px;column-gap:12px}
+/* lista larga: a Música nunca fica com menos de 160 px e o Artista só cresce junto com ela. Colunas fixas (40, 88,
+   80, 72 e 48), vãos (6 de 12), Música (160) e Artista (120) somam 680 px; com a margem de 40 px de cada lado da
+   lista no computador, as colunas largas só entram a partir de 760 px de lista */
+@container lista (min-width:760px){
+  .lista-cab,.item{grid-template-columns:40px minmax(160px,1fr) minmax(120px,.6fr) 88px 80px 72px 48px;column-gap:12px}
   .lista-cab .c-artista,.lista-cab .c-notas{display:block}
   .lista-cab .c-notas{text-align:center}
   .item{min-height:48px;padding:4px 0}
