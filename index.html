@@ -198,12 +198,12 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .faixa{background:var(--tinta);color:var(--papel);font-size:12.5px;line-height:1.4;
   margin:-12px calc(0px - max(16px,env(safe-area-inset-right,0px))) 12px calc(0px - max(16px,env(safe-area-inset-left,0px)));
   padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px))}
-.aviso-palco{flex:0 0 auto;background:var(--tinta);color:var(--papel);border-radius:12px;
-  margin:10px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));
-  padding:10px 12px;display:flex;align-items:center;gap:10px}
-.aviso-palco p{margin:0;flex:1;font-size:13.5px;line-height:1.4}
-.aviso-palco button{min-height:var(--toque);padding:0 16px;border-radius:9px;
-  background:var(--papel);color:var(--tinta);font-size:13px;font-weight:700}
+/* o aviso do palco fica dentro do topo, no lugar do contador e com a altura dos botões, para a letra não sair do lugar */
+.aviso-palco{flex:1;min-width:0;height:var(--toque);background:var(--tinta);color:var(--papel);border-radius:10px;
+  padding-left:10px;display:flex;align-items:center;gap:8px;overflow:hidden}
+.aviso-palco p{margin:0;flex:1;min-width:0;font-size:12.5px;line-height:1.25}
+.aviso-palco button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:9px;
+  background:var(--papel);color:var(--tinta);font-size:13px;font-weight:700;border:2px solid var(--tinta)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
@@ -215,7 +215,6 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 @media(min-width:720px){
   .envelope{max-width:680px;margin:0 auto}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
-  .aviso-palco{width:calc(100% - 32px);max-width:648px;margin-inline:auto}
 }
 </style>
 
@@ -248,11 +247,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   <div class="m-topo gutter">
     <button class="m-btn" id="m-voltar">← Lista</button>
     <span class="m-contador" id="m-contador"></span>
+    <div class="aviso-palco" id="aviso-palco" role="status" hidden>
+      <p>A lista foi atualizada.</p>
+      <button id="btn-atualizar">Atualizar</button>
+    </div>
     <button class="m-btn" id="m-editar">Editar</button>
-  </div>
-  <div class="aviso-palco" id="aviso-palco" role="status" hidden>
-    <p>A lista foi atualizada.</p>
-    <button id="btn-atualizar">Atualizar</button>
   </div>
   <div class="m-rolagem gutter" id="m-rolagem">
     <div id="m-leitura">
@@ -349,7 +348,7 @@ var TXT_SEM_CONEXAO = 'Sem conexão. Conecte à internet para alterar.';
 var TXT_NAO_GUARDOU = 'Não deu pra guardar agora. O que você digitou continua aqui.';
 // conectado: falso sem internet ou com erro na conexão, verdadeiro no próximo aviso recebido.
 // semConexao: só fica verdadeiro depois de uma falha, para a faixa não piscar enquanto o app abre.
-var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null;
+var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null, avisouCopia=false;
 
 // função porNoCaminho: põe um valor num caminho da árvore e devolve a árvore; valor null apaga,
 // e um ramo que fica vazio some junto, porque o banco não guarda objeto vazio.
@@ -411,7 +410,11 @@ function ouvirBanco(){
 function guardarCopia(){
   clearTimeout(tCopia);
   tCopia=setTimeout(function(){
-    try{localStorage.setItem(CHAVE2,JSON.stringify(arvore));}catch(e){}
+    try{localStorage.setItem(CHAVE2,JSON.stringify(arvore));}
+    catch(e){
+      // o navegador pode negar a memória do aparelho (modo privado, memória cheia): avisa uma vez por uso do app
+      if(!avisouCopia){avisouCopia=true;aviso('Não deu pra guardar a lista neste aparelho. Sem conexão, ela não abre.');}
+    }
   },1000);
 }
 // função lerCopia: devolve a árvore guardada no aparelho, ou null.
@@ -769,7 +772,12 @@ function fecharMusica(){
   telaAcesa(false);atualizarTela();
 }
 // função mostrarAvisoPalco: mostra o aviso de atualização só no modo palco e só quando há mudança que a tela não mostrou.
-function mostrarAvisoPalco(){el('aviso-palco').hidden=!(noPalco&&temAtualizacao);}
+function mostrarAvisoPalco(){
+  var mostra=noPalco&&temAtualizacao;
+  el('aviso-palco').hidden=!mostra;
+  // o aviso ocupa o lugar do contador, para o topo não mudar de altura
+  el('m-contador').hidden=mostra;
+}
 // manter: verdadeiro quando o redesenho vem de uma mudança de fora, para não voltar a rolagem ao topo.
 function renderMusica(manter){
   var it=itemAtual();if(!it){fecharMusica();return;}
@@ -796,8 +804,8 @@ function renderMusica(manter){
       d.appendChild(e);
     });
     d.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
-    if(it.linkCifra)d.appendChild(linkExterno(it.linkCifra,'CifraClub ↗'));
-    if(it.linkVideo)d.appendChild(linkExterno(it.linkVideo,'Ver vídeo ↗'));
+    if(linkSeguro(it.linkCifra))d.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
+    if(linkSeguro(it.linkVideo))d.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
   }
   el('m-abas').hidden=it.tipo!=='musica';
   renderAbas();renderConteudo();
@@ -806,6 +814,12 @@ function renderMusica(manter){
   el('m-proxima').disabled=idx<0||idx>=estado.itens.length-1;
   el('m-editar').disabled=idx<0;
   if(!manter)el('m-rolagem').scrollTop=0;
+}
+// função linkSeguro: devolve o endereço só se ele começar com http:// ou https://; qualquer outro vira vazio.
+// Os dados vêm de um banco aberto, e um endereço como "javascript:" rodaria código ao ser tocado.
+function linkSeguro(u){
+  u=String(u||'').trim();
+  return /^https?:\/\//i.test(u)?u:'';
 }
 function linkExterno(href,txt){
   var a=document.createElement('a');a.className='m-link';a.href=href;
@@ -820,8 +834,8 @@ function buscaCifra(it){
 }
 function vazioComLink(it,texto){
   var h='<p class="sem" style="padding-bottom:14px">'+texto+'</p>';
-  if(it.linkCifra){
-    h+='<a class="m-link" href="'+esc(it.linkCifra)+'" target="_blank" rel="noopener noreferrer" '+
+  if(linkSeguro(it.linkCifra)){
+    h+='<a class="m-link" href="'+esc(linkSeguro(it.linkCifra))+'" target="_blank" rel="noopener noreferrer" '+
        'style="display:flex;justify-content:center;min-height:54px;font-size:15px;'+
        'border-color:var(--brasa);color:var(--brasa)">Abrir letra e cifra no site ↗</a>';
   }
@@ -1059,7 +1073,7 @@ function modalColar(){
         if(r.tom)c[base+'tomOriginal']=r.tom;
         gravar(c).then(function(ok){
           if(!ok)return; // em falha a janela continua aberta, com o texto colado
-          m.remove();abrirForm();aviso('Importado. Dá pra desfazer no botão Desfazer importação.');
+          m.remove();abrirForm();aviso('Importado.');
         });
       };
     };
@@ -1104,34 +1118,44 @@ function modalAjustes(){
     el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
     el('a-letras').onclick=function(){m.remove();modalLetras();};
     el('a-copiar').onclick=function(){copiarLista();};
+    // função lerAjustes: devolve os valores que estão na janela de Ajustes (dados do show e pessoas com nome).
+    function lerAjustes(){
+      return {show:{nome:el('a-nome').value.trim()||'Setlist App',data:el('a-data').value,local:el('a-local').value.trim()},
+        pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
+    }
+    // guarda os valores de quando a janela abriu, para gravar só o que esta janela mudou
+    var antes=lerAjustes(), showAberto=idShow;
     el('a-salvar').onclick=function(){
-      var c={};
-      if(idShow){
-        var agora={nome:el('a-nome').value.trim()||'Setlist App',data:el('a-data').value,local:el('a-local').value.trim()};
-        Object.keys(agora).forEach(function(k){if(agora[k]!==estado.show[k])c['shows/'+idShow+'/'+k]=agora[k];});
-      }
-      var ficam=temp.filter(function(p){return p.nome.trim();});
-      var ids=ficam.map(function(p){return p.id;});
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
-      ficam.forEach(function(p){
-        var a=pessoa(p.id);
-        if(!a){maior++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maior};return;}
-        if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
-        if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
-      });
-      // pessoa removida sai também de "quem canta" de todas as músicas do banco, não só as deste show
-      estado.pessoas.forEach(function(p){
-        if(ids.indexOf(p.id)>=0)return;
-        c['pessoas/'+p.id]=null;
-        var ms=(arvore&&arvore.musicas)||{};
-        Object.keys(ms).forEach(function(k){
-          if((ms[k].cantores||{})[p.id])c['musicas/'+k+'/cantores/'+p.id]=null;});
-      });
+      var c=ajustesAlterados(antes,lerAjustes(),showAberto,(arvore&&arvore.musicas)||{},maior);
       function fim(){m.remove();aviso('Ajustes salvos.');}
       if(!Object.keys(c).length){fim();return;}
       gravar(c).then(function(ok){if(ok)fim();});
     };
   });
+}
+// função ajustesAlterados: compara os Ajustes de quando a janela abriu com os de agora e devolve os caminhos a gravar.
+// Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
+// musicas é o ramo de músicas do banco e maiorOrdem é a maior ordem de pessoa que existe hoje.
+function ajustesAlterados(antes,agora,idDoShow,musicas,maiorOrdem){
+  var c={};
+  if(idDoShow)Object.keys(agora.show).forEach(function(k){
+    if(agora.show[k]!==antes.show[k])c['shows/'+idDoShow+'/'+k]=agora.show[k];});
+  function achar(lista,id){for(var i=0;i<lista.length;i++)if(lista[i].id===id)return lista[i];return null;}
+  agora.pessoas.forEach(function(p){
+    var a=achar(antes.pessoas,p.id);
+    if(!a){maiorOrdem++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maiorOrdem};return;}
+    if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
+    if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
+  });
+  // só sai a pessoa que esta janela tirou; ela sai também de "quem canta" de todas as músicas do banco
+  antes.pessoas.forEach(function(p){
+    if(achar(agora.pessoas,p.id))return;
+    c['pessoas/'+p.id]=null;
+    Object.keys(musicas).forEach(function(k){
+      if((musicas[k].cantores||{})[p.id])c['musicas/'+k+'/cantores/'+p.id]=null;});
+  });
+  return c;
 }
 function textoDaLista(){
   var l=[(estado.show.nome||'Setlist App').toUpperCase()];
@@ -1309,6 +1333,25 @@ function verificar(){
     camposAlterados('musicas/i05/',{titulo:'Infiel',tomShow:'Fm',notas:'n',cantores:{mano:true}},
       {titulo:'Infiel',tomShow:'Gm',notas:'n',cantores:{leo:true}}),
     {'musicas/i05/tomShow':'Gm','musicas/i05/cantores/mano':null,'musicas/i05/cantores/leo':true});
+
+  // Ajustes: B abre a janela; A cria a pessoa "dan" e muda o local; B salva sem mexer e não desfaz nada
+  var abertura={show:{nome:'Niver Jonas',data:'2026-11-07',local:''},
+    pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8',ordem:1},{id:'mano',nome:'Manô',cor:'#C4557F',ordem:2}]};
+  var musicasDepois={i05:{cantores:{mano:true,dan:true}},i01:{cantores:{leo:true,mano:true}}};
+  caso('Ajustes sem mexer não grava nada',ajustesAlterados(abertura,clonar(abertura),'2026-11-07',musicasDepois,3),{});
+  e=clonar(abertura);e.show.local='Bar';e.pessoas[0].cor='#4F9153';e.pessoas.splice(1,1);
+  e.pessoas.push({id:'nova',nome:'Bia',cor:'#E05A47'});
+  caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,'2026-11-07',musicasDepois,3),
+    {'shows/2026-11-07/local':'Bar','pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4},
+     'pessoas/mano':null,'musicas/i05/cantores/mano':null,'musicas/i01/cantores/mano':null});
+
+  // links: só http e https viram link
+  caso('link https passa',linkSeguro(' https://www.cifraclub.com.br/x/ '),'https://www.cifraclub.com.br/x/');
+  caso('link http passa',linkSeguro('HTTP://exemplo.com'),'HTTP://exemplo.com');
+  caso('javascript: não vira link',linkSeguro('javascript:alert(1)'),'');
+  caso('data: não vira link',linkSeguro('data:text/html,x'),'');
+  caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
+  caso('link vazio',linkSeguro(''),'');
 
   // os dois casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g={arvore:arvore,estado:estado,idShow:idShow,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
