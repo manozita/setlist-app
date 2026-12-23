@@ -502,6 +502,12 @@ function fixarShow(){
   idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
   showFixo=true;
 }
+// função retomarEscolhaDoShow: faz a escolha do show que ficou esperando uma janela fechar e redesenha a lista com ele.
+function retomarEscolhaDoShow(){
+  if(showFixo||!veioDoBanco)return;
+  fixarShow();
+  if(showFixo)atualizarTela();
+}
 // função hoje: devolve a data do aparelho como texto aaaa-mm-dd, o mesmo formato da data do show.
 function hoje(){
   var d=new Date();
@@ -643,7 +649,7 @@ function modalNovoShow(){
       var b=el('n-salvar');b.disabled=true;
       criarShow(nome,el('n-data').value,el('n-local').value.trim()).then(function(ok){
         if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
-        m.remove();fecharShows();aviso('Show criado.');
+        m.remove();fecharShows();
       });
     };
   });
@@ -661,7 +667,7 @@ function modalApagarShow(sh){
       if(!Object.keys(caminhosDeApagar(arvore&&arvore.shows,sh.id)).length){m.remove();return;}
       apagarShow(sh.id).then(function(ok){
         if(!ok)return;
-        m.remove();aviso('Show apagado.');
+        m.remove();aviso('Excluído.');
       });
     };
   });
@@ -863,9 +869,17 @@ function linhaDeCifra(l){
   var ok=0;for(var i=0;i<t.length;i++)if(ehAcorde(t[i]))ok++;
   return ok/t.length>=0.7;
 }
+// função transporLinha: recebe uma linha só de acordes, os semitons e se o tom pede bemol, e devolve a linha transposta.
+// Cada acorde fica na coluna em que estava, para continuar em cima da mesma sílaba da letra.
 function transporLinha(l,s,b){
   var out='',re=/\S+/g,m;
-  while((m=re.exec(l))){while(out.length<m.index)out+=' ';out+=(transporAcorde(m[0],s,b)||m[0]);}
+  while((m=re.exec(l))){
+    while(out.length<m.index)out+=' ';
+    // o acorde anterior pode ter ficado mais comprido (Dm vira Bbm) e ocupado esta coluna:
+    // aí entra um espaço, senão dois acordes se leriam como um só
+    if(out&&out.charAt(out.length-1)!==' ')out+=' ';
+    out+=(transporAcorde(m[0],s,b)||m[0]);
+  }
   return out;
 }
 function raiz(t){var m=String(t||'').match(/^([A-G](?:#|b)?)/);return m?m[1]:'';}
@@ -1244,6 +1258,17 @@ function linkSeguro(u){
   u=String(u||'').trim();
   return /^https?:\/\//i.test(u)?u:'';
 }
+// função completarLink: recebe o que foi digitado num campo de link e devolve o endereço a gravar. Endereço sem
+// "http://" na frente (www.cifraclub.com.br/...) ganha "https://", senão deixaria de virar link sem aviso.
+// Só mexe no que parece endereço: tem ponto e não tem espaço. Outro esquema (javascript: e parecidos) fica como está
+// e continua sem virar link, por causa de linkSeguro.
+function completarLink(u){
+  u=String(u||'').trim();
+  if(!u||/^https?:\/\//i.test(u)||/\s/.test(u)||u.indexOf('.')<0)return u;
+  // esquema é um nome sem ponto antes dos dois pontos; "www.site.com:8080" não é esquema
+  if(/^[a-z][a-z0-9+-]*:/i.test(u))return u;
+  return 'https://'+u.replace(/^\/+/,'');
+}
 function linkExterno(href,txt){
   var a=document.createElement('a');a.className='m-link';a.href=href;
   a.target='_blank';a.rel='noopener noreferrer';a.textContent=txt;return a;
@@ -1451,7 +1476,9 @@ function salvarForm(){
   // bloco ou pausa que outra pessoa tirou da lista não pode ser gravado: recriaria um item pela metade
   if(it.tipo!=='musica'&&indiceAtual()<0){aviso(TXT_NAO_GUARDOU);return;}
   var base=it.tipo==='musica'?'musicas/'+it.musicaId+'/':'itens/'+idShowAberto+'/'+it.id+'/';
-  var c=camposAlterados(base,formAntes,lerForm(it.tipo));
+  var agora=lerForm(it.tipo);
+  if(it.tipo==='musica'){agora.linkCifra=completarLink(agora.linkCifra);agora.linkVideo=completarLink(agora.linkVideo);}
+  var c=camposAlterados(base,formAntes,agora);
   function fim(){el('m-form').hidden=true;el('m-leitura').hidden=false;renderMusica();aviso('Salvo.');}
   if(!Object.keys(c).length){fim();return;}
   // gênero digitado que ainda não existe entra na lista de gêneros na mesma gravação
@@ -1466,6 +1493,7 @@ function salvarForm(){
 // Sem nome não grava; com o nome de uma música que já existe, pergunta antes.
 function salvarMusicaNova(){
   var v=lerForm('musica'),b=el('f-salvar');
+  v.linkCifra=completarLink(v.linkCifra);v.linkVideo=completarLink(v.linkVideo);
   el('f-erro').hidden=!!v.titulo;
   if(!v.titulo){el('f-titulo').focus();return;}
   function criar(){
@@ -1489,6 +1517,11 @@ function listaDeGeneros(){
 }
 
 /* ===== modais ===== */
+// as janelas fecham em vários pontos do código (botões, o X, o toque fora): por isso quem avisa que a última fechou
+// é este observador, e não cada botão. É aí que a escolha do show que ficou esperando acontece.
+new MutationObserver(function(){
+  if(!el('modais').children.length)retomarEscolhaDoShow();
+}).observe(el('modais'),{childList:true});
 function abrirModal(titulo,corpoHTML,montar){
   var m=document.createElement('div');m.className='modal';
   m.innerHTML='<div class="modal-caixa"><div class="modal-topo gutter"><h2>'+esc(titulo)+'</h2>'+
@@ -1933,6 +1966,28 @@ function verificar(){
   caso('subir 12 semitons não muda a cifra',transporTexto('Am   Dm   G   C\nletra da música',12,false),
     'Am   Dm   G   C\nletra da música');
 
+  // acordes que crescem ao transpor não grudam no vizinho, e os outros continuam na coluna em que estavam
+  caso('acordes transpostos não grudam',transporLinha('Am Dm G C',-4,true),'Fm Bbm Eb Ab');
+  caso('com espaço de sobra depois, o acorde seguinte continua na coluna',transporLinha('Am Dm      G   C',-4,true),'Fm Bbm     Eb  Ab');
+  caso('espaço do começo da linha é mantido',transporLinha('   Dm G',-4,true),'   Bbm Eb');
+  caso('linha com espaço de sobra não muda de alinhamento',transporLinha('Am   Dm   G   C',-4,true),'Fm   Bbm  Eb  Ab');
+  caso('subir 12 semitons não muda a linha colada',transporLinha('Am Dm G C',12,false),'Am Dm G C');
+  caso('transpor o texto inteiro sem grudar',transporTexto('Am Dm G C\nletra da música',-4,true),'Fm Bbm Eb Ab\nletra da música');
+
+  // link digitado sem http ganha https; o que não parece endereço fica como está
+  caso('link sem http ganha https',completarLink(' www.cifraclub.com.br/x/ '),'https://www.cifraclub.com.br/x/');
+  caso('link sem www ganha https',completarLink('cifraclub.com.br'),'https://cifraclub.com.br');
+  caso('link com https não muda',completarLink('https://www.cifraclub.com.br/x/'),'https://www.cifraclub.com.br/x/');
+  caso('link com http não muda',completarLink('HTTP://exemplo.com'),'HTTP://exemplo.com');
+  caso('javascript: não ganha https',completarLink('javascript:alert(1.5)'),'javascript:alert(1.5)');
+  caso('javascript: continua sem virar link',linkSeguro(completarLink('javascript:alert(1.5)')),'');
+  caso('data: não ganha https',completarLink('data:text/html,x.y'),'data:text/html,x.y');
+  caso('texto com espaço não ganha https',completarLink('ver no site.com'),'ver no site.com');
+  caso('texto sem ponto não ganha https',completarLink('cifraclub'),'cifraclub');
+  caso('link vazio continua vazio',completarLink('  '),'');
+  caso('endereço com porta ganha https',completarLink('www.site.com:8080/x'),'https://www.site.com:8080/x');
+  caso('link completado vira link',linkSeguro(completarLink('www.cifraclub.com.br')),'https://www.cifraclub.com.br');
+
   // ordem de um item movido
   caso('ordem entre dois vizinhos',ordemEntre(2,3),2.5);
   caso('ordem no começo da lista',ordemEntre(null,1),0);
@@ -2030,6 +2085,15 @@ function verificar(){
     caso('no palco o banco não troca o show',[idShowAberto,showFixo],['2026-11-07',false]);
     noPalco=false;fixarShow();
     caso('ao sair do palco o show é escolhido',[idShowAberto,showFixo],['2026-12-27',true]);
+    // janela aberta (Ajustes, por exemplo): a escolha espera a última janela fechar, e a lista é redesenhada com o show escolhido
+    idShowAberto='2026-11-07';showFixo=false;naFrente=false;
+    receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
+    caso('com janela aberta o banco não troca o show',[idShowAberto,showFixo,estado.show.nome],['2026-11-07',false,'Niver Jonas']);
+    naFrente=true;retomarEscolhaDoShow();
+    caso('ao fechar a última janela o show é escolhido e a lista redesenhada',
+      [idShowAberto,showFixo,estado.show.nome],['2026-12-27',true,'27/12']);
+    idShowAberto='2026-11-07';retomarEscolhaDoShow();
+    caso('com o show já escolhido, fechar uma janela não troca o show',idShowAberto,'2026-11-07');
     idShowAberto='2026-11-07';showFixo=false;
     receberAviso('patch','/shows/2026-12-27',{local:'Bar'});
     caso('a primeira árvore do banco escolhe o show',idShowAberto,'2026-12-27');
