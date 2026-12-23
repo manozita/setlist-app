@@ -234,7 +234,8 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   background:var(--cartao);color:var(--tinta2);font-size:12px;font-weight:600;white-space:nowrap}
 .sit-ensaio{background:var(--brasa-fraca);color:var(--tinta);border-color:var(--brasa)}
 .sit-pronta{background:var(--ok);color:var(--cartao);border-color:var(--ok)}
-button.sit{min-height:var(--toque);padding:0 12px;border-radius:8px;font-size:13px}
+/* na tela da música o botão tem a altura dos vizinhos (.m-link), para não abrir uma fileira mais alta */
+button.sit{min-height:38px;padding:0 12px;border-radius:8px;font-size:13px}
 /* filtros de situação: segunda fileira de chips, com a área de toque inteira */
 .chip.alto{min-height:var(--toque);border-radius:calc(var(--toque) / 2)}
 .quem-lista{display:flex;flex-direction:column;gap:9px;margin-top:12px}
@@ -252,7 +253,7 @@ button.sit{min-height:var(--toque);padding:0 12px;border-radius:8px;font-size:13
 /* a linha de quem está usando o aparelho é a única que se toca: ganha borda forte */
 button.treino-linha.eu{border-color:var(--tinta)}
 .situacoes{display:flex;flex-wrap:wrap;gap:8px}
-.situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700}
+.situacoes button{flex:1 1 100px;min-height:var(--toque);border-radius:10px;font-size:13px;font-weight:700;justify-content:center}
 .situacoes button[aria-pressed="true"]{outline:2px solid var(--tinta);outline-offset:2px}
 
 /* ---------- AVISOS DO BANCO ---------- */
@@ -411,10 +412,13 @@ function atualizarTela(){
   estado=montarEstado(arvore,idShowAberto);
   temAtualizacao=false;
   filtro=filtro.filter(function(f){return !!pessoa(f);});
+  // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
+  if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
   if(pintarShows)pintarShows();
   if(pintarSituacao)pintarSituacao();
+  if(pintarQuem)pintarQuem();
   perguntarQuemNaPrimeiraVez();
 }
 
@@ -1023,7 +1027,9 @@ var CHAVE_QUEM=CHAVE2+':quem';
 // quemGuardado: o id escolhido em "Quem é você?". filtroSituacao: 'todas', uma situação ou 'pend' (minhas pendências).
 // perguntouQuem: a pergunta da primeira vez só aparece sozinha uma vez por uso do app.
 // pintarSituacao: redesenha a janela de situação quando ela está aberta e chega mudança.
-var quemGuardado='', filtroSituacao='todas', perguntouQuem=false, pintarSituacao=null;
+// pintarQuem: redesenha os nomes da janela "Quem é você?" quando ela está aberta e chega mudança.
+var quemGuardado='', filtroSituacao='todas', perguntouQuem=false, pintarSituacao=null, pintarQuem=null;
+// o navegador pode negar a memória do aparelho (modo privado): aí ninguém está escolhido e o app pergunta
 try{quemGuardado=localStorage.getItem(CHAVE_QUEM)||'';}catch(e){}
 
 // função situacaoDe: recebe uma música e devolve a situação dela; música gravada sem situação conta como treino.
@@ -1111,34 +1117,43 @@ function passaNoFiltroDeSituacao(m){
 // função modalQuem: janela "Quem é você?", com os nomes dos integrantes. depois roda quando alguém é escolhido.
 function modalQuem(depois){
   perguntouQuem=true;
-  var atual=quemSou();
-  abrirModal('Quem é você?',
+  var m=abrirModal('Quem é você?',
     '<p class="ajuda" style="color:var(--tinta2);font-size:14px;margin:0">O app lembra neste aparelho. Dá pra trocar nos Ajustes.</p>'+
-    '<div class="quem-lista">'+estado.pessoas.map(function(p){
+    '<div class="quem-lista"></div>');
+  // função pintar: desenha os nomes; roda de novo quando chega mudança, para quem entrou na banda achar o próprio nome.
+  function pintar(){
+    if(!m.isConnected){pintarQuem=null;return;}
+    var atual=quemSou();
+    m.querySelector('.quem-lista').innerHTML=estado.pessoas.map(function(p){
       return '<button class="quem-btn" data-id="'+esc(p.id)+'" aria-pressed="'+(p.id===atual?'true':'false')+'">'+
-        '<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</button>';}).join('')+'</div>',
-  function(m){
+        '<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+'</button>';}).join('');
     Array.prototype.forEach.call(m.querySelectorAll('.quem-btn'),function(b){
       b.onclick=function(){
-        guardarQuem(b.dataset.id);m.remove();
+        guardarQuem(b.dataset.id);m.remove();pintarQuem=null;
         // "minhas pendências" e a janela de situação dependem de quem é a pessoa
         renderChips();renderLista();
         if(pintarSituacao)pintarSituacao();
         if(depois)depois();
       };
     });
-  });
+  }
+  pintarQuem=pintar;
+  pintar();
 }
-// função perguntarQuemNaPrimeiraVez: abre "Quem é você?" sozinha uma vez, quando o aparelho ainda não tem resposta,
-// já há integrantes para mostrar e o músico está na lista, sem nada por cima.
+// função devePerguntarQuem: diz se "Quem é você?" abre sozinha. Só depois que a árvore veio do banco: a cópia do aparelho
+// pode ser antiga e não ter quem entrou na banda depois. Também precisa haver integrantes, ninguém escolhido,
+// a pergunta ainda não ter aparecido neste uso do app e o músico estar na lista, sem nada por cima.
+function devePerguntarQuem(jaPerguntou,veio,pessoas,quem,naLista){
+  return !jaPerguntou&&veio&&pessoas.length>0&&!quem&&naLista;
+}
+// função perguntarQuemNaPrimeiraVez: abre "Quem é você?" sozinha uma vez, quando devePerguntarQuem deixa.
 function perguntarQuemNaPrimeiraVez(){
-  if(perguntouQuem||!arvore||!estado.pessoas.length||quemSou())return;
-  if(!listaNaFrente()||!el('tela-shows').hidden)return;
-  modalQuem();
+  if(devePerguntarQuem(perguntouQuem,veioDoBanco,estado.pessoas,quemSou(),listaNaFrente()&&el('tela-shows').hidden))modalQuem();
 }
 // função modalSituacao: janela da situação de uma música: quem já treinou, o botão do próprio treino e a troca de situação.
 function modalSituacao(idMusica){
   var m=abrirModal('Situação','<div id="st-corpo"></div>');
+  // função pintar: desenha a janela com os dados de agora; roda de novo a cada mudança que chega.
   function pintar(){
     // a janela fechou, ou a música foi apagada por outro aparelho
     if(!m.isConnected){pintarSituacao=null;return;}
@@ -1160,7 +1175,11 @@ function modalSituacao(idMusica){
       ['treino','ensaio','pronta'].map(function(k){
         return '<button class="sit sit-'+k+'" data-sit="'+k+'" aria-pressed="'+(k===sit?'true':'false')+'">'+NOME_SITUACAO[k]+'</button>';
       }).join('')+'</div>';
+    // redesenhar troca os botões: o foco do teclado volta para o mesmo botão, se estava na janela
+    var foco=m.contains(document.activeElement)?document.activeElement:null;
+    var seletor=foco&&(foco.dataset.sit?'[data-sit="'+foco.dataset.sit+'"]':(foco.dataset.id?'button.treino-linha[data-id="'+foco.dataset.id+'"]':''));
     el('st-corpo').innerHTML=h;
+    if(seletor){var novoFoco=m.querySelector(seletor);if(novoFoco)novoFoco.focus();}
     Array.prototype.forEach.call(m.querySelectorAll('button.treino-linha'),function(b){
       b.onclick=function(){
         if(!eu){modalQuem();return;}
@@ -1638,8 +1657,9 @@ function renderMusica(manter){
       e.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
       d.appendChild(e);
     });
-    // música que ainda não foi gravada não tem situação para mudar
-    if(!it.nova&&it.musicaId){
+    // música que ainda não foi gravada não tem situação para mudar. No palco o botão não aparece: empurraria a letra,
+    // e gravar por ali soltaria as mudanças que o palco segura
+    if(!it.nova&&it.musicaId&&!noPalco){
       var bs=document.createElement('button');bs.className='sit sit-'+situacaoDe(it);
       bs.textContent=rotuloSituacao(it,estado.pessoas);
       bs.onclick=function(){modalSituacao(it.musicaId);};
@@ -2702,7 +2722,13 @@ function verificar(){
     [a.itens[2].situacao,a.itens[2].treino,a.itens[1].situacao,a.itens[1].treino],['treino',{mano:true},'treino',{}]);
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
-  var g4={perguntouQuem:perguntouQuem,pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao,quemGuardado:quemGuardado};
+  caso('com a cópia do aparelho, "Quem é você?" não abre sozinha',devePerguntarQuem(false,false,cinco,'',true),false);
+  caso('com a árvore do banco e ninguém escolhido, abre',devePerguntarQuem(false,true,cinco,'',true),true);
+  caso('com alguém escolhido, não abre',devePerguntarQuem(false,true,cinco,'leo',true),false);
+  caso('só abre sozinha uma vez por uso do app',devePerguntarQuem(true,true,cinco,'',true),false);
+  caso('não abre por cima de uma música ou de uma janela',devePerguntarQuem(false,true,cinco,'',false),false);
+  caso('sem integrantes não há o que perguntar',devePerguntarQuem(false,true,[],'',true),false);
+  var g4={perguntouQuem:perguntouQuem,pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao,quemGuardado:quemGuardado,pintarQuem:pintarQuem};
   // a pergunta "Quem é você?" não pode abrir sozinha no meio das verificações
   perguntouQuem=true;pintarSituacao=null;filtroSituacao='todas';
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
@@ -2846,9 +2872,30 @@ function verificar(){
     arvore.musicas.i01.treino={leo:true};estado=montarEstado(arvore,idShowAberto);renderLista();
     caso('lista sem pendência nenhuma',el('lista').textContent,'Nenhuma música com esse filtro.');
     filtroSituacao='todas';
+    // "Quem é você?" aberta com a lista antiga: quando chega quem entrou na banda, o nome aparece na janela
+    quemGuardado='';pintarQuem=null;
+    modalQuem();
+    var janelaQuem=el('modais').lastChild;
+    function nomesNaJanela(){return Array.prototype.map.call(janelaQuem.querySelectorAll('.quem-btn'),function(b){return b.textContent;});}
+    caso('a janela abre com os nomes que o aparelho tem',nomesNaJanela(),['Leo','Manô','PH']);
+    arvore.pessoas.jonas={nome:'Jonas',cor:'#7B5EA7',ordem:4};
+    atualizarTela();
+    caso('chegou gente nova: a janela mostra o nome',nomesNaJanela(),['Leo','Manô','PH','Jonas']);
+    janelaQuem.remove();pintarQuem=null;
+    // no palco o botão da situação não aparece na tela da música
+    var telaFechada=el('tela-musica').hidden,idAntes=atualId,copiaAntes=copiaAtual;
+    el('tela-musica').hidden=false;atualId='i05';
+    noPalco=true;renderMusica(true);
+    caso('no palco não há botão de situação',el('m-dados').querySelectorAll('button.sit').length,0);
+    noPalco=false;renderMusica(true);
+    caso('fora do palco há o botão de situação',el('m-dados').querySelectorAll('button.sit').length,1);
+    el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
+    // "minhas pendências" de quem deixou de existir volta para todas as situações
+    quemGuardado='ph';filtroSituacao='pend';delete arvore.pessoas.ph;atualizarTela();
+    caso('pendências de quem saiu voltam para todas',filtroSituacao,'todas');
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;
-    perguntouQuem=g4.perguntouQuem;pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;quemGuardado=g4.quemGuardado;
+    perguntouQuem=g4.perguntouQuem;pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;quemGuardado=g4.quemGuardado;pintarQuem=g4.pintarQuem;
     arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
     conectado=g.conectado;semConexao=g.sem;ultimoAviso=g.ultimo;
