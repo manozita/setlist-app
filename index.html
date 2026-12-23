@@ -518,15 +518,49 @@ function gravar(caminhos){
 // Devolve uma promessa com 'ok', 'existe' ou 'falhou'. Sem conexão, não envia nada e avisa, como gravar.
 function gravarSeNaoExiste(caminho,valor){
   if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve('falhou');}
+  // função falhou: avisa que não deu para guardar e devolve 'falhou'.
   function falhou(){aviso(TXT_NAO_GUARDOU);return 'falhou';}
-  // "null_etag" é a etiqueta que o banco dá a um lugar vazio: com ela no if-match, o PUT só grava se o lugar estiver vazio
-  return fetch(BANCO+'/'+caminho+'.json',{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
-    if(r.status===412)return 'existe';
-    if(!r.ok)return falhou();
+  // função guardou: põe o valor na árvore, como gravar faz, e devolve 'ok'.
+  function guardou(){
     arvore=aplicarEvento(arvore,'put','/'+caminho,clonar(valor));
     guardarCopia();atualizarTela();
     return 'ok';
+  }
+  // "null_etag" é a etiqueta que o banco dá a um lugar vazio: com ela no if-match, o PUT só grava se o lugar estiver vazio
+  return fetch(BANCO+'/'+caminho+'.json',{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
+    if(r.ok)return guardou();
+    if(r.status!==412)return falhou();
+    // a recusa traz o que está no banco naquele lugar
+    return r.json().then(function(noBanco){
+      return respostaDaRecusa(noBanco,valor)==='ok'?guardou():'existe';
+    },function(){return 'existe';});
   },falhou);
+}
+// função mesmoValor: diz se dois valores do banco são iguais, sem olhar a ordem dos campos.
+function mesmoValor(a,b){
+  if(a===null||b===null||typeof a!=='object'||typeof b!=='object')return a===b;
+  var ka=Object.keys(a).sort(),kb=Object.keys(b).sort();
+  if(ka.length!==kb.length)return false;
+  return ka.every(function(k,i){return k===kb[i]&&mesmoValor(a[k],b[k]);});
+}
+// função respostaDaRecusa: recebe o que o banco tem no lugar recusado e o valor que se tentou gravar e devolve 'ok'
+// ou 'existe'. O navegador reenvia sozinho um pedido derrubado: se a primeira ida gravou e a resposta se perdeu,
+// a segunda é recusada pelo próprio valor. Valor igual ao enviado quer dizer que a gravação é nossa, e não de outro aparelho.
+function respostaDaRecusa(noBanco,valor){
+  return mesmoValor(noBanco,valor)?'ok':'existe';
+}
+// função tentarAteGravar: chama gravarUm(n) (n é a tentativa, a partir de 1; devolve uma promessa com 'ok', 'existe'
+// ou 'falhou') e repete enquanto a resposta for 'existe', até o teto de tentativas. Devolve a promessa com 'ok',
+// 'falhou' ou 'teto'. O teto existe para uma falha repetida nunca virar uma fila de gravações.
+function tentarAteGravar(gravarUm,teto){
+  // função tentar: faz a tentativa n e decide se há outra.
+  function tentar(n){
+    return gravarUm(n).then(function(r){
+      if(r!=='existe')return r;
+      return n<teto?tentar(n+1):'teto';
+    });
+  }
+  return tentar(1);
 }
 // função mostrarConexao: mostra ou esconde a faixa de sem conexão da lista.
 function mostrarConexao(){el('faixa-conexao').hidden=!(semConexao&&arvore);}
@@ -546,8 +580,16 @@ document.addEventListener('visibilitychange',function(){
 // diaDaEscolha: o dia (aaaa-mm-dd) em que o show aberto foi escolhido; null antes de o app abrir.
 // pintarShows: redesenha a tela "Setlists" enquanto ela está aberta; null com ela fechada.
 var showFixo=false, veioDoBanco=false, diaDaEscolha=null, pintarShows=null;
-// função listaNaFrente: diz se o músico está vendo a lista, sem música aberta e sem janela por cima.
-function listaNaFrente(){return el('tela-musica').hidden&&!el('modais').children.length;}
+// função listaLivre: recebe o que está acontecendo na tela e diz se a lista está livre para trocar de show sozinha:
+// sem música aberta, sem janela por cima, sem a tela "Setlists" aberta, fora do Reordenar e sem busca digitada.
+function listaLivre(t){
+  return !t.musica&&!t.janela&&!t.setlists&&!t.reordenando&&!t.busca;
+}
+// função listaNaFrente: diz se o músico está vendo a lista, sem nada por cima e sem estar no meio de reordenar ou buscar.
+function listaNaFrente(){
+  return listaLivre({musica:!el('tela-musica').hidden,janela:el('modais').children.length>0,
+    setlists:!el('tela-shows').hidden,reordenando:reordenando,busca:!!el('busca').value});
+}
 // função fixarShow: o app abre com a cópia do aparelho, que pode não ter o show mais novo; por isso o show é escolhido
 // de novo, uma vez, com a árvore do banco. A escolha espera a lista estar na frente (fora do palco, sem música e sem
 // janela abertas), para o show não trocar por trás do que o músico está fazendo. Depois dela, uma mudança vinda
@@ -654,19 +696,24 @@ function trocarShow(id){
 // Devolve uma promessa com verdadeiro se guardou.
 // Conta o primeiro a criar: se outro aparelho gravou o mesmo id antes, o banco recusa e este show entra
 // com o sufixo seguinte, sem apagar o do outro.
+// São no máximo 5 tentativas; se todas forem recusadas, nada mais é criado e o app avisa que não guardou.
 function criarShow(nome,data,local){
-  var base=data||hoje(),tomados={};
+  var base=data||hoje(),tomados={},id=null;
   Object.keys((arvore&&arvore.shows)||{}).forEach(function(k){tomados[k]=true;});
-  function tentar(){
+  // o momento da criação é um só para todas as tentativas
+  var valor={nome:nome,data:data,local:local,criadoEm:Date.now()};
+  // função gravarUm: tenta gravar o show no próximo id livre; o id recusado na tentativa anterior conta como ocupado.
+  function gravarUm(){
+    if(id)tomados[id]=true;
     // o id não muda depois, mesmo que a data do show mude
-    var id=idDoShowNovo(tomados,base,arvore&&arvore.itens);
-    return gravarSeNaoExiste('shows/'+id,{nome:nome,data:data,local:local,criadoEm:Date.now()}).then(function(r){
-      if(r==='existe'){tomados[id]=true;return tentar();}
-      if(r==='ok')trocarShow(id);
-      return r==='ok';
-    });
+    id=idDoShowNovo(tomados,base,arvore&&arvore.itens);
+    return gravarSeNaoExiste('shows/'+id,valor);
   }
-  return tentar();
+  return tentarAteGravar(gravarUm,5).then(function(r){
+    if(r==='teto')aviso(TXT_NAO_GUARDOU);
+    if(r==='ok')trocarShow(id);
+    return r==='ok';
+  });
 }
 // função caminhosDeApagar: recebe os shows do banco e o id de um show e devolve os caminhos que apagam o show e a lista dele.
 // As músicas não entram. Quando só existe um show, ou o show não existe, devolve vazio.
@@ -719,6 +766,8 @@ function fecharShows(){
   pintarShows=null;
   el('tela-shows').hidden=true;
   document.body.style.overflow='';
+  // a escolha do show que ficou esperando esta tela fechar acontece agora
+  retomarEscolhaDoShow();
 }
 // função modalNovoShow: abre a janela "Novo setlist". A escolha única entre "Data da Apresentação" e "Nome" decide
 // os campos: pela data aparecem Data e Local; pelo nome, Nome do Setlist e Local. Ao salvar, cria o show e abre
@@ -1616,11 +1665,12 @@ function linkSeguro(u){
 }
 // função completarLink: recebe o que foi digitado num campo de link e devolve o endereço a gravar. Endereço sem
 // "http://" na frente (www.cifraclub.com.br/...) ganha "https://", senão deixaria de virar link sem aviso.
-// Só mexe no que parece endereço: tem ponto, não tem espaço e não tem arroba (seria um e-mail). Outro esquema (javascript: e parecidos) fica como está
-// e continua sem virar link, por causa de linkSeguro.
+// Só mexe no que parece endereço: tem ponto, não tem espaço e não é e-mail (arroba antes da primeira barra;
+// depois da barra o arroba é parte do endereço, como em youtube.com/@canal). Outro esquema (javascript: e parecidos)
+// fica como está e continua sem virar link, por causa de linkSeguro.
 function completarLink(u){
   u=String(u||'').trim();
-  if(!u||/^https?:\/\//i.test(u)||/\s/.test(u)||u.indexOf('.')<0||u.indexOf('@')>=0)return u;
+  if(!u||/^https?:\/\//i.test(u)||/\s/.test(u)||u.indexOf('.')<0||/^[^\/]*@/.test(u))return u;
   // esquema é um nome sem ponto antes dos dois pontos; "www.site.com:8080" não é esquema
   if(/^[a-z][a-z0-9+-]*:/i.test(u))return u;
   return 'https://'+u.replace(/^\/+/,'');
@@ -1764,6 +1814,8 @@ function abrirForm(){
         var v=b.getAttribute('aria-pressed')==='true';
         b.setAttribute('aria-pressed',v?'false':'true');
         b.style.color=v?'':p.cor;
+        // marcou alguém: o erro de quem canta já não vale
+        if(!v)el('f-erro-cantor').hidden=true;
       };
       mc.appendChild(b);
     });
@@ -2042,7 +2094,7 @@ function modalAjustes(){
       var so=pessoaQueCantaSozinha(antes.pessoas,agora.pessoas,arvore),erro=el('a-erro-pessoa');
       erro.hidden=!so;
       if(so){
-        erro.textContent=so.nome+' canta sozinho(a) em '+so.n+(so.n===1?' música':' músicas')+'. Escolha outro cantor para elas antes.';
+        erro.textContent=textoDeQuemCantaSozinho(so);
         erro.scrollIntoView({block:'nearest'});return;
       }
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
@@ -2063,24 +2115,35 @@ function nomeNosAjustes(antes,agora){
   if(eraAData&&nome===antes.nome&&agora.data&&agora.data!==antes.data)return nomePelaData(agora.data);
   return nome;
 }
-// função musicasSoDe: recebe a árvore e o id de uma pessoa e devolve os ids das músicas em que ela é a única que canta.
-function musicasSoDe(arv,idPessoa){
+// função musicasSoDe: recebe a árvore e os ids de uma ou mais pessoas e devolve os ids das músicas em que só elas cantam
+// (todos os cantores da música estão entre essas pessoas). São as músicas que ficariam sem cantor se elas saíssem.
+function musicasSoDe(arv,idsPessoas){
   var doBanco=(arv&&arv.musicas)||{};
   return Object.keys(doBanco).filter(function(k){
     var cantam=Object.keys(doBanco[k].cantores||{}).filter(function(p){return doBanco[k].cantores[p];});
-    return cantam.length===1&&cantam[0]===idPessoa;
+    return cantam.length>0&&cantam.every(function(p){return idsPessoas.indexOf(p)>=0;});
   });
 }
-// função pessoaQueCantaSozinha: recebe as pessoas dos Ajustes de antes e de agora e a árvore e devolve a primeira pessoa
-// tirada que canta sozinha alguma música ({nome, n}, com o número de músicas), ou null se nenhuma.
+// função pessoaQueCantaSozinha: recebe as pessoas dos Ajustes de antes e de agora e a árvore e devolve quem não pode sair:
+// {nomes, n}, com os nomes das pessoas tiradas que cantam nas músicas que ficariam sem cantor e o número dessas músicas;
+// ou null se nenhuma música ficaria sem cantor. Tirar duas pessoas de uma vez conta junto: a música cantada só pelas duas
+// também ficaria sem ninguém.
 function pessoaQueCantaSozinha(pessoasAntes,pessoasAgora,arv){
-  for(var i=0;i<pessoasAntes.length;i++){
-    var p=pessoasAntes[i];
-    if(pessoasAgora.some(function(q){return q.id===p.id;}))continue;
-    var n=musicasSoDe(arv,p.id).length;
-    if(n)return {nome:p.nome,n:n};
-  }
-  return null;
+  var tiradas=pessoasAntes.filter(function(p){return !pessoasAgora.some(function(q){return q.id===p.id;});});
+  var semCantor=musicasSoDe(arv,tiradas.map(function(p){return p.id;}));
+  if(!semCantor.length)return null;
+  var nomes=tiradas.filter(function(p){
+    return semCantor.some(function(k){return !!arv.musicas[k].cantores[p.id];});
+  }).map(function(p){return p.nome;});
+  return {nomes:nomes,n:semCantor.length};
+}
+// função textoDeQuemCantaSozinho: recebe o resultado de pessoaQueCantaSozinha e devolve o aviso dos Ajustes,
+// no singular para uma pessoa e no plural para mais de uma.
+function textoDeQuemCantaSozinho(so){
+  var varias=so.nomes.length>1;
+  var nomes=varias?so.nomes.slice(0,-1).join(', ')+' e '+so.nomes[so.nomes.length-1]:so.nomes[0];
+  return nomes+(varias?' cantam sozinhos(as) em ':' canta sozinho(a) em ')+so.n+(so.n===1?' música':' músicas')+
+    '. Escolha outro cantor para elas antes.';
 }
 // função ajustesAlterados: compara os Ajustes de quando a janela abriu com os de agora e devolve os caminhos a gravar.
 // Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
@@ -2169,6 +2232,8 @@ el('btn-reordenar').onclick=function(){
   el('btn-reordenar').textContent=reordenando?'Pronto ✓':'Reordenar';
   el('btn-reordenar').classList.toggle('forte',reordenando);
   renderLista();
+  // ao sair do Reordenar, a escolha do show que ficou esperando acontece
+  if(!reordenando)retomarEscolhaDoShow();
 };
 el('btn-palco').onclick=function(){
   var ms=musicas();
@@ -2176,7 +2241,11 @@ el('btn-palco').onclick=function(){
   noPalco=true;
   abrirMusica(ms[0].id);
 };
-el('busca').oninput=renderLista;
+el('busca').oninput=function(){
+  renderLista();
+  // busca apagada: a escolha do show que ficou esperando acontece
+  if(!el('busca').value)retomarEscolhaDoShow();
+};
 el('m-voltar').onclick=fecharMusica;
 el('m-editar').onclick=function(){
   if(el('m-form').hidden)abrirForm();
@@ -2429,12 +2498,14 @@ function verificar(){
   // sustenido ou bemol conforme o tom do show: tons menores com bemol são Dm, Gm, Cm, Fm, Bbm e Ebm
   caso('tons que pedem bemol',['F','Bb','Eb','Ab','Db','Gb','Dm','Gm','Cm','Fm','Bbm','Ebm'].map(bemol),
     [true,true,true,true,true,true,true,true,true,true,true,true]);
-  caso('tons que pedem sustenido ou nada',['C','G','D','A','E','B','F#','Am','Em','Bm','F#m','C#m','G#m','D#m','Fmaj7',''].map(bemol),
-    [false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,false]);
+  caso('tons que pedem sustenido ou nada',['C','G','D','A','E','B','F#','Am','Em','Bm','F#m','C#m','G#m','D#m',''].map(bemol),
+    [false,false,false,false,false,false,false,false,false,false,false,false,false,false,false]);
+  // o "m" de "maj" não é de menor: Fmaj7 e Dmaj7 seguem os tons maiores (Fá com bemol, Ré sem), e Dm tem bemol
+  caso('maj não conta como menor',['Fmaj7','Dmaj7','Dm','Dm7'].map(bemol),[true,false,true,true]);
   // de Am para Gm são -2: Am, Dm, C e F viram Gm, Cm, Bb e Eb (antes saíam A# e D#)
   caso('Am, Dm, C e F em Gm',['Am','Dm','C','F'].map(function(c){
     return transporAcorde(c,semitons({tomOriginal:'Am',tomShow:'Gm'}),bemol('Gm'));}),['Gm','Cm','Bb','Eb']);
-  // de Am para Em são -5: Am, Dm, G e C viram Em, Am, D e G; de Am para Bm são +2: F vira G e C vira D, e E vira F#
+  // de Am para Em são -5: Am, Dm, G e C viram Em, Am, D e G; de Am para Bm são +2: E vira F# e B7 vira C#7
   caso('Am, Dm, G e C em Em',['Am','Dm','G','C'].map(function(c){
     return transporAcorde(c,semitons({tomOriginal:'Am',tomShow:'Em'}),bemol('Em'));}),['Em','Am','D','G']);
   caso('E e B7 de Am em Bm ficam com sustenido',['E','B7'].map(function(c){
@@ -2463,6 +2534,8 @@ function verificar(){
   caso('link vazio continua vazio',completarLink('  '),'');
   caso('endereço com porta ganha https',completarLink('www.site.com:8080/x'),'https://www.site.com:8080/x');
   caso('e-mail não ganha https',completarLink('banda@exemplo.com'),'banda@exemplo.com');
+  caso('arroba depois da barra é endereço',completarLink('youtube.com/@canal'),'https://youtube.com/@canal');
+  caso('arroba antes da barra é e-mail',completarLink('banda@exemplo.com/x'),'banda@exemplo.com/x');
   caso('link completado vira link',linkSeguro(completarLink('www.cifraclub.com.br')),'https://www.cifraclub.com.br');
 
   // ordem de um item movido
@@ -2520,10 +2593,39 @@ function verificar(){
     {'itens/2026-12-27/p9':{tipo:'musica',ordem:1,musica:'i05'}});
   // tirar pessoa nos Ajustes: três músicas (Leo; Manô e Leo; Manô)
   var tresMusicas={musicas:{m1:{cantores:{leo:true}},m2:{cantores:{mano:true,leo:true}},m3:{cantores:{mano:true}},m4:{}}};
-  caso('músicas em que a pessoa canta sozinha',[musicasSoDe(tresMusicas,'leo'),musicasSoDe(tresMusicas,'mano'),
-    musicasSoDe(tresMusicas,'dan')],[['m1'],['m3'],[]]);
+  caso('músicas em que a pessoa canta sozinha',[musicasSoDe(tresMusicas,['leo']),musicasSoDe(tresMusicas,['mano']),
+    musicasSoDe(tresMusicas,['dan'])],[['m1'],['m3'],[]]);
   caso('tirar quem canta sozinho alguma música é recusado',
-    pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],tresMusicas),{nome:'Leo',n:1});
+    pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],tresMusicas),{nomes:['Leo'],n:1});
+  // tirar Leo e Manô de uma vez: a música que só os dois cantam (m2) também ficaria sem cantor
+  caso('músicas que só as duas pessoas cantam',musicasSoDe(tresMusicas,['leo','mano']),['m1','m2','m3']);
+  caso('tirar duas pessoas de uma vez conta as músicas das duas juntas',
+    pessoaQueCantaSozinha(abertura.pessoas,[],tresMusicas),{nomes:['Leo','Manô'],n:3});
+  caso('duas pessoas tiradas, música só das duas',
+    pessoaQueCantaSozinha(abertura.pessoas,[],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),{nomes:['Leo','Manô'],n:1});
+  caso('aviso para uma pessoa',textoDeQuemCantaSozinho({nomes:['Leo'],n:3}),
+    'Leo canta sozinho(a) em 3 músicas. Escolha outro cantor para elas antes.');
+  caso('aviso para duas pessoas',textoDeQuemCantaSozinho({nomes:['Leo','Manô'],n:1}),
+    'Leo e Manô cantam sozinhos(as) em 1 música. Escolha outro cantor para elas antes.');
+  // criar setlist: o laço para no teto, e a recusa pelo próprio valor conta como gravado
+  function naHora(v){return {then:function(f){return f(v);}};} // promessa de mentira, que responde na hora
+  var feitas=0;
+  function respostas(lista){feitas=0;return function(n){feitas=n;return naHora(lista[Math.min(n,lista.length)-1]);};}
+  caso('recusado duas vezes e gravado na terceira',[tentarAteGravar(respostas(['existe','existe','ok']),5),feitas],['ok',3]);
+  caso('recusado sempre: para no teto de 5 tentativas',[tentarAteGravar(respostas(['existe']),5),feitas],['teto',5]);
+  caso('falha não tenta de novo',[tentarAteGravar(respostas(['falhou','ok']),5),feitas],['falhou',1]);
+  caso('gravado de primeira',[tentarAteGravar(respostas(['ok']),5),feitas],['ok',1]);
+  var showNovo={nome:'27/12',data:'2026-12-27',local:'',criadoEm:99};
+  caso('recusa pelo próprio valor é a nossa gravação',
+    respostaDaRecusa({criadoEm:99,data:'2026-12-27',local:'',nome:'27/12'},showNovo),'ok');
+  caso('recusa por show de outro aparelho',
+    respostaDaRecusa({criadoEm:98,data:'2026-12-27',local:'',nome:'27/12'},showNovo),'existe');
+  caso('recusa sem valor legível',respostaDaRecusa(null,showNovo),'existe');
+  // a troca de show sozinha espera a lista estar livre
+  caso('lista livre',listaLivre({musica:false,janela:false,setlists:false,reordenando:false,busca:false}),true);
+  caso('lista ocupada: música, janela, tela Setlists, Reordenar e busca',
+    ['musica','janela','setlists','reordenando','busca'].map(function(k){var t={};t[k]=true;return listaLivre(t);}),
+    [false,false,false,false,false]);
   caso('tirar quem não canta sozinho passa',
     pessoaQueCantaSozinha(abertura.pessoas,[abertura.pessoas[1]],{musicas:{m2:{cantores:{mano:true,leo:true}}}}),null);
   caso('sem tirar ninguém passa',pessoaQueCantaSozinha(abertura.pessoas,abertura.pessoas,tresMusicas),null);
