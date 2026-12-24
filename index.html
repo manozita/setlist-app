@@ -750,6 +750,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .org-acoes .forte{flex:0 0 auto}
   /* em "Todas as músicas" a fileira de ações só tem o "Filtrar" do celular e a fila "Cifras" */
   .area-musicas .org-acoes>:not(#o-cifras){display:none}
+  /* e o "Cifras" fica na mesma fileira dos filtros, em vez de sozinho numa linha acima deles (pedido de Manoela,
+     23/12/2026) */
+  .area-musicas .org-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+  .area-musicas .org-barra>*{margin-bottom:0}
 }
 @media(min-width:1100px){
   /* lista e música lado a lado, só no modo Lista: menu, lista e música. 1100 px é a menor largura em que as três
@@ -889,6 +893,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn" id="o-editar" hidden>Editar setlist</button>
       <button class="texto-btn" id="o-ir" hidden></button>
     </header>
+    <div class="org-barra">
     <div class="org-acoes">
       <button class="texto-btn forte" id="o-musicas" hidden>+ Músicas</button>
       <button class="texto-btn" id="o-pausa" hidden>+ Pausa</button>
@@ -898,6 +903,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn" id="o-filtrar" aria-expanded="false" aria-controls="o-filtros">Filtrar</button>
     </div>
     <div class="org-filtros" id="o-filtros"></div>
+    </div>
     <div class="org-contagem" id="o-contagem"></div>
     <div class="org-nova" id="o-nova" hidden>
       <input id="o-nome" aria-label="Nova música" placeholder="Nova música" autocomplete="off">
