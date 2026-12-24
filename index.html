@@ -641,12 +641,25 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .faixa-acao button{display:flex;align-items:center;width:100%;min-height:var(--toque);padding:0;text-align:left;
   color:inherit;font-size:12px;font-weight:700;text-decoration:underline}
 .faixa-acao button:focus-visible{outline-color:var(--papel);outline-offset:-2px}
+/* no Palco sem música o aviso fica entre o topo e o texto */
+#tela-palco .aviso-palco{margin-top:12px}
 /* o aviso do palco fica dentro do topo, no lugar do contador e com a altura dos botões, para a letra não sair do lugar */
 .aviso-palco{flex:1;min-width:0;height:var(--toque);background:var(--tinta);color:var(--papel);border-radius:10px;
   padding-left:10px;display:flex;align-items:center;gap:8px;overflow:hidden}
 .aviso-palco p{margin:0;flex:1;min-width:0;font-size:12px;line-height:1.25}
-.aviso-palco button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:10px;
+.aviso-palco button,.faixa-versao button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:10px;
   background:var(--papel);color:var(--tinta);font-size:14px;font-weight:700;border:2px solid var(--tinta)}
+/* duas faixas ao mesmo tempo (sem conexão e versão nova, por exemplo): uma linha fina separa uma da outra */
+.faixa~.faixa{border-top:1px solid var(--tinta2)}
+/* aviso de versão nova na Lista: a faixa escura com o texto e "Atualizar" (o botão é o do aviso do palco) */
+.faixa-versao{display:flex;align-items:center;gap:8px;padding-block:0}
+.faixa-versao p{margin:0;flex:1;min-width:0}
+/* sinal de sem conexão no Palco: pequeno e no topo, ao lado do contador, sem cobrir a letra nem a cifra */
+.sinal-conexao{flex:0 0 auto;padding:4px 8px;border-radius:6px;background:var(--tinta);color:var(--papel);
+  font-size:12px;font-weight:700;white-space:nowrap}
+/* os dois não cabem juntos no topo do celular: enquanto "A lista foi atualizada." está na tela, o sinal espera; depois
+   de "Atualizar" ele volta */
+.m-topo:has(#aviso-palco:not([hidden])) #m-sem-conexao{display:none}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
@@ -850,6 +863,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 <div id="tela-lista" class="envelope">
   <header class="topo gutter" id="topo-lista">
     <div class="faixa" id="faixa-conexao" role="status" hidden>Sem conexão. Mostrando a última lista vista.</div>
+    <div class="faixa faixa-versao" id="faixa-versao" role="status" hidden><p>Versão nova do app.</p><button type="button" id="btn-atualizar-app">Atualizar</button></div>
     <div class="faixa faixa-acao" id="faixa-entrar" hidden><button type="button" id="btn-entrar-de-novo">Entre de novo para ver as mudanças.</button></div>
     <div class="topo-linha">
       <div style="min-width:0">
@@ -874,6 +888,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <div class="m-topo gutter">
     <button class="m-btn" id="m-voltar">← Lista</button>
     <span class="m-contador" id="m-contador"></span>
+    <span class="sinal-conexao" id="m-sem-conexao" role="status" hidden>Sem conexão</span>
     <div class="aviso-palco" id="aviso-palco" role="status" hidden>
       <p>A lista foi atualizada.</p>
       <button id="btn-atualizar">Atualizar</button>
@@ -947,6 +962,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
         <p class="sub-show" id="p-resumo"></p>
       </div>
     </header>
+    <div class="aviso-palco" id="p-atualizado" role="status" hidden>
+      <p>A lista foi atualizada.</p>
+      <button id="p-atualizar">Atualizar</button>
+    </div>
     <div class="vazio">
       <p id="p-aviso" role="status"></p>
       <div class="vazio-acao"><button class="texto-btn" id="p-acao" hidden></button></div>
@@ -1584,6 +1603,10 @@ function mostrarConexao(){
   var f=faixaDaLista({temArvore:!!arvore,semConexao:semConexao,naoConfirmada:entradaNaoConfirmada,soLeitura:soLeitura,
     online:navigator.onLine!==false});
   el('faixa-conexao').hidden=f!=='conexao';
+  // a faixa diz desde quando a lista é a guardada (plano 02 da Fase 3)
+  if(f==='conexao')el('faixa-conexao').textContent=textoDaFaixa(quandoDoEspelho());
+  // no Palco a faixa da Lista não aparece: o sinal pequeno no topo da música avisa
+  el('m-sem-conexao').hidden=!(semConexao&&noPalco);
   el('faixa-entrar').hidden=f!=='entrar';
 }
 window.addEventListener('offline',perderConexao);
@@ -2231,8 +2254,16 @@ function deveAvisarVersao(t){
 // função pintarVersaoNova: ponto de ligação do aviso "Versão nova do app." com "Atualizar" (deveAvisarVersao decide
 // quando ele aparece).
 function pintarVersaoNova(){
-  // tela no [08] Front
+  el('faixa-versao').hidden=!deveAvisarVersao({versaoNova:versaoNova,palco:noPalco||modoAtual==='palco',
+    janela:el('modais').children.length>0,editando:!el('tela-musica').hidden&&!el('m-form').hidden});
 }
+el('btn-atualizar-app').onclick=atualizarApp;
+// o aviso de versão nova e o sinal de sem conexão dependem do Palco, das janelas e do formulário: em vez de chamar a
+// pintura em cada lugar que abre ou fecha um deles, um observador olha as classes do corpo da página (modo, Palco,
+// música aberta), as janelas e o formulário da música. As duas pinturas são baratas e podem rodar à toa.
+new MutationObserver(function(){pintarVersaoNova();mostrarConexao();}).observe(document.body,{attributes:true,attributeFilter:['class']});
+new MutationObserver(function(){pintarVersaoNova();}).observe(el('modais'),{childList:true});
+new MutationObserver(function(){pintarVersaoNova();}).observe(el('m-form'),{attributes:true,attributeFilter:['hidden']});
 // Voltar ao mesmo lugar depois de "Atualizar": o lugar fica no sessionStorage (memória que dura só esta aba), porque só
 // serve para a recarga logo em seguida, e some ao abrir.
 // CHAVE_LUGAR: {show, item, aba}: o setlist aberto, o id do item aberto (null sem música aberta) e a aba da música.
@@ -2305,7 +2336,41 @@ function qualCelular(userAgent,toques){
 window.addEventListener('beforeinstallprompt',function(e){
   e.preventDefault();
   pedidoDeInstalar=e;
+  pintarInstalar();
 });
+// instalado pelo convite ou pelo menu do navegador: o convite não vale mais
+window.addEventListener('appinstalled',function(){pedidoDeInstalar=null;pintarInstalar();});
+// Seção "Instalar no celular" de Ajustes. Textos do documento 02, mais curtos (o passo do iPhone segue a página da
+// Apple em português, lida pelo architect em 24/12/2026).
+var TXT_INSTALAR_IPHONE='No iPhone: abra no Safari e toque em Compartilhar → Adicionar à Tela de Início → Abrir como App da Web → Adicionar. Abra o app pelo ícone uma vez com internet.';
+var TXT_INSTALAR_ANDROID='No Android: no menu do Chrome, toque em Instalar app.';
+// função comoInstalar: recebe se o app já está instalado, qual é o celular (qualCelular) e se o navegador ofereceu o
+// convite de instalar, e devolve o que a seção mostra: 'botao' ("Instalar", que abre o convite), 'iphone' ou 'android'
+// (o passo a passo) ou vazio (a seção some: já instalado, ou computador sem convite).
+function comoInstalar(instalado,celular,temConvite){
+  if(instalado)return '';
+  if(temConvite)return 'botao';
+  return celular==='iphone'||celular==='android'?celular:'';
+}
+// função pintarInstalar: desenha a seção "Instalar no celular" de Ajustes, se a janela estiver aberta.
+function pintarInstalar(){
+  var secao=el('a-instalar');
+  if(!secao)return;
+  var como=comoInstalar(estaInstalado(),qualCelular(navigator.userAgent,navigator.maxTouchPoints),!!pedidoDeInstalar),
+    corpo=el('a-instalar-corpo');
+  secao.hidden=!como;
+  if(como==='botao'){
+    corpo.innerHTML='<button class="texto-btn" id="a-instalar-btn">Instalar</button>';
+    el('a-instalar-btn').onclick=function(){
+      var p=pedidoDeInstalar;
+      if(!p)return;
+      // o convite só pode ser usado uma vez: aceito ou recusado, a seção volta ao passo a passo (ou some, se instalou)
+      pedidoDeInstalar=null;
+      p.prompt();
+      p.userChoice.then(pintarInstalar,pintarInstalar);
+    };
+  }else corpo.innerHTML=como?'<p class="conta-txt">'+esc(como==='iphone'?TXT_INSTALAR_IPHONE:TXT_INSTALAR_ANDROID)+'</p>':'';
+}
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
@@ -4870,18 +4935,25 @@ function marcarModo(){
 }
 // palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
 var palcoSemArvore=false;
-// função mostrarPalcoVazio: mostra a tela do Palco sem música aberta e escreve o aviso dela (nenhuma pronta, ou nenhum
-// setlist). No Palco nada muda sozinho: o aviso é escrito aqui, ao entrar no Palco ou ao tocar em "Atualizar", e não
-// a cada mudança que chega de outro aparelho.
+// função textosDoPalcoVazio: devolve o que a tela do Palco sem música escreve com a lista de agora: {aviso, resumo}
+// (nenhuma pronta, ou nenhum setlist; de qual setlist é e quantas estão prontas).
+function textosDoPalcoVazio(){
+  var n=contarProntas(estado.itens);
+  return {aviso:arvore?textoDoPalco(n,!!idShowAberto):(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':''),
+    resumo:arvore&&idShowAberto?'Setlist '+(estado.show.nome||'Setlist App')+' · '+n.prontas+' de '+n.total+' prontas':''};
+}
+// função mostrarPalcoVazio: mostra a tela do Palco sem música aberta e escreve o aviso dela. No Palco nada muda
+// sozinho: o aviso é escrito aqui, ao entrar no Palco ou ao tocar em "Atualizar"; uma mudança que chega de outro
+// aparelho só mostra "A lista foi atualizada." (pintarPalco).
 function mostrarPalcoVazio(){
   modoAtual='palco';
   el('tela-palco').hidden=false;
   palcoSemArvore=!arvore;
-  var n=contarProntas(estado.itens),acao=el('p-acao');
-  el('p-aviso').textContent=arvore?textoDoPalco(n,!!idShowAberto)
-    :(semConexao?'Sem conexão. Conecte à internet para abrir a lista.':'');
-  // de qual setlist é e quantas estão prontas; e a saída: o Organizar do mesmo setlist ou, sem setlist, criar um
-  el('p-resumo').textContent=arvore&&idShowAberto?'Setlist '+(estado.show.nome||'Setlist App')+' · '+n.prontas+' de '+n.total+' prontas':'';
+  el('p-atualizado').hidden=true;
+  var t=textosDoPalcoVazio(),acao=el('p-acao');
+  el('p-aviso').textContent=t.aviso;
+  // e a saída: o Organizar do mesmo setlist ou, sem setlist, criar um
+  el('p-resumo').textContent=t.resumo;
   acao.hidden=!arvore;
   acao.textContent=idShowAberto?'Abrir o Organizar':'Novo setlist';
   acao.onclick=idShowAberto?abrirOrganizarDoSetlist:modalNovoShow;
@@ -4892,11 +4964,16 @@ function mostrarPalcoVazio(){
 function abrirOrganizarDoSetlist(){
   trocarModo('organizar');
 }
-// função pintarPalco: escreve o aviso do Palco quando a lista chega pela primeira vez, se ele foi aberto sem ela.
-// Fora isso, a tela do Palco não se redesenha sozinha.
+// função pintarPalco: na tela do Palco sem música, escreve o aviso quando a lista chega pela primeira vez, se ele foi
+// aberto sem ela. Depois disso a tela não se redesenha sozinha: se o que ela escreveria mudou (uma música ficou pronta
+// em outro aparelho, por exemplo), aparece "A lista foi atualizada." com "Atualizar", como no Palco com música.
 function pintarPalco(){
-  if(modoAtual==='palco'&&!noPalco&&palcoSemArvore&&arvore)mostrarPalcoVazio();
+  if(modoAtual!=='palco'||noPalco||!arvore)return;
+  if(palcoSemArvore){mostrarPalcoVazio();return;}
+  var t=textosDoPalcoVazio();
+  if(t.aviso!==el('p-aviso').textContent||t.resumo!==el('p-resumo').textContent)el('p-atualizado').hidden=false;
 }
+el('p-atualizar').onclick=mostrarPalcoVazio;
 // função entrarNoPalco: abre a primeira música pronta e diz quantas estão prontas. Sem nenhuma pronta, mostra o aviso
 // no lugar da música, sem abrir a tela dela vazia.
 function entrarNoPalco(){
@@ -7215,6 +7292,9 @@ function modalAjustes(irParaCopias){
     '<p class="conta-txt">'+esc(textoDaConta((pessoa(quemSou())||{}).nome,entrada.email))+'</p>'+
     '<div class="copias-botoes">'+(noPalco||modoAtual==='palco'?'':'<button class="texto-btn" id="a-acessos">Quem tem acesso</button>')+
     '<button class="texto-btn" id="a-sair">Sair</button></div></div>':'')+
+    // instalar na tela inicial (plano 02 da Fase 3): pintarInstalar decide o que aparece, e a seção some quando não há o
+    // que mostrar (app já instalado, computador sem convite do navegador)
+    '<div class="campo" id="a-instalar" hidden><label>Instalar no celular</label><div id="a-instalar-corpo"></div></div>'+
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
@@ -7257,6 +7337,7 @@ function modalAjustes(irParaCopias){
     el('a-copiar').onclick=function(){copiarLista();};
     if(el('a-acessos'))el('a-acessos').onclick=modalAcessos;
     if(el('a-sair'))el('a-sair').onclick=modalSair;
+    pintarInstalar();
     if(el('a-copias'))pintarCopias(m);
     if(irParaCopias===true&&el('a-copias'))el('a-copias').scrollIntoView({block:'start'});
     // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
@@ -10028,6 +10109,12 @@ function verificar(){
       caso('a tela do Palco sem prontas não muda sozinha',[avisoAoEntrar,el('p-aviso').textContent],
         ['Nenhuma música pronta neste setlist. Marque as prontas no Organizar.',
          'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.']);
+      // mas avisa, como o Palco com música: "A lista foi atualizada." com "Atualizar", que escreve a contagem nova
+      caso('o Palco sem prontas avisa que a lista foi atualizada',el('p-atualizado').hidden,false);
+      el('p-atualizar').click();
+      caso('"Atualizar" no Palco sem prontas escreve a contagem nova e tira o aviso',
+        [el('p-aviso').textContent,el('p-resumo').textContent,el('p-atualizado').hidden],
+        ['1 de 2 prontas. As outras não aparecem.','Setlist Niver Jonas · 1 de 2 prontas',true]);
       // "Atualizar" no Palco com a música aberta que deixou de estar pronta: passa para a pronta mais próxima
       arvore.musicas.i01.situacao='pronta';estado=montarEstado(arvore,idShowAberto);
       trocarModo('palco');
@@ -10943,6 +11030,35 @@ function verificar(){
     caso('iPad que se diz Mac, com toque: iPhone',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',5),'iphone');
     caso('Mac sem toque: outro',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',0),'outro');
     caso('Android',qualCelular('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',5),'android');
+    // telas da T7: "Instalar no celular", a faixa com a hora, o sinal do Palco e o aviso de versão nova
+    caso('instalar: já instalado, a seção some',comoInstalar(true,'android',true),'');
+    caso('instalar: com o convite do navegador, o botão',comoInstalar(false,'android',true),'botao');
+    caso('instalar: iPhone, o passo a passo',comoInstalar(false,'iphone',false),'iphone');
+    caso('instalar: Android sem o convite, o menu do Chrome',comoInstalar(false,'android',false),'android');
+    caso('instalar: computador sem convite, a seção some',comoInstalar(false,'outro',false),'');
+    var gT7={versao:versaoNova,leitura:soLeitura,modo:modoAtual,janelas:Array.prototype.slice.call(el('modais').children),memoria:memoriaDeTeste};
+    try{
+      el('modais').innerHTML='';
+      memoriaDeTeste=memoriaDeMentira(0);
+      memoriaDeTeste.setItem(CHAVE_ESPELHO_EM,String(new Date(2026,11,23,14,32).getTime()));
+      arvore=exemplo();semConexao=true;noPalco=false;soLeitura=false;
+      mostrarConexao();
+      caso('faixa da Lista com a hora em que a lista chegou, sem o sinal do Palco',
+        [el('faixa-conexao').hidden,el('faixa-conexao').textContent,el('m-sem-conexao').hidden],
+        [false,'Sem conexão. Lista recebida em 23/12, 14:32.',true]);
+      noPalco=true;mostrarConexao();
+      caso('no Palco sem conexão, o sinal pequeno',el('m-sem-conexao').hidden,false);
+      semConexao=false;mostrarConexao();
+      caso('no Palco com conexão, sem o sinal',el('m-sem-conexao').hidden,true);
+      versaoNova=true;noPalco=false;modoAtual='lista';pintarVersaoNova();
+      caso('versão nova na Lista: o aviso aparece',el('faixa-versao').hidden,false);
+      noPalco=true;pintarVersaoNova();
+      caso('versão nova no Palco: o aviso some',el('faixa-versao').hidden,true);
+    }finally{
+      versaoNova=gT7.versao;soLeitura=gT7.leitura;modoAtual=gT7.modo;memoriaDeTeste=gT7.memoria;noPalco=g.noPalco;
+      gT7.janelas.forEach(function(j){el('modais').appendChild(j);});
+      pintarVersaoNova();
+    }
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
