@@ -1592,8 +1592,10 @@ document.addEventListener('visibilitychange',function(){
 /* ===== entrada ===== */
 // Login pelo Firebase Authentication, chamado com fetch, sem biblioteca (plano 01 da Fase 3). A entrada fica guardada
 // no aparelho: o token de renovação não vence por tempo, então o app nunca pede a senha de novo por tempo passado.
-// CHAVE_API: a chave da web do projeto do Firebase. Não é senha: identifica o projeto; quem protege são as regras do banco.
-var CHAVE_API = ''; // pendente de validação: Manoela passa a chave da web do projeto
+// CHAVE_API: a chave da web do projeto setlist-app-db (app web "Setlist App"). Não é segredo: identifica o projeto, e a
+// proteção dos dados vem das regras do banco (firebase.google.com/docs/projects/api-keys). O Firebase já a criou
+// limitada aos serviços dele.
+var CHAVE_API = 'AIzaSyCVP_6AZJBsEOx_4ApuQWrDanLIOaNgKGM';
 var AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
 var RENOVAR = 'https://securetoken.googleapis.com/v1/token?key=';
 // CHAVE_ENTRADA: {uid, email, pessoa, token, renovacao, venceEm} de quem entrou neste aparelho
