@@ -6366,6 +6366,23 @@ function conflitoDoRascunho(arv,rascunho,idShow){
       return !mesmoValor(valorNoCaminho(arv,k),tem(antes,k)?antes[k]:null);});
   return {apagado:false,mudou:mudou};
 }
+// função caminhosParaSalvar: recebe a árvore do banco, um rascunho e o id do setlist e devolve o que o "Salvar" grava.
+// Sai o campo de uma música que não existe mais (musicas/<id>/<campo>) e o de um item que não existe mais
+// (itens/<show>/<item>/<campo>), porque gravar só o campo recriaria a música ou o item pela metade. Pelo mesmo motivo
+// da regra do "Desfazer" (caminhosDeDesfazer), sai também o item novo de uma música que não existe mais: ele ficaria na
+// lista apontando para nada. Ficam o item novo inteiro e os null. Setlist apagado: nada.
+function caminhosParaSalvar(arv,rascunho,idShow){
+  var c={};
+  if(!rascunho||!tem((arv&&arv.shows)||{},idShow))return c;
+  Object.keys(rascunho.caminhos||{}).forEach(function(k){
+    var p=k.split('/'),v=rascunho.caminhos[k];
+    if(p[0]==='musicas'&&p.length>2&&!musicaExiste(arv,p[1]))return;
+    if(p[0]==='itens'&&p.length>3&&!valorNoCaminho(arv,p.slice(0,3).join('/')))return;
+    if(p[0]==='itens'&&p.length===3&&ehMapa(v)&&v.tipo==='musica'&&!musicaExiste(arv,v.musica))return;
+    c[k]=clonar(v);
+  });
+  return c;
+}
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -10168,6 +10185,21 @@ function verificar(){
   rzArv=org();rzArv.shows.Z={nome:'Z'};
   caso('setlist que começou vazio e continua vazio: não mudou',
     conflitoDoRascunho(rzArv,rascunhoCom(rascunhoNovo(rzArv,'Z'),rzArv,{'musicas/a/tomShow':'C'}),'Z'),{apagado:false,mudou:false});
+  // caminhosParaSalvar ("Salvar o meu"): as duas mudaram o tom de Céu e a ordem de Alfa; a outra também mudou o artista
+  // de Alfa e moveu Céu. Vale o meu onde as duas mudaram, e o que só a outra mudou não é gravado de novo
+  rzArv=org();rzArv.musicas.c.tomShow='E';rzArv.itens.S.x4.ordem=2.5;rzArv.musicas.a.artista='X';rzArv.itens.S.x2.ordem=0.5;
+  casoIgual('"Salvar o meu": só o que eu mudei, e o meu vale',caminhosParaSalvar(rzArv,rzR,'S'),
+    {'itens/S/x4/ordem':1.5,'musicas/c/tomShow':'G'});
+  rzR=rascunhoCom(rascunhoNovo(org(),'S'),org(),{'musicas/c/tomShow':'G','musicas/c/cantores/leo':true,'itens/S/x4/ordem':1.5,
+    'itens/S/x3/titulo':'Fim','itens/S/x1':null,'generos/pop':'Pop',
+    'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''},'itens/S/n2':{tipo:'musica',ordem:6,musica:'c'},
+    'itens/S/n3':{tipo:'musica',ordem:7,musica:'d'}});
+  rzArv=org();delete rzArv.musicas.c;delete rzArv.itens.S.x2;delete rzArv.itens.S.x3;delete rzArv.itens.S.x1;
+  casoIgual('música e item apagados pela outra: os campos deles saem; item novo inteiro e null ficam',
+    caminhosParaSalvar(rzArv,rzR,'S'),{'itens/S/x4/ordem':1.5,'itens/S/x1':null,'generos/pop':'Pop',
+      'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''},'itens/S/n3':{tipo:'musica',ordem:7,musica:'d'}});
+  rzArv=org();delete rzArv.shows.S;delete rzArv.itens.S;
+  caso('setlist apagado: nada a salvar',caminhosParaSalvar(rzArv,rzR,'S'),{});
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g4={pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao};
