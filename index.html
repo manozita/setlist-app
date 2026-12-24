@@ -236,6 +236,8 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .m-tom small{font-size:12px;font-weight:600}
 .m-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
 .m-links .m-link{justify-content:center;min-height:var(--toque);border-color:transparent;background:var(--papel);font-size:14px}
+/* "Importar cifra" fica logo abaixo dos links, com a largura inteira (pedido de Manoela, 23/12/2026) */
+.m-importar{width:100%;margin-top:8px}
 .m-link{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--palco-linha);
   color:var(--palco-tinta);font-size:12px;font-weight:600;display:inline-flex;align-items:center;
   gap:5px;text-decoration:none}
@@ -275,10 +277,9 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 /* a linha "Tom:" no alto da aba Cifra, com o tom em laranja, como no PDF */
 .cifra-tom{margin:4px 0 0;font-family:var(--t-texto);font-size:14px;line-height:1.55;color:var(--palco-tinta)}
 .cifra-tom span{color:var(--acorde);font-weight:700}
-.cifra-nota{margin:4px 0 0;font-family:var(--t-texto);font-size:14px;line-height:1.4;color:var(--palco-tinta2)}
 .cifra-corrido{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .cifra-corrido b{color:var(--acorde);font-weight:700}
-.sem{color:var(--palco-tinta2);font-size:14px;line-height:1.55;padding:26px 0}
+.sem{color:var(--palco-tinta);font-size:14px;line-height:1.55;padding:26px 0}
 .m-rodape{position:absolute;left:0;right:0;bottom:0;background:var(--palco-fundo);
   border-top:1px solid var(--palco-linha);display:flex;gap:7px;align-items:center;
   padding:7px max(16px,env(safe-area-inset-left,0px));
@@ -5663,6 +5664,12 @@ function renderMusica(manter){
     if(linkSeguro(it.linkCifra))links.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
     if(linkSeguro(it.linkVideo))links.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
     d.appendChild(links);
+    // no Palco não se importa; a música precisa estar no banco para a cifra ser guardada nela
+    if(!noPalco&&it.musicaId){
+      var imp=document.createElement('button');imp.type='button';imp.className='m-btn m-importar';imp.textContent='Importar cifra';
+      imp.onclick=function(){modalColar(it.musicaId);};
+      d.appendChild(imp);
+    }
   }
   el('m-abas').hidden=it.tipo!=='musica';
   renderAbas();renderConteudo();
@@ -5706,60 +5713,24 @@ function renderAbas(){
 function buscaCifra(it){
   return 'https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
 }
-function vazioComLink(it,texto){
-  var h='<p class="sem" style="padding-bottom:14px">'+texto+'</p>';
-  if(linkSeguro(it.linkCifra)){
-    h+='<a class="m-link" href="'+esc(linkSeguro(it.linkCifra))+'" target="_blank" rel="noopener noreferrer" '+
-       'style="display:flex;justify-content:center;min-height:54px;font-size:15px;'+
-       'border-color:var(--brasa);color:var(--brasa)">Abrir letra e cifra no site ↗</a>';
-  }
-  h+='<p class="sem" style="padding-top:14px;font-size:13px">Não abriu? '+
-     '<a href="'+esc(buscaCifra(it))+'" target="_blank" rel="noopener noreferrer" style="color:var(--brasa)">buscar a cifra</a>.</p>';
-  // no Palco não se cola: ali fica só o caminho para achar a letra e a cifra
-  if(!noPalco)h+='<button class="m-btn" data-colar style="width:100%;min-height:54px;font-size:15px">Colar cifra</button>';
-  return h;
-}
 // função textoSemCifra: recebe a música e se a tela é o Palco e devolve o texto (em HTML) da aba Cifra quando a música
-// ainda não tem cifra guardada. No Palco, quem toca vai ler a cifra no site, e ali ela não está no tom do show: por isso
-// o texto diz para que tom transpor (o do show; sem ele, o original). Na Lista, que é onde se cola, diz só para copiar
-// como está, porque colada no app a cifra passa sozinha para o tom do show; as duas frases juntas se contradiziam
-// (decisão de Manoela, 23/12/2026).
+// ainda não tem cifra guardada: "Sem cifra adicionada." (pedido de Manoela, 23/12/2026). No Palco, quem toca vai ler a
+// cifra no site, e ali ela não está no tom do show: por isso diz também para que tom transpor (o do show; sem ele, o
+// original).
 function textoSemCifra(it,palco){
   var tom=it.tomShow||it.tomOriginal;
-  return 'A cifra ainda não está guardada aqui.'+(palco?(tom?' No site, transponha para <strong>'+esc(tom)+'</strong>.':''):
-    ' Copie no site como está; o app passa para o tom do show.');
+  return 'Sem cifra adicionada.'+(palco&&tom?' No site, transponha para <strong>'+esc(tom)+'</strong>.':'');
 }
-// função ligarColar: liga o botão "Colar cifra" da aba sem conteúdo à janela de colar da música aberta.
-function ligarColar(dentro,it){
-  var b=dentro.querySelector('[data-colar]');
-  if(b)b.onclick=function(){modalColar(it.musicaId);};
-}
-// função temBlocoDeTab: recebe as partes da cifra (partesDaCifra) e diz se alguma é um bloco de tablatura. Cada bloco
-// já leva o aviso do tom da tablatura quando a cifra foi transposta; o texto corrido não tem blocos.
-function temBlocoDeTab(partes){
-  return (partes||[]).some(function(p){return p.tipo==='tab';});
-}
-// função rodapeDaCifra: recebe a música, o resultado de cifraParaTocar, se a tela é o Palco e se a tablatura já foi
-// avisada nos blocos dela (temBlocoDeTab), e devolve as linhas que
-// ficam embaixo da cifra: que os acordes já estão no tom do show, em que casa vai o capotraste, o pedido de conferir
-// quando um tom é maior e o outro é menor (a cifra não foi transposta), que a cifra está como foi colada quando o
-// tom dela não foi informado (no Palco não se edita, e por isso ali não manda escolher) e, com a cifra transposta,
-// que a tablatura continua no tom em que foi colada (só quando os blocos de tablatura ainda não disseram isso).
-function rodapeDaCifra(it,tocar,palco,tabAvisada){
+// função avisoDaCifra: recebe a música e o resultado de cifraParaTocar e devolve as linhas que ficam antes da cifra,
+// porque mudam o que se toca: em que casa vai o capotraste e o pedido de conferir quando um tom é maior e o outro é
+// menor (a cifra não foi transposta). Sem nenhum dos dois devolve vazio. Os outros textos da aba (cifra como foi
+// colada, acordes já no tom do show, tablatura no tom em que foi colada) saíram a pedido de Manoela (23/12/2026).
+function avisoDaCifra(it,tocar){
   var linhas=[];
-  if(tocar.aviso==='semTom')linhas.push('Cifra como foi colada.'+(palco?'':' Escolha o tom da cifra para passar para o tom do show.'));
-  if(tocar.semitons!==0)linhas.push('Acordes já no tom do show ('+esc(it.tomShow)+').');
   if(tocar.capo)linhas.push('Capotraste na '+esc(textoDoCapo(tocar.capo))+'.');
   if(tocar.aviso==='modo')linhas.push('Tom da cifra ('+esc(tomEscritoDaCifra(it))+') e tom do show ('+esc(it.tomShow)+
     ') não combinam: um é maior e o outro é menor. Confira.');
-  if(tocar.semitons!==0&&!tabAvisada&&it.cifra.split('\n').some(linhaDeTab))linhas.push('Tem tablatura: fica na cifra, no tom em que foi colada.');
   return linhas.length?'<p class="sem" style="padding:4px 0 0">'+linhas.join('<br>')+'</p>':'';
-}
-// função avisoAntesDaCifra: recebe o mesmo que rodapeDaCifra e devolve as linhas dela para pôr também antes da
-// cifra, só quando há capotraste ou aviso (cifra como foi colada, tons que não combinam): isso muda o que se toca, e
-// numa cifra longa o músico começaria a tocar sem ter visto o fim da aba. Sem isso devolve vazio.
-function avisoAntesDaCifra(it,tocar,palco){
-  return tocar.capo||tocar.aviso?rodapeDaCifra(it,tocar,palco):'';
 }
 // função tomNaTela: recebe a música e o resultado de cifraParaTocar e devolve {tom, formas} para a linha "Tom:" do alto
 // da aba Cifra: o tom em que os acordes estão escritos na tela, sem conta para o músico. Segue os mesmos casos de
@@ -5806,13 +5777,13 @@ function colunasDaCifra(comVoz){
   el('m-conteudo').removeChild(d);
   return largura>0&&letra>0?Math.floor(largura/letra):0;
 }
-// função htmlDaCifra: recebe as partes da cifra (partesDaCifra), a largura em colunas e se a cifra foi transposta, e
+// função htmlDaCifra: recebe as partes da cifra (partesDaCifra) e a largura em colunas, e
 // devolve o HTML da aba: seção como título entre colchetes, par e linha de acordes já quebrados na largura, tablatura
-// num bloco que rola sozinho (com o aviso do tom, se a cifra foi transposta), marca de cantor como na aba Letra, com a
+// num bloco que rola sozinho, marca de cantor como na aba Letra, com a
 // borda da cor até a marca seguinte, e texto corrido com os acordes pintados. O título ou o rótulo na frente dos
 // acordes ("[Intro] G D", "Intro: C G") sai em preto (cifra-rot), como no PDF do Cifra Club. Cada parte leva o número
 // dela (data-parte), que o redesenho usa para manter a rolagem no mesmo lugar da música.
-function htmlDaCifra(partes,colunas,transposta){
+function htmlDaCifra(partes,colunas){
   var h='',aberto=false;
   function linhas(classe,lista){
     return lista.map(function(t){return t?'<div class="'+classe+'">'+esc(t)+'</div>':'';}).join('');
@@ -5854,8 +5825,7 @@ function htmlDaCifra(partes,colunas,transposta){
     }
     else if(p.tipo==='acordes')h+='<div class="cifra-par"'+d+'>'+linhasDeAcordes(quebrarAcordes(p.acordes,colunas),rotulo(p.acordes))+'</div>';
     else if(p.tipo==='letra')h+='<div class="cifra-par"'+d+'>'+linhas('cifra-le',quebrarPar('',p.letra,colunas).map(function(q){return q.letra;}))+'</div>';
-    else if(p.tipo==='tab')h+='<div class="cifra-tab"'+d+'><pre>'+esc(p.linhas.join('\n'))+'</pre>'+
-      (transposta?'<p class="cifra-nota">Tablatura no tom em que foi colada.</p>':'')+'</div>';
+    else if(p.tipo==='tab')h+='<div class="cifra-tab"'+d+'><pre>'+esc(p.linhas.join('\n'))+'</pre></div>';
     else if(p.tipo==='vazia')h+='<div class="cifra-vazia"'+d+'></div>';
     else if(p.tipo==='corrido')h+='<pre class="cifra-corrido"'+d+'>'+pintarCifra(p.texto)+'</pre>';
   });
@@ -5907,7 +5877,7 @@ function renderConteudo(){
       (it.notas?'<br><br>'+esc(it.notas):'')+'</p>';return;
   }
   if(abaAtual==='letra'){
-    if(!it.letra){c.innerHTML=vazioComLink(it,'A letra ainda não está guardada aqui.');ligarColar(c,it);return;}
+    if(!it.letra){c.innerHTML='<p class="sem">Sem letra adicionada.</p>';return;}
     blocosVoz(it.letra).forEach(function(b){
       var d=document.createElement('div');d.className='letra-bloco';
       if(b.cor)d.style.borderLeftColor=b.cor;
@@ -5917,12 +5887,9 @@ function renderConteudo(){
       d.innerHTML=h;c.appendChild(d);
     });
   }else if(abaAtual==='cifra'){
-    if(!it.cifra){
-      c.innerHTML=vazioComLink(it,textoSemCifra(it,noPalco));
-      ligarColar(c,it);return;}
-    c.innerHTML=htmlDoTom(tomNaTela(it,tocar))+avisoAntesDaCifra(it,tocar,noPalco)+
-      '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas,tocar.semitons!==0)+'</div>'+
-      rodapeDaCifra(it,tocar,noPalco,temBlocoDeTab(partes));
+    if(!it.cifra){c.innerHTML='<p class="sem">'+textoSemCifra(it,noPalco)+'</p>';return;}
+    c.innerHTML=htmlDoTom(tomNaTela(it,tocar))+avisoDaCifra(it,tocar)+
+      '<div class="cifra" style="--tam:'+tamanho+'px">'+htmlDaCifra(partes,colunasDesenhadas)+'</div>';
   }else{
     c.innerHTML=it.notas?'<p class="letra-txt" style="--tam:'+Math.min(tamanho,20)+'px">'+esc(it.notas)+'</p>'
       :'<p class="sem">Sem anotações.</p>';
@@ -7790,26 +7757,24 @@ function verificar(){
   caso('tom da cifra não informado: a cifra sai como foi colada, com aviso',tocar({cifra:'Am F C G',tomCifra:'?',tomOriginal:'Am',tomShow:'Fm'}),['Am F C G',0,0,'semTom']);
   caso('tom da cifra não informado, com capotraste',tocar({cifra:'G C D Em',tomCifra:'?',capoCifra:3,tomOriginal:'Bb',tomShow:'A'}),['G C D Em',0,3,'semTom']);
   caso('tom da cifra em branco continua valendo o tom original',tocar({cifra:'Am F C G',tomCifra:'',tomOriginal:'Am',tomShow:'Fm'}),['Fm Db Ab Eb',-4,0,'']);
-  // o rodapé da aba Cifra: sem o tom da cifra não diz que os acordes estão no tom do show; no Palco não manda escolher
+  // os textos cinzas da aba Cifra saíram (pedido de Manoela, 23/12/2026): sem o tom da cifra e com a cifra transposta
+  // não há texto antes da cifra
   (function(){
     var it={cifra:'Am F C G',tomCifra:'?',tomOriginal:'Am',tomShow:'Fm'},t=cifraParaTocar(it);
-    caso('rodapé da cifra sem tom informado, na Lista',rodapeDaCifra(it,t,false),
-      '<p class="sem" style="padding:4px 0 0">Cifra como foi colada. Escolha o tom da cifra para passar para o tom do show.</p>');
-    caso('rodapé da cifra sem tom informado, no Palco',rodapeDaCifra(it,t,true),'<p class="sem" style="padding:4px 0 0">Cifra como foi colada.</p>');
+    caso('aviso da cifra sem tom informado: nenhum texto',avisoDaCifra(it,t),'');
     it={cifra:'Am F C G',tomOriginal:'Am',tomShow:'Fm'};
-    caso('rodapé da cifra antiga, sem o campo',rodapeDaCifra(it,cifraParaTocar(it),false),'<p class="sem" style="padding:4px 0 0">Acordes já no tom do show (Fm).</p>');
+    caso('aviso da cifra antiga transposta: nenhum texto',avisoDaCifra(it,cifraParaTocar(it)),'');
   })();
-  // a aba Cifra da música que ainda não tem cifra guardada (decisão de Manoela, 23/12/2026): no Palco, "No site, transponha
-  // para <tom do show>" (sem tom do show vale o tom original); na Lista, só "Copie no site como está"
+  // a aba Cifra da música que ainda não tem cifra guardada (pedido de Manoela, 23/12/2026): "Sem cifra adicionada."; no
+  // Palco também "No site, transponha para <tom do show>" (sem tom do show vale o tom original)
   caso('sem cifra, no Palco: transpor no site para o tom do show',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},true),
-    'A cifra ainda não está guardada aqui. No site, transponha para <strong>Fm</strong>.');
-  caso('sem cifra, na Lista: só copiar como está, sem transpor no site',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},false),
-    'A cifra ainda não está guardada aqui. Copie no site como está; o app passa para o tom do show.');
+    'Sem cifra adicionada. No site, transponha para <strong>Fm</strong>.');
+  caso('sem cifra, na Lista: só o texto curto',textoSemCifra({tomShow:'Fm',tomOriginal:'Am'},false),'Sem cifra adicionada.');
   caso('sem cifra e sem tom do show: o tom original; sem tom nenhum, sem a frase',
     [textoSemCifra({tomShow:'',tomOriginal:'Am'},true),textoSemCifra({},true)],
-    ['A cifra ainda não está guardada aqui. No site, transponha para <strong>Am</strong>.','A cifra ainda não está guardada aqui.']);
+    ['Sem cifra adicionada. No site, transponha para <strong>Am</strong>.','Sem cifra adicionada.']);
   caso('sem cifra: o tom passa por esc()',textoSemCifra({tomShow:'<b>'},true),
-    'A cifra ainda não está guardada aqui. No site, transponha para <strong>&lt;b&gt;</strong>.');
+    'Sem cifra adicionada. No site, transponha para <strong>&lt;b&gt;</strong>.');
   // ----- leitura da cifra (Fase 2, plano 03): partes, quebra do par e aba lembrada. Letra inventada -----
   (function(){
     var LEO=[{id:'leo',nome:'Leo',cor:'#3E6FA8'}];
@@ -7962,9 +7927,9 @@ function verificar(){
     caso('desenho da cifra: seção, par e texto de fora',htmlDaCifra([{tipo:'secao',texto:'Re<frão'},{tipo:'par',acordes:'C  G',letra:'la <la>'}],40,false),
       '<h3 class="cifra-secao" data-parte="0">[Re&lt;frão]</h3>'+
       '<div class="cifra-par" data-parte="1"><div class="cifra-ac">C  G</div><div class="cifra-le">la &lt;la&gt;</div></div>');
-    caso('desenho da cifra: tablatura transposta avisa',
-      [htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,false).indexOf('Tablatura no tom em que foi colada.')>=0,
-       htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40,true).indexOf('<p class="cifra-nota">Tablatura no tom em que foi colada.</p>')>=0],[false,true]);
+    // o aviso do tom da tablatura saiu (pedido de Manoela, 23/12/2026): o bloco fica só com a tablatura
+    caso('desenho da cifra: tablatura sem aviso',htmlDaCifra([{tipo:'tab',linhas:['E|--3--|']}],40),
+      '<div class="cifra-tab" data-parte="0"><pre>E|--3--|</pre></div>');
     caso('acordes entre colchetes também ganham destaque',pintarCifra('[C]la <la> [G]la\n[Final]'),'<b>[C]</b>la &lt;la&gt; <b>[G]</b>la\n[Final]');
     // cifra com o visual do PDF (plano 10 da Fase 2): título com os colchetes; título ou rótulo da frente em preto
     // (cifra-rot), na mesma linha dos acordes quando cabe ("[Intro]" tem 7 letras: 7 + 1 + 4 = 12)
@@ -8022,37 +7987,30 @@ function verificar(){
         [caixa.firstChild.value,Array.prototype.filter.call(caixa.firstChild.options,function(o){return o.value==='';}).length],['?',0]);
     }
 
-    // aviso no alto da aba Cifra: as linhas do rodapé aparecem também antes da cifra só quando mudam o que se toca
-    // (capotraste) ou avisam que a cifra não foi passada para o tom do show
+    // aviso antes da cifra: só o que muda o que se toca (capotraste e tons que não combinam)
     var P='<p class="sem" style="padding:4px 0 0">';
     var it={cifra:'Am F C G',tomCifra:'?',capoCifra:3,tomOriginal:'Am',tomShow:'Fm'},t=cifraParaTocar(it);
-    caso('aviso no alto: tom não informado e capotraste, no Palco',avisoAntesDaCifra(it,t,true),P+'Cifra como foi colada.<br>Capotraste na 3ª casa.</p>');
-    caso('aviso no alto: é o mesmo texto do rodapé',avisoAntesDaCifra(it,t,false),rodapeDaCifra(it,t,false));
+    caso('aviso da cifra: tom não informado e capotraste, só o capotraste',avisoDaCifra(it,t),P+'Capotraste na 3ª casa.</p>');
     it={cifra:'G C D Em',tomCifra:'G',capoCifra:3,tomShow:'Bb'};
-    caso('aviso no alto: capotraste',avisoAntesDaCifra(it,cifraParaTocar(it),true),P+'Capotraste na 3ª casa.</p>');
+    caso('aviso da cifra: capotraste',avisoDaCifra(it,cifraParaTocar(it)),P+'Capotraste na 3ª casa.</p>');
     it={cifra:'Am F C G',tomCifra:'Am',tomShow:'Fm'};
-    caso('aviso no alto: cifra transposta não repete o rodapé',[avisoAntesDaCifra(it,cifraParaTocar(it),false),rodapeDaCifra(it,cifraParaTocar(it),false)],
-      ['',P+'Acordes já no tom do show (Fm).</p>']);
+    caso('aviso da cifra: cifra transposta não tem texto',avisoDaCifra(it,cifraParaTocar(it)),'');
     it={cifra:'Am F C G',tomCifra:'Am',tomShow:''};
-    caso('aviso no alto: sem tom do show e sem capotraste não há aviso',avisoAntesDaCifra(it,cifraParaTocar(it),false),'');
+    caso('aviso da cifra: sem tom do show e sem capotraste não há aviso',avisoDaCifra(it,cifraParaTocar(it)),'');
 
     // um tom maior e o outro menor: o aviso diz os dois tons (texto do documento 03)
     it={cifra:'G C D Em',tomCifra:'G',tomShow:'Em'};
-    caso('rodapé: tom da cifra maior e tom do show menor',rodapeDaCifra(it,cifraParaTocar(it),false),
+    caso('aviso da cifra: tom da cifra maior e tom do show menor',avisoDaCifra(it,cifraParaTocar(it)),
       P+'Tom da cifra (G) e tom do show (Em) não combinam: um é maior e o outro é menor. Confira.</p>');
-    caso('aviso no alto: tom maior e tom menor',avisoAntesDaCifra(it,cifraParaTocar(it),true),rodapeDaCifra(it,cifraParaTocar(it),true));
     it={cifra:'Am F',tomOriginal:'Am',tomShow:'C<'};
-    caso('rodapé: cifra antiga vale o tom original, e os tons passam por esc()',rodapeDaCifra(it,cifraParaTocar(it),false),
+    caso('aviso da cifra: cifra antiga vale o tom original, e os tons passam por esc()',avisoDaCifra(it,cifraParaTocar(it)),
       P+'Tom da cifra (Am) e tom do show (C&lt;) não combinam: um é maior e o outro é menor. Confira.</p>');
 
-    // tablatura numa cifra transposta: desenhada em blocos, cada bloco de tablatura já avisa, e o rodapé não repete
+    // tablatura numa cifra transposta: nenhum aviso, nem antes da cifra nem nos blocos (pedido de Manoela, 23/12/2026)
     it={cifra:'Am  F\nla la\nE|--3--|',tomCifra:'Am',tomShow:'Fm'};t=cifraParaTocar(it);
-    caso('rodapé: tablatura avisada nos blocos não se repete',rodapeDaCifra(it,t,false,true),P+'Acordes já no tom do show (Fm).</p>');
-    caso('rodapé: no texto corrido, sem blocos, o aviso da tablatura continua',rodapeDaCifra(it,t,false,false),
-      P+'Acordes já no tom do show (Fm).<br>Tem tablatura: fica na cifra, no tom em que foi colada.</p>');
-    caso('tablatura avisada: só quando a cifra é desenhada com bloco de tablatura',
-      [temBlocoDeTab(partesDaCifra('Am  F\nla la\nE|--3--|',[])),temBlocoDeTab(partesDaCifra('[Am]la la\nE|--3--|',[])),temBlocoDeTab(partesDaCifra('Am  F\nla la',[]))],
-      [true,false,false]);
+    caso('cifra transposta com tablatura: sem aviso antes e sem aviso no bloco',
+      [avisoDaCifra(it,t),htmlDaCifra(partesDaCifra(t.texto,[]),40).indexOf('Tablatura')>=0,htmlDaCifra(partesDaCifra(t.texto,[]),40).indexOf('cifra-tab')>=0],
+      ['',false,true]);
 
     // tabulação na colagem: cada uma vira espaços até a próxima coluna múltipla de 8, para o acorde continuar em cima
     // da sílaba. "C" e a tabulação: G na coluna 8; "la la" (5 letras) e a tabulação: 3 espaços
@@ -9486,10 +9444,14 @@ function verificar(){
     caso('no palco o contador conta só as prontas',el('m-contador').textContent,'1 / 1');
     // antes dela só há o bloco em que ela está, que aparece por ter música pronta; depois dela, nada
     caso('no palco a navegação anda só no que o palco mostra',[el('m-anterior').disabled,el('m-proxima').disabled],[false,true]);
+    caso('no palco não há "Importar cifra"',el('m-dados').querySelectorAll('.m-importar').length,0);
     noPalco=false;renderMusica(true);
     caso('fora do palco a situação está na linha do artista, em rótulo curto',
       [el('m-sit').hidden,el('m-sit').parentNode.id,el('m-sit').textContent,el('m-artista').textContent],[false,'m-artista-linha','Pronta','Marília Mendonça']);
-    caso('a fileira dos dados não tem mais o botão da situação',el('m-dados').querySelectorAll('button').length,0);
+    // o único botão da fileira dos dados é o "Importar cifra" (pedido de Manoela, 23/12/2026), logo depois dos links
+    caso('a fileira dos dados não tem mais o botão da situação, só o "Importar cifra" depois dos links',
+      [el('m-dados').querySelectorAll('button').length,el('m-dados').lastChild.textContent,el('m-dados').lastChild.previousSibling.className],
+      [1,'Importar cifra','m-links']);
     caso('fora do palco há o botão de editar',el('m-editar').hidden,false);
     el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
     // "minhas pendências" de quem deixou de existir volta para todas as situações
