@@ -122,5 +122,5 @@ As telas são feitas na conversa "[08] Front".
   - "Sair" apaga também as cópias de segurança do aparelho, além do repertório guardado (as cópias dos outros aparelhos continuam);
   - o integrante novo criado ao liberar ganha uma cor que ainda não está em uso;
   - na estreia, sem internet, o aparelho mostra o que tinha guardado, só para ler, até a pessoa entrar.
-- Respondido pelo `architect` no plano: e-mail e senha cabem sem servidor e sem biblioteca. Nesta entrega, a tela "Criar a senha" é a página padrão do Firebase, aberta pelo link do e-mail, e o texto desse e-mail é ajustado por Manoela no console. O app instalado no iPhone é separado do Safari e guarda os próprios dados (fonte no documento 02): quem instala entra de novo uma vez.
+- Respondido pelo `architect` no plano: e-mail e senha cabem sem servidor e sem biblioteca. Nesta entrega, a tela "Criar a senha" é a página padrão do Firebase, aberta pelo link do e-mail, e o modelo desse e-mail está em português; o texto não pôde ser personalizado (o console responde "Email template updates are currently unavailable for this project"), então é o texto padrão, que fala em redefinir a senha. O app instalado no iPhone é separado do Safari e guarda os próprios dados (fonte no documento 02): quem instala entra de novo uma vez.
 - Todos os textos novos: Manoela aprova.
