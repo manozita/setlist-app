@@ -1070,6 +1070,14 @@ function montarEstado(arv,id){
 // função atualizarTela: remonta o estado a partir da árvore e redesenha a lista e, se houver, a música aberta,
 // sem trocar de música, de aba nem mexer no formulário.
 function atualizarTela(){
+  // o setlist do Organizar foi apagado por outra pessoa: avisa, apaga o rascunho dele e volta para a Lista, em vez de
+  // organizar sozinho outro setlist. Decisão do architect, escolhida pela recomendação, pendente de validação: Manoela.
+  // A volta para a Lista redesenha a tela (o caminho de baixo continua, com o setlist escolhido de novo)
+  if(arvore&&idShowAberto&&noOrganizarDeSetlist()&&!tem(arvore.shows||{},idShowAberto)){
+    apagarRascunho(idShowAberto);
+    trocarModo('lista');
+    aviso(TXT_SETLIST_APAGADO);
+  }
   // o show aberto só muda sozinho quando ainda não há um ou quando ele foi apagado
   if(!idShowAberto||!arvore||!(arvore.shows||{})[idShowAberto])idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
   estado=montarEstado(arvore,idShowAberto);
@@ -1546,6 +1554,8 @@ function gravar(caminhos,txtFalha){
       if(!r.ok)return falhou();
       // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
       arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
+      // a tela da música aberta pelo Organizar gravou por cima de um caminho do rascunho: ele sai do rascunho
+      gravouForaDoRascunho(caminhos);
       guardarCopia();atualizarTela();
       return true;
     },falhou);
@@ -5871,6 +5881,8 @@ function fecharOrganizar(){
 // função abrirPelaTabela: abre a tela de uma música a partir da linha dela, do jeito da área. Em "Todas as músicas" a
 // música abre sozinha, sem anterior, próxima nem "Tirar do setlist"; no Organizar, abre no setlist.
 function abrirPelaTabela(idMusica){
+  // o "Desfazer" de tirar é da tabela: com a tela da música aberta ele não acharia o item (o rascunho não vale lá)
+  fecharAvisoComAcao();
   if(modoAtual==='musicas')abrirMusicaAvulsa(idMusica);else abrirPeloOrganizar(idMusica);
 }
 // função abrirPeloOrganizar: abre a tela de uma música a partir da linha dela. Se ela está no show aberto, abre como
@@ -6439,10 +6451,16 @@ function apagarRascunho(idShow){
 window.addEventListener('storage',function(e){
   if(e.key===null||String(e.key).indexOf(PREFIXO_RASCUNHO)===0)pintarOrganizar();
 });
+// função noOrganizarDeSetlist: diz se a pessoa está no Organizar de um setlist, com ou sem a tela da música aberta por
+// cima. É o que decide se sair (outro modo, outro setlist) pergunta antes (podeSairDoOrganizar): no computador o menu
+// fica à vista com a música aberta pelo Organizar.
+function noOrganizarDeSetlist(){
+  return noOrganizar&&modoAtual==='organizar'&&!!setlistDoOrganizar();
+}
 // função noRascunho: diz se o que a tabela grava vai para o rascunho: com o Organizar de um setlist na frente e a tela
 // da música fechada. Em "Todas as músicas" e na tela da música aberta pelo Organizar, grava na hora.
 function noRascunho(){
-  return noOrganizar&&modoAtual==='organizar'&&!!setlistDoOrganizar()&&el('tela-musica').hidden;
+  return noOrganizarDeSetlist()&&el('tela-musica').hidden;
 }
 // função arvoreComRascunho: recebe a árvore do banco e os caminhos de um rascunho e devolve a árvore com os caminhos
 // aplicados (aplicarEvento), sem mudar a árvore que recebeu. Só os ramos por onde os caminhos passam são copiados: o
@@ -6459,11 +6477,13 @@ function arvoreComRascunho(arv,caminhos){
   return aplicarEvento(copia,'patch','/',clonar(caminhos||{}));
 }
 // função arvoreDaTabela: devolve a árvore que a tabela do Organizar lê: o banco com o rascunho do setlist por cima,
-// quando a tabela grava no rascunho (noRascunho); senão, o próprio banco (arvore).
+// quando a tabela grava no rascunho (noRascunho); senão, o próprio banco (arvore). Só entra por cima o que o "Salvar"
+// gravaria (caminhosParaSalvar): o campo de uma música ou de um item que outra pessoa apagou faria a música ou o item
+// aparecer pela metade.
 function arvoreDaTabela(){
   if(!arvore||!noRascunho())return arvore;
-  var r=lerRascunho(setlistDoOrganizar());
-  return r?arvoreComRascunho(arvore,r.caminhos):arvore;
+  var id=setlistDoOrganizar(),r=lerRascunho(id);
+  return r?arvoreComRascunho(arvore,caminhosParaSalvar(arvore,r,id)):arvore;
 }
 // função rascunhoSoComMudancas: recebe a árvore do banco e um rascunho e devolve o rascunho sem os caminhos que já têm
 // no banco o mesmo valor (e sem o "antes" deles), sem mexer no que recebeu. Tirar e "Desfazer" deixam o caminho do item
@@ -6478,6 +6498,27 @@ function rascunhoSoComMudancas(arv,rascunho){
 // função mudancasDoRascunho: recebe a árvore do banco e um rascunho e diz se ele ainda muda alguma coisa no banco.
 function mudancasDoRascunho(arv,rascunho){
   return !!rascunho&&Object.keys(rascunhoSoComMudancas(arv,rascunho).caminhos).length>0;
+}
+// função rascunhoSemOsCaminhos: recebe um rascunho e caminhos gravados fora dele e devolve o rascunho sem os caminhos
+// que batem com eles (o mesmo caminho, um de dentro ou um de fora), e sem o "antes" desses, sem mexer no que recebeu.
+function rascunhoSemOsCaminhos(rascunho,caminhos){
+  var r=clonar(rascunho);
+  Object.keys(r.caminhos||{}).forEach(function(k){
+    var bate=Object.keys(caminhos||{}).some(function(g){return k===g||k.indexOf(g+'/')===0||g.indexOf(k+'/')===0;});
+    if(bate){delete r.caminhos[k];if(r.antes)delete r.antes[k];}
+  });
+  return r;
+}
+// função gravouForaDoRascunho: recebe os caminhos que gravar acabou de guardar no banco. Com a tela da música aberta
+// pelo Organizar de um setlist (que grava na hora), os caminhos do rascunho desse setlist que batem com eles saem
+// do rascunho: vale a escolha mais recente, e o "Salvar" não acusa a própria pessoa de ter mudado o setlist. Decisão do
+// architect, escolhida pela recomendação, pendente de validação: Manoela.
+function gravouForaDoRascunho(caminhos){
+  if(!noOrganizarDeSetlist()||noRascunho()||salvandoRascunho)return;
+  var id=setlistDoOrganizar(),r=lerRascunho(id);
+  if(!r)return;
+  r=rascunhoSemOsCaminhos(r,caminhos);
+  if(Object.keys(r.caminhos).length)guardarRascunho(id,r);else apagarRascunho(id);
 }
 // função podeEditarNaTabela: diz se a tabela abre a edição e o arrastar agora: no rascunho, sempre, porque ele é do
 // aparelho; gravando na hora, só com conexão.
@@ -6508,6 +6549,8 @@ document.addEventListener('pointerdown',function(){ponteiroApertado=true;},true)
 // música), chama gravar.
 function gravarDaTabela(caminhos,txtFalha){
   if(!noRascunho())return gravar(caminhos,txtFalha);
+  // o "Salvar" está gravando: a célula não grava (volta ao valor de antes), sem aviso novo
+  if(salvandoRascunho)return Promise.resolve(false);
   var id=setlistDoOrganizar();
   var r=rascunhoSoComMudancas(arvore,rascunhoCom(lerRascunho(id)||rascunhoNovo(arvore,id),arvore,caminhos));
   // o rascunho que voltou a ser igual ao banco sai: a próxima mudança começa outro, com a lista de agora
@@ -6535,9 +6578,11 @@ function perguntarConflito(fazer){
 // apaga o rascunho e chama depois. Se outra pessoa mudou o setlist desde o começo do rascunho, pergunta antes
 // (perguntarConflito). Em falha, o rascunho continua inteiro, com o aviso de falha de hoje.
 function salvarRascunho(depois){
-  if(salvandoRascunho||!noRascunho())return;
-  depois=depois||function(){trocarModo('lista');};
-  var id=setlistDoOrganizar();
+  if(salvandoRascunho||!noOrganizarDeSetlist())return;
+  var id=setlistDoOrganizar(),irPara=depois||function(){trocarModo('lista');};
+  // função depois: a pergunta e a gravação podem terminar depois; só leva a outro lugar quem ainda está no Organizar
+  // deste setlist
+  depois=function(){if(aindaNoOrganizarDe(id))irPara();};
   // função gravarAgora: confere de novo, com o banco e o rascunho de agora (a pergunta pode ter ficado aberta um
   // tempo), e grava.
   function gravarAgora(){
@@ -6553,7 +6598,15 @@ function salvarRascunho(depois){
     gravar(c).then(function(ok){
       salvandoRascunho=false;
       if(!ok){pintarOrganizar();return;}
-      apagarRascunho(id);
+      // sai do rascunho só o que foi gravado e continua com o mesmo valor: o que mudou no rascunho enquanto gravava
+      // (em outra aba) fica
+      var agora=lerRascunho(id);
+      if(agora){
+        Object.keys(c).forEach(function(k){
+          if(tem(agora.caminhos,k)&&mesmoValor(agora.caminhos[k],c[k])){delete agora.caminhos[k];delete agora.antes[k];}});
+        agora=rascunhoSoComMudancas(arvore,agora);
+      }
+      if(agora&&Object.keys(agora.caminhos).length)guardarRascunho(id,agora);else apagarRascunho(id);
       depois();
       aviso('Salvo.');
     });
@@ -6570,6 +6623,12 @@ function salvarRascunho(depois){
     }
   }
   gravarAgora();
+}
+// função aindaNoOrganizarDe: recebe o id de um setlist e diz se a pessoa continua no Organizar dele (com ou sem a tela
+// da música por cima). Uma resposta que chega depois (a gravação do "Salvar", uma janela) só leva a pessoa a outro
+// lugar se ela ainda estiver lá.
+function aindaNoOrganizarDe(idShow){
+  return noOrganizarDeSetlist()&&setlistDoOrganizar()===idShow;
 }
 // função temRascunho: recebe o id de um setlist e diz se este aparelho tem um rascunho dele com alguma mudança. É a
 // marca do botão "Organizar" na Lista (T9).
@@ -6591,12 +6650,15 @@ function perguntarSairSemSalvar(fazer){
 // "Sair sem salvar?" e devolve falso; depois só roda em "Descartar" ou depois de salvar. O índice dos blocos
 // (documento 06) só rola o Organizar e não passa por aqui.
 function podeSairDoOrganizar(depois){
-  if(!noRascunho())return true;
+  if(!noOrganizarDeSetlist())return true;
+  // o "Salvar" está gravando: a saída fica parada, sem aviso novo; o fim da gravação leva aonde a pessoa ia
+  if(salvandoRascunho)return false;
   var id=setlistDoOrganizar(),r=lerRascunho(id);
   // o que sobrou sem mudança nenhuma (o rascunho estragado, ou igual ao banco) sai junto
   if(!mudancasDoRascunho(arvore,r)){apagarRascunho(id);return true;}
   perguntarSairSemSalvar(function(escolha){
-    if(escolha==='descartar'){apagarRascunho(id);depois();}
+    // a janela é da T9 e pode responder depois: só sai quem ainda está no Organizar deste setlist
+    if(escolha==='descartar'){apagarRascunho(id);if(aindaNoOrganizarDe(id))depois();}
     else if(escolha==='salvar')salvarRascunho(depois);
   });
   return false;
@@ -10418,6 +10480,11 @@ function verificar(){
       'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''},'itens/S/n3':{tipo:'musica',ordem:7,musica:'d'}});
   rzArv=org();delete rzArv.shows.S;delete rzArv.itens.S;
   caso('setlist apagado: nada a salvar',caminhosParaSalvar(rzArv,rzR,'S'),{});
+  casoIgual('gravado fora do rascunho: os caminhos iguais, de dentro ou de fora dos gravados saem do rascunho',
+    rascunhoSemOsCaminhos({comecou:1,itensNoInicio:null,caminhos:{'musicas/c/tomShow':'G','itens/S/x3':null,'itens/S/x2/ordem':4,'musicas/a/tomShow':'D'},
+      antes:{'musicas/c/tomShow':'Fm','itens/S/x3':{},'itens/S/x2/ordem':2,'musicas/a/tomShow':''}},
+      {'musicas/c/tomShow':'E','itens/S/x3/titulo':'Novo','itens/S/x2':null}),
+    {comecou:1,itensNoInicio:null,caminhos:{'musicas/a/tomShow':'D'},antes:{'musicas/a/tomShow':''}});
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g4={pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao};
@@ -11563,7 +11630,7 @@ function verificar(){
       telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,abertos:filtrosAbertosOrg,
       editando:editandoOrg,novas:novasOrg,html:el('o-corpo').innerHTML,apertado:ponteiroApertado,aoSoltar:repintarAoSoltar,
       pintar:pintarOrganizar,pessoa:entrada.pessoa,conflito:perguntarConflito,salvando:salvandoRascunho,
-      sair:perguntarSairSemSalvar};
+      sair:perguntarSairSemSalvar,atual:atualId,copia:copiaAtual,avulsa:avulsaId,form:el('m-form').hidden,leitura:el('m-leitura').hidden};
     try{
       memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};ponteiroApertado=false;repintarAoSoltar=false;
       var rzPedidos=[];
@@ -11697,9 +11764,79 @@ function verificar(){
       caso('outro setlist, "Descartar": troca',[idShowAberto,lerRascunho('S'),modoAtual],['T',null,'organizar']);
       rzVolta();trocarModo('musicas');trocarModo('organizar');
       caso('"Todas as músicas" com mudanças também pergunta',[rzPerguntou,modoAtual],[1,'organizar']);
+      // revisão 1: com a tela da música aberta pelo Organizar, sair do Organizar também pergunta
+      rzVolta();rzSair='continuar';el('m-form').hidden=true;el('tela-musica').hidden=false;
+      trocarModo('lista');
+      caso('música aberta pelo Organizar: "Lista" pergunta, e "Continuar" fica',
+        [rzPerguntou,modoAtual,noRascunho(),noOrganizarDeSetlist()],[1,'organizar',false,true]);
+      trocarShow('T');
+      caso('música aberta pelo Organizar: outro setlist também pergunta',[rzPerguntou,idShowAberto],[2,'S']);
+      // revisão 2: o que outra pessoa apagou não aparece pela metade na tabela
+      el('tela-musica').hidden=true;rzVolta();apagarRascunho('S');
+      guardarRascunho('S',rascunhoCom(rascunhoNovo(arvore,'S'),arvore,{'itens/S/x3/titulo':'Fim','musicas/c/tomShow':'G','itens/S/x4/ordem':1.5}));
+      delete arvore.itens.S.x3;delete arvore.musicas.c;delete arvore.itens.S.x2;
+      caso('pausa e música apagadas por outra pessoa não aparecem pela metade na tabela',
+        [valorNoCaminho(arvoreDaTabela(),'itens/S/x3'),valorNoCaminho(arvoreDaTabela(),'musicas/c'),valorNoCaminho(arvoreDaTabela(),'itens/S/x4/ordem')],
+        [null,null,1.5]);
+      // revisão 3: durante o "Salvar", a tabela não grava e a saída fica parada, sem aviso novo
+      rzComeca();salvandoRascunho=true;
+      var rzAntesDe=lerRascunho('S').caminhos,rzFoi=0;
+      gravarDaTabela({'musicas/a/tomShow':'D'});
+      casoIgual('enquanto salva, a tabela não grava no rascunho',lerRascunho('S').caminhos,rzAntesDe);
+      caso('enquanto salva, a saída fica parada sem perguntar',
+        [podeSairDoOrganizar(function(){rzFoi++;}),rzPerguntou,rzFoi,el('toast').hidden],[false,0,0,true]);
+      salvandoRascunho=false;
+      // a gravação demora e outra aba muda o rascunho no meio: só sai do rascunho o que foi gravado e não mudou
+      rzComeca();
+      window.fetch=fetchDeMentira(function(){
+        guardarRascunho('S',rascunhoCom(lerRascunho('S'),arvore,{'musicas/a/tomShow':'D'}));return [200,null];},rzPedidos);
+      salvarRascunho(rzDepois);
+      casoIgual('o que entrou no rascunho durante a gravação continua nele',
+        [lerRascunho('S')&&lerRascunho('S').caminhos,rzSaiu],[{'musicas/a/tomShow':'D'},1]);
+      rzComeca();
+      window.fetch=fetchDeMentira(function(){
+        guardarRascunho('S',rascunhoCom(lerRascunho('S'),arvore,{'itens/S/x4/ordem':0.7}));return [200,null];},rzPedidos);
+      salvarRascunho(rzDepois);
+      casoIgual('o caminho gravado que mudou de novo durante a gravação continua no rascunho',
+        lerRascunho('S')&&lerRascunho('S').caminhos,{'itens/S/x4/ordem':0.7});
+      rzComeca();
+      window.fetch=fetchDeMentira(function(){modoAtual='lista';return [200,null];},rzPedidos);
+      salvarRascunho(rzDepois);
+      caso('quem já saiu do Organizar quando a gravação termina não é levado a outro lugar',[rzSaiu,lerRascunho('S')],[0,null]);
+      modoAtual='organizar';
+      window.fetch=fetchDeMentira(function(){return [rzStatus,null];},rzPedidos);
+      // revisão 4: o setlist do Organizar foi apagado por outra pessoa
+      rzComeca();guardarRascunho('T',rascunhoCom(rascunhoNovo(arvore,'T'),arvore,{'itens/T/y1/ordem':3}));
+      delete arvore.shows.S;delete arvore.itens.S;
+      atualizarTela();
+      caso('setlist do Organizar apagado: avisa, apaga o rascunho dele e volta para a Lista',
+        [el('toast').textContent,el('toast').hidden,lerRascunho('S'),modoAtual,noOrganizar,!!lerRascunho('T')],
+        ['Este setlist foi apagado.',false,null,'lista',false,true]);
+      apagarRascunho('T');
+      // revisão 5: a tela da música aberta pelo Organizar grava um caminho que está no rascunho: ele sai do rascunho
+      rzVolta();apagarRascunho('S');estado=montarEstado(arvore,'S');
+      guardarRascunho('S',rascunhoCom(rascunhoNovo(arvore,'S'),arvore,{'musicas/c/tomShow':'G','itens/S/x4/ordem':1.5}));
+      el('tela-musica').hidden=false;gravar({'musicas/c/tomShow':'E'});el('tela-musica').hidden=true;
+      casoIgual('a tela da música grava um campo do rascunho: vale o mais recente, sem falso conflito',
+        [lerRascunho('S').caminhos,conflitoDoRascunho(arvore,lerRascunho('S'),'S'),arvoreDaTabela().musicas.c.tomShow],
+        [{'itens/S/x4/ordem':1.5},{apagado:false,mudou:false},'E']);
+      modoAtual='lista';gravar({'itens/S/x4/ordem':9});modoAtual='organizar';
+      casoIgual('gravar fora do Organizar não mexe no rascunho',lerRascunho('S').caminhos,{'itens/S/x4/ordem':1.5});
+      el('tela-musica').hidden=false;gravar({'itens/S/x4/ordem':8});el('tela-musica').hidden=true;
+      caso('o último caminho do rascunho gravado pela tela da música: o rascunho sai',lerRascunho('S'),null);
+      // abrir uma música pelo Organizar fecha o aviso com "Desfazer", que não valeria com a tela dela aberta
+      rzVolta();estado=montarEstado(arvore,'S');
+      aviso('Excluído.',{rotulo:'Desfazer',fazer:function(){}});
+      abrirPelaTabela('c');
+      caso('abrir uma música pelo Organizar fecha o aviso com "Desfazer"',[el('toast').hidden,avisoComAcao],[true,false]);
+      esconderMusica();
     }finally{
       memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
       perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;perguntarSairSemSalvar=gTab.sair;
+      // as gravações que deram certo marcaram o espelho para 1 segundo depois (guardarCopia): com a árvore de mentira
+      // ou a de verdade já devolvida, ele não pode ser regravado pelos casos
+      clearTimeout(tCopia);
+      atualId=gTab.atual;copiaAtual=gTab.copia;avulsaId=gTab.avulsa;el('m-form').hidden=gTab.form;el('m-leitura').hidden=gTab.leitura;
       ponteiroApertado=gTab.apertado;repintarAoSoltar=gTab.aoSoltar;entrada.pessoa=gTab.pessoa;
       modoAtual=gTab.modo;noOrganizar=gTab.no;el('tela-musica').hidden=gTab.musica;el('tela-organizar').hidden=gTab.telaOrg;
       document.body.style.overflow=gTab.rolar;document.body.className=gTab.classes;filtrosAbertosOrg=gTab.abertos;
