@@ -6298,6 +6298,30 @@ if(comTabela.addEventListener)comTabela.addEventListener('change',pintarOrganiza
 else if(comTabela.addListener)comTabela.addListener(pintarOrganizar);
 window.addEventListener('resize',ajustarCaixaOrg);
 
+/* ===== rascunho do organizar ===== */
+// O Organizar de um setlist não grava na hora (documento 11 da Fase 3): o que muda pela tabela ou pelos cartões entra
+// num rascunho guardado no aparelho, um por setlist, até "Salvar". O rascunho guarda os caminhos que o Organizar
+// gravaria ({"itens/<show>/<item>/ordem": 3, "musicas/<id>/tomShow": "G"}), e não a árvore: arvore continua sendo só
+// o banco, e a tabela lê o banco com o rascunho por cima. Assim o espelho, as cópias de segurança, a Lista e o Palco
+// nunca mostram um rascunho que ninguém salvou.
+
+// função juntarCaminhos: recebe os caminhos que já estão no rascunho e os de uma gravação nova e devolve os dois
+// juntos, sem mexer nos que recebeu. Nunca fica um caminho e outro dentro dele, porque o banco recusa os dois no mesmo
+// PATCH: um caminho novo apaga os que estão dentro dele, e um caminho novo dentro de outro que já está no rascunho
+// entra no valor desse outro.
+function juntarCaminhos(caminhos,novos){
+  var c=clonar(caminhos||{});
+  Object.keys(novos||{}).forEach(function(k){
+    var valor=novos[k]==null?null:clonar(novos[k]);
+    // com a barra no fim, "a/b" não passa por pai de "a/bc"
+    Object.keys(c).forEach(function(p){if(p.indexOf(k+'/')===0)delete c[p];});
+    var pai=Object.keys(c).filter(function(p){return k.indexOf(p+'/')===0;})[0];
+    if(pai)c[pai]=porNoCaminho(c[pai],k.slice(pai.length+1).split('/'),valor);
+    else c[k]=valor;
+  });
+  return c;
+}
+
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
 // noPalco: verdadeiro só com uma música aberta pelo modo Palco. temAtualizacao: chegou mudança que o palco ainda não mostrou.
@@ -10044,6 +10068,21 @@ function verificar(){
   a=montarEstado((function(){var x=exemplo();x.musicas.i05.treino={mano:true};delete x.musicas.i01.situacao;return x;})(),'2026-11-07');
   caso('o estado leva a situação e o treino de cada música',
     [a.itens[2].situacao,a.itens[2].treino,a.itens[1].situacao,a.itens[1].treino],['treino',{mano:true},'treino',{}]);
+
+  // rascunho do organizar (plano 11 da Fase 3). casoIgual compara sem olhar a ordem dos campos (mesmoValor) e, na
+  // falha, mostra o que veio
+  function casoIgual(nome,obtido,esperado){caso(nome,mesmoValor(obtido,esperado)?esperado:obtido,esperado);}
+  casoIgual('rascunho: um caminho novo apaga os de dentro dele',juntarCaminhos({'a/b':1},{a:{c:2}}),{a:{c:2}});
+  casoIgual('rascunho: um caminho novo dentro de outro entra no valor dele',juntarCaminhos({a:{c:2}},{'a/b':1}),{a:{b:1,c:2}});
+  casoIgual('rascunho: tirar e depois "Desfazer" deixa o item inteiro',
+    juntarCaminhos({'itens/S/x3':null},{'itens/S/x3':{tipo:'pausa',ordem:3,titulo:'Pausa'}}),{'itens/S/x3':{tipo:'pausa',ordem:3,titulo:'Pausa'}});
+  casoIgual('rascunho: o texto do item novo entra no item',
+    juntarCaminhos({'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''}},{'itens/S/n1/titulo':'Fim'}),
+    {'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Fim',notas:''}});
+  casoIgual('rascunho: o mesmo caminho troca o valor, e os vizinhos ficam',
+    juntarCaminhos({'a/b':1,'a/c':2,'a/bc':3},{'a/b':4}),{'a/b':4,'a/c':2,'a/bc':3});
+  var rzBase={'a/b':1};juntarCaminhos(rzBase,{a:{c:2}});
+  casoIgual('rascunho: juntar não muda os caminhos que recebeu',rzBase,{'a/b':1});
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g4={pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao};
