@@ -6,6 +6,7 @@ Só as decisões que valem hoje.
 - O banco é fechado só para a banda, com login por e-mail e senha ligado a um integrante. Qualquer integrante libera e tira acesso, e o app nunca pede a senha de novo por tempo (24/12/2026; antes era banco aberto e "Quem é você?" sem senha, mudou porque as cifras precisam ficar só com a banda e ninguém pode marcar o treino de outro)
 - Os textos e telas novos seguem o padrão de Manoela (regras 10 a 12 da `frontend-developer`: direto, sucinto, rótulo de uma palavra, verbo no botão, sem texto de ajuda em cinza, mesmo dado com o mesmo desenho); são propostos no rascunho da tela e aprovados de uma vez, sem revisão um a um, e ajustados quando soarem estranhos no uso (23/12/2026)
 - Sem internet o app só mostra o repertório guardado: nada se altera e nada fica guardado para enviar depois (23/12/2026)
+- O tutorial abre uma vez por pessoa no primeiro acesso e começa por "Você canta, toca ou os dois?", sem "Pular". Com o Palco ou uma música aberta, ele espera a pessoa voltar para a Lista (24/12/2026)
 
 ## Palco e música
 - A tela da cifra segue o visual do PDF do Cifra Club: letra em fonte de largura fixa e acordes em negrito logo acima da sílaba (23/12/2026)
