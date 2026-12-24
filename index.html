@@ -2194,40 +2194,90 @@ function textoDeEncaixe(n){
 // "Editar setlist"; com zero, vazio.
 function textoDeForaDasRegras(n){
   if(!n)return '';
-  return n===1?'1 música do setlist não bate mais com essas regras. Ela continua na lista até alguém tirar.'
-    :n+' músicas do setlist não batem mais com essas regras. Elas continuam na lista até alguém tirar.';
+  // ao salvar, as músicas que ficam fora das regras saem do setlist (pedido de Manoela, 24/12/2026)
+  return n===1?'1 música será removida ao salvar. Deseja continuar?':n+' músicas serão removidas ao salvar. Deseja continuar?';
+}
+// função botaoDeRegra: recebe uma opção de opcoesDeRegras ({id, nome, cor, marcado}) e se leva o ponto de cor (pessoas)
+// e devolve o botão de marcar dela nas janelas de setlist.
+function botaoDeRegra(o,comPonto){
+  var sinal='<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>';
+  return '<button class="marcador regra" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(o.marcado?'true':'false')+'">'+
+    (comPonto?'<span class="ponto" style="background:'+esc(o.cor)+'"></span>':'')+esc(o.nome)+sinal+'</button>';
 }
 // função htmlDasRegras: recebe as opções de opcoesDeRegras e devolve os blocos "Quem participa" e "Gêneros" das janelas
 // de setlist, com um botão de marcar por opção. Lado sem opções não aparece (banco sem gênero com música).
 function htmlDasRegras(opcoes){
-  var sinal='<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>';
   // função bloco: devolve um dos dois blocos; só as pessoas têm o ponto de cor.
   function bloco(lado,titulo){
-    if(!opcoes[lado].length)return '';
+    var generos=lado==='generos';
+    if(!opcoes[lado].length&&!generos)return '';
+    // nos gêneros, "+ Gênero" cria um gênero novo (pedido de Manoela, 24/12/2026): a janela só mostra os que têm música
     return '<div class="campo"><label>'+titulo+'</label><div class="regras" data-lado="'+lado+'" role="group" aria-label="'+titulo+'">'+
-      opcoes[lado].map(function(o){
-        return '<button class="marcador regra" type="button" data-id="'+esc(o.id)+'" aria-pressed="'+(o.marcado?'true':'false')+'">'+
-          (lado==='pessoas'?'<span class="ponto" style="background:'+esc(o.cor)+'"></span>':'')+esc(o.nome)+sinal+'</button>';
-      }).join('')+'</div></div>';
+      opcoes[lado].map(function(o){return botaoDeRegra(o,lado==='pessoas');}).join('')+
+      (generos?'<button class="marcador regra" type="button" data-novo-genero>+ Gênero</button>':'')+'</div></div>';
   }
   return bloco('pessoas','Quem participa')+bloco('generos','Gêneros');
 }
 // função ligarRegras: faz os botões de "Quem participa" e "Gêneros" de uma janela marcarem e desmarcarem, e chama
 // aoMudar a cada toque. Devolve a função que lê o que está marcado ({pessoas: {id: true}, generos: {id: true}}).
-function ligarRegras(m,aoMudar){
+function ligarRegras(m,aoMudar,opcoes){
   // função ler: devolve o que está marcado nos dois blocos da janela.
   function ler(){
     var r={pessoas:{},generos:{}};
     Array.prototype.forEach.call(m.querySelectorAll('.regras'),function(d){r[d.dataset.lado]=lerMarcados(d);});
     return r;
   }
-  Array.prototype.forEach.call(m.querySelectorAll('.marcador.regra'),function(b){
+  // função ligar: faz um botão de opção marcar e desmarcar.
+  function ligar(b){
     b.onclick=function(){
       b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');
       aoMudar(ler());
     };
-  });
+  }
+  Array.prototype.forEach.call(m.querySelectorAll('.marcador.regra[data-id]'),ligar);
+  var mais=m.querySelector('[data-novo-genero]');
+  if(mais)mais.onclick=function(){
+    modalNovoGenero(function(nome){
+      // gênero que já existe só fica marcado; o novo entra na lista da janela, marcado, e é criado no banco ao salvar
+      nome=generoDoBanco(arvore&&arvore.generos,nome);
+      var id=idDeGenero(nome),b=null;
+      Array.prototype.forEach.call(mais.parentNode.querySelectorAll('[data-id]'),function(x){if(x.dataset.id===id)b=x;});
+      if(!b){
+        opcoes.generos.push({id:id,nome:nome,marcado:true,novo:true});
+        mais.insertAdjacentHTML('beforebegin',botaoDeRegra({id:id,nome:nome,marcado:true},false));
+        b=mais.previousElementSibling;ligar(b);
+      }
+      b.setAttribute('aria-pressed','true');
+      aoMudar(ler());
+    });
+  };
   return ler;
+}
+// função modalNovoGenero: abre a janela "Novo gênero", com o nome, e chama criar(nome) ao salvar um nome não vazio.
+function modalNovoGenero(criar){
+  abrirModal('Novo gênero',
+    '<div class="campo"><label for="g-nome">Nome</label><input id="g-nome" autocomplete="off">'+
+    '<p class="campo-erro" id="g-erro" role="alert" hidden>Escreva o nome do gênero.</p></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button><button class="b-salvar" id="g-salvar">Salvar</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    el('g-nome').focus();
+    el('g-salvar').onclick=function(){
+      var nome=el('g-nome').value.trim();
+      el('g-erro').hidden=!!nome;
+      if(!nome){el('g-nome').focus();return;}
+      m.remove();criar(nome);
+    };
+  });
+}
+// função caminhosDeGenerosNovos: recebe as opções da janela e o que está marcado e devolve os caminhos que criam no
+// banco os gêneros novos da janela ("+ Gênero") que ficaram marcados.
+function caminhosDeGenerosNovos(opcoes,marcados){
+  var c={},g=(arvore&&arvore.generos)||{};
+  (opcoes.generos||[]).forEach(function(o){
+    if(o.novo&&tem((marcados&&marcados.generos)||{},o.id))Object.assign(c,caminhosDeGenero(g,o.nome));
+  });
+  return c;
 }
 // função modalNovoShow: abre a janela "Novo setlist". A escolha única entre "Data da Apresentação" e "Nome" decide
 // os campos: pela data aparecem Data e Local; pelo nome, Nome do Setlist e Local. "Quem participa" e "Gêneros" nascem
@@ -2268,7 +2318,7 @@ function modalNovoShow(){
       el('n-conta').textContent=textoDeEncaixe(contarQueEncaixam(arvore,regrasDaJanela(op,marcados)));
       el('n-erro-regras').hidden=true;
     }
-    var ler=ligarRegras(m,contar);
+    var ler=ligarRegras(m,contar,op);
     contar(ler());
     m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
     el('n-salvar').onclick=function(){
@@ -2278,7 +2328,8 @@ function modalNovoShow(){
       if(d.falta){el('n-'+d.falta).focus();return;}
       // o botão fica parado enquanto grava, para dois toques não criarem dois shows
       var b=el('n-salvar');b.disabled=true;
-      criarShow(d).then(function(ok){
+      var novos=caminhosDeGenerosNovos(op,ler());
+      (Object.keys(novos).length?gravar(novos):Promise.resolve(true)).then(function(ok){return ok&&criarShow(d);}).then(function(ok){
         if(!ok){b.disabled=false;return;} // em falha a janela continua aberta, com o que foi digitado
         m.remove();
         // o setlist novo abre no Organizar, vazio, com o convite para escolher as primeiras músicas
@@ -2289,7 +2340,7 @@ function modalNovoShow(){
 }
 // função modalEditarShow: abre a janela "Editar setlist" de um show, que pode não ser o aberto: nome, data, local, quem
 // participa, gêneros e o botão de apagar. A janela guarda o que mostrava ao abrir e grava só o que o músico mudou nela.
-// Mudar as regras não tira música nenhuma: a janela só avisa quantas músicas do setlist ficaram fora delas.
+// Ao salvar, as músicas do setlist que ficam fora das regras saem dele (continuam no banco); a janela avisa antes quantas.
 function modalEditarShow(id){
   var sh=((arvore&&arvore.shows)||{})[id];
   if(!sh)return;
@@ -2312,7 +2363,7 @@ function modalEditarShow(id){
       el('e-fora').textContent=t;el('e-fora').hidden=!t;
       el('e-erro-regras').hidden=true;
     }
-    var ler=ligarRegras(m,avisarFora);
+    var ler=ligarRegras(m,avisarFora,op);
     avisarFora(ler());
     // função lerJanela: devolve o que a janela mostra agora, com as marcas de quem participa e dos gêneros como estão.
     function lerJanela(){
@@ -2338,6 +2389,9 @@ function modalEditarShow(id){
       // setlist apagado por outro aparelho com esta janela aberta: nada é gravado
       if(!((arvore&&arvore.shows)||{})[id]){aviso(TXT_NAO_GUARDOU);return;}
       var c=caminhosDeEditarSetlist(antes,agora,id,arvore,op);
+      Object.assign(c,caminhosDeGenerosNovos(op,agora.marcados));
+      // as músicas que ficam fora das regras que a janela mostra saem do setlist (continuam em Todas as músicas)
+      foraDasRegras(arvore,id,regrasDaJanela(op,agora.marcados)).forEach(function(k){c['itens/'+id+'/'+k]=null;});
       if(!Object.keys(c).length){m.remove();return;}
       var b=el('e-salvar');b.disabled=true;
       gravar(c).then(function(ok){
@@ -8679,8 +8733,10 @@ function verificar(){
   caso('frase de quantas se encaixam',[textoDeEncaixe(0),textoDeEncaixe(1),textoDeEncaixe(54)],
     ['Nenhuma música se encaixa.','1 música se encaixa.','54 músicas se encaixam.']);
   caso('aviso de fora das regras',[textoDeForaDasRegras(0),textoDeForaDasRegras(1),textoDeForaDasRegras(9)],
-    ['','1 música do setlist não bate mais com essas regras. Ela continua na lista até alguém tirar.',
-     '9 músicas do setlist não batem mais com essas regras. Elas continuam na lista até alguém tirar.']);
+    ['','1 música será removida ao salvar. Deseja continuar?','9 músicas serão removidas ao salvar. Deseja continuar?']);
+  caso('gênero novo da janela: o marcado é criado no banco, o desmarcado não',
+    [caminhosDeGenerosNovos({generos:[{id:'zz-genero-teste',nome:'ZZ Gênero Teste',novo:true},{id:'zz-outro-teste',nome:'ZZ Outro',novo:true}]},
+      {generos:{'zz-genero-teste':true}})],[{'generos/zz-genero-teste':'ZZ Gênero Teste'}]);
   caso('setlist novo com tudo marcado não leva regras',
     dadosDoShowNovo('data','2026-12-27','','',{pessoas:null,generos:null}),{nome:'27/12',data:'2026-12-27',local:''});
   caso('setlist novo só com Leo leva as pessoas',
