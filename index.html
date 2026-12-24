@@ -435,11 +435,23 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .aviso{border-radius:10px;padding:11px 13px;font-size:14px;line-height:1.5;margin-top:11px;
   border:1px solid var(--linha);background:var(--papel)}
 .aviso.cuidado{border-color:var(--brasa);background:var(--brasa-fraca)}
-.pessoa-linha{display:flex;gap:8px;align-items:center;margin-bottom:9px}
-.pessoa-linha input[type=text]{flex:1;min-width:0}
-.cores{display:flex;gap:5px;flex-wrap:wrap}
-.cor-opt{width:30px;height:30px;border-radius:50%;border:2px solid transparent}
-.cor-opt[aria-pressed="true"]{border-color:var(--tinta)}
+/* Ajustes (plano 13): uma lista de linhas, cada uma um botão da largura toda; "›" quando a linha abre outra janela */
+.lista-linhas{border-top:1px solid var(--linha)}
+.linha-btn{width:100%;min-height:var(--toque);padding:4px;border-bottom:1px solid var(--linha);display:flex;align-items:center;
+  justify-content:space-between;gap:12px;text-align:left;font-size:16px;font-weight:600}
+.linha-fim{display:flex;align-items:center;gap:8px;color:var(--tinta2)}
+.linha-fim .m-quem{color:var(--tinta)}
+.linha-seta{font-size:20px;color:var(--tinta2)}
+/* janela Banda: o círculo da cor (botão), o nome (botão) e o "✕", uma linha por pessoa */
+.banda-lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--linha)}
+.banda-pessoa{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--linha)}
+.banda-cor{flex:0 0 auto;width:var(--toque);height:var(--toque);display:grid;place-items:center}
+.banda-cor span{width:30px;height:30px;border-radius:50%}
+.banda-nome{flex:1;min-width:0;min-height:var(--toque);text-align:left;font-size:16px;font-weight:600;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#p-tipos{margin-top:12px}
+/* botão de borda com a largura toda, embaixo de uma lista ("+ Pessoa", "Restaurar arquivo") */
+.botao-largo{width:100%;margin-top:12px}
 /* cópia de segurança, nos Ajustes: cada cópia numa linha, com o resumo e os botões Baixar e Restaurar */
 .copias{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
 .copia-linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 8px 8px 12px;
@@ -447,8 +459,6 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .copia-info{flex:1 1 180px;min-width:0;margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .copia-info .etq{margin-left:4px;padding:2px 6px;font-size:12px}
 .copia-acoes{display:flex;gap:8px;flex:0 0 auto}
-.copias-botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.copias-botoes .texto-btn{flex:1 1 auto}
 .copias-vazio{margin:8px 0 0;font-size:14px;color:var(--tinta2)}
 /* janela "Restaurar": o que há hoje no banco e o que há na cópia */
 .restaurar-resumo{margin:12px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
@@ -551,7 +561,6 @@ button.treino-linha.eu{border-color:var(--tinta)}
 /* "Pronta" com a música em Treino individual: desligada, sem a cor de Pronta e com a borda tracejada (plano 05) */
 .situacoes button[aria-disabled="true"]{background:var(--cartao);color:var(--tinta2);border-color:var(--linha);
   border-style:dashed;cursor:not-allowed}
-.st-bloqueio{margin:8px 0 0;font-size:14px;color:var(--tinta2)}
 
 /* ---------- MODO ORGANIZAÇÃO ---------- */
 /* tela por cima da lista e por baixo da tela da música, com rolagem própria (é ela que segura o cabeçalho da tabela) */
@@ -2760,9 +2769,7 @@ function filtrarPorSituacao(lista,situacao){
 // função modalQuem: janela "Quem é você?", com os nomes dos integrantes. depois roda quando alguém é escolhido.
 function modalQuem(depois){
   perguntouQuem=true;
-  var m=abrirModal('Quem é você?',
-    '<p class="ajuda" style="color:var(--tinta2);font-size:14px;margin:0">O app lembra neste aparelho. Dá pra trocar nos Ajustes.</p>'+
-    '<div class="quem-lista"></div>');
+  var m=abrirModal('Quem é você?','<div class="quem-lista"></div>');
   // função pintar: desenha os nomes; roda de novo quando chega mudança, para quem entrou na banda achar o próprio nome.
   function pintar(){
     if(!m.isConnected){pintarQuem=null;return;}
@@ -2807,10 +2814,8 @@ function modalSituacao(idMusica){
     if(!musicaExiste(arv,idMusica)){m.remove();pintarSituacao=null;return;}
     var mus=arv.musicas[idMusica],sit=situacaoDe(mus),r=resumoTreino(mus,estado.pessoas),eu=quemSou();
     m.querySelector('h2').textContent=mus.titulo||'Sem título';
-    var h='<p class="confirma-txt" style="color:var(--tinta2);font-size:14px">'+esc(rotuloSituacao(mus,estado.pessoas))+
-      (sit==='treino'&&r.faltam.length?' · '+(r.faltam.length===1?'falta ':'faltam ')+esc(juntarNomes(r.faltam)):'')+'</p>'+
-      // só aparece quem participa da música (plano 07 da Fase 3): quem é só Cantor fica fora das que não canta
-      '<div class="treinos">'+estado.pessoas.filter(function(p){return participaDa(p,mus);}).map(function(p){
+    // só aparece quem participa da música (plano 07 da Fase 3): quem é só Cantor fica fora das que não canta
+    var h='<div class="treinos">'+estado.pessoas.filter(function(p){return participaDa(p,mus);}).map(function(p){
         var marcou=!!(mus.treino||{})[p.id],sou=p.id===eu;
         var dentro='<span class="ponto" style="background:'+esc(p.cor)+'"></span><span class="nome">'+esc(p.nome)+
           (sou?' (você)':'')+'</span><span class="feito">'+(marcou?'treinou':'falta')+'</span>';
@@ -2821,12 +2826,11 @@ function modalSituacao(idMusica){
           : '<div class="'+classe+'">'+dentro+'</div>';
       }).join('')+'</div><div class="situacoes">'+
       ['treino','ensaio','pronta'].map(function(k){
-        // em Treino individual, "Pronta" aparece sem poder ser escolhida, com o motivo embaixo da fileira (plano 05)
+        // em Treino, "Pronta" aparece sem poder ser escolhida; o motivo vem no aviso, ao tocar nela (plano 13)
         var travada=k==='pronta'&&sit==='treino';
         return '<button class="sit sit-'+k+'" data-sit="'+k+'" aria-pressed="'+(k===sit?'true':'false')+'"'+
-          (travada?' aria-disabled="true" aria-describedby="st-bloqueio"':'')+'>'+NOME_SITUACAO[k]+'</button>';
-      }).join('')+'</div>'+
-      (sit==='treino'?'<p class="st-bloqueio" id="st-bloqueio">'+esc(TXT_PRONTA_DEPOIS)+'</p>':'');
+          (travada?' aria-disabled="true"':'')+'>'+NOME_SITUACAO[k]+'</button>';
+      }).join('')+'</div>';
     // redesenhar troca os botões: o foco do teclado volta para o mesmo botão, se estava na janela
     var foco=m.contains(document.activeElement)?document.activeElement:null;
     // o id da pessoa vem do banco: o botão é achado comparando o valor, e não montando um seletor com ele
@@ -7349,94 +7353,71 @@ function caminhosDeColarCifra(arv,idMusica,r,opcoes){
   if(r.tom&&!m.tomOriginal)c[base+'tomOriginal']=r.tom;
   return c;
 }
-// função modalAjustes: abre a janela de Ajustes. Com irParaCopias verdadeiro (o "Ver cópias" do aviso de banco menor),
-// rola até a cópia de segurança.
-function modalAjustes(irParaCopias){
-  // os Ajustes já abertos só rolam até as cópias, para não abrir uma segunda janela igual
-  if(irParaCopias===true&&el('a-copias')){el('a-copias').scrollIntoView({block:'start'});return;}
+// função modalAjustes: abre a janela de Ajustes, uma lista curta (plano 13): "Quem é você?" com a pessoa deste
+// aparelho, "Banda" e "Cópia de segurança" (cada uma abre a sua janela; a cópia não existe no Palco) e "Copiar lista".
+function modalAjustes(){
+  var seta='<span class="linha-seta" aria-hidden="true">›</span>';
   abrirModal('Ajustes',
-    '<p class="regras-ajuda" style="margin-bottom:16px">Nome, data e local agora ficam em Editar setlist.</p>'+
-    '<div class="campo"><label>Banda</label><div id="a-pessoas"></div>'+
-    '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
-    '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
-    '<div class="campo"><label for="a-quem">Quem é você?</label>'+
-    '<button class="m-btn" id="a-quem" style="width:100%;border-color:var(--linha);color:var(--tinta)"></button></div>'+
-    '<div class="campo"><label>Letras</label>'+
-    '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias de uma vez</button>'+
-    '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
-    // restaurar e baixar não existem no Palco
-    (noPalco||modoAtual==='palco'?'':'<div class="campo" id="a-copias"><label>Cópia de segurança</label>'+
-    '<p class="ajuda" style="color:var(--tinta2);margin:0">Este aparelho guarda uma cópia por dia, das 3 últimas vezes.</p>'+
-    '<div id="a-copias-lista"></div>'+
-    '<div class="copias-botoes"><button class="texto-btn" id="a-baixar">Baixar cópia</button>'+
-    '<button class="texto-btn" id="a-de-arquivo">Restaurar de um arquivo</button></div>'+
-    '<input type="file" id="a-arquivo" accept=".json,application/json" hidden></div>')+
-    '<div class="form-acoes"><button class="b-cancelar" id="a-copiar">Copiar lista</button>'+
-    '<button class="b-salvar" id="a-salvar">Salvar</button></div>',
+    '<div class="lista-linhas">'+
+    '<button class="linha-btn" type="button" id="a-quem" aria-haspopup="dialog"></button>'+
+    '<button class="linha-btn" type="button" id="a-banda" aria-haspopup="dialog">Banda'+seta+'</button>'+
+    (noPalco||modoAtual==='palco'?'':'<button class="linha-btn" type="button" id="a-copias" aria-haspopup="dialog">Cópia de segurança'+seta+'</button>')+
+    '<button class="linha-btn" type="button" id="a-copiar">Copiar lista</button></div>',
   function(m){
-    var PAL=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
-    var temp=clonar(estado.pessoas);
-    function pint(){
-      var c=el('a-pessoas');c.innerHTML='';
-      temp.forEach(function(p,i){
-        var d=document.createElement('div');d.className='pessoa-linha';
-        d.innerHTML='<input type="text" value="'+esc(p.nome)+'" aria-label="Nome">'+
-          '<button class="icone-btn" aria-label="Remover">✕</button>';
-        d.querySelector('input').oninput=function(e){temp[i].nome=e.target.value;};
-        d.querySelector('button').onclick=function(){temp.splice(i,1);pint();};
-        c.appendChild(d);
-        var cs=document.createElement('div');cs.className='cores';cs.style.marginBottom='13px';
-        PAL.forEach(function(cor){
-          var b=document.createElement('button');b.className='cor-opt';b.style.background=cor;
-          b.setAttribute('aria-pressed',cor===p.cor?'true':'false');
-          b.setAttribute('aria-label','Cor '+cor);
-          b.onclick=function(){temp[i].cor=cor;pint();};
-          cs.appendChild(b);
-        });
-        c.appendChild(cs);
-        // tipo da pessoa (plano 07 da Fase 3): Cantor, Musicista ou os dois
-        var tp=document.createElement('div');tp.className='marcadores';tp.style.marginBottom='16px';
-        tp.setAttribute('role','group');tp.setAttribute('aria-label','Tipo de '+(p.nome||'pessoa'));
-        var t=tiposSeguros(p.tipos);
-        [['cantor','Cantor'],['musicista','Musicista']].forEach(function(o){
-          var b=document.createElement('button');b.className='marcador';b.type='button';
-          b.setAttribute('aria-pressed',t[o[0]]?'true':'false');b.textContent=o[1];
-          // o tipo guardado em temp pode ficar sem nenhum marcado: o Salvar aponta o erro, em vez de marcar sozinho
-          b.onclick=function(){
-            var atual=temp[i].tipos&&typeof temp[i].tipos==='object'?temp[i].tipos:tiposSeguros(temp[i].tipos);
-            temp[i].tipos={cantor:!!atual.cantor,musicista:!!atual.musicista};
-            temp[i].tipos[o[0]]=!temp[i].tipos[o[0]];
-            el('a-erro-pessoa').hidden=true;pint();
-          };
-          tp.appendChild(b);
-        });
-        c.appendChild(tp);
-      });
-    }
-    pint();
-    el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8],tipos:{cantor:false,musicista:true}});pint();};
-    // a janela procura os nomes nas músicas da área que está na tela: o banco em "Todas as músicas", senão o setlist aberto
-    el('a-letras').onclick=function(){m.remove();modalLetras(musicasDaArea(arvore,modoAtual==='musicas'?null:idShowAberto));};
-    // função pintarQuem: mostra no botão o nome de quem usa o aparelho, ou "Escolher" se ninguém foi escolhido.
+    // função pintarQuem: mostra na linha quem usa o aparelho (o círculo e o nome), ou "Escolher" se ninguém foi escolhido.
     function pintarQuem(){
       var eu=pessoa(quemSou());
-      el('a-quem').innerHTML=eu?'<span class="ponto" style="background:'+esc(eu.cor)+';display:inline-block;margin-right:8px"></span>'+esc(eu.nome):'Escolher';
+      el('a-quem').innerHTML='Quem é você?<span class="linha-fim">'+
+        (eu?'<span class="m-quem">'+circulosDeCantor([eu.id]).replace('<span class="so-leitor">'+esc(eu.nome)+'</span>','')+esc(eu.nome)+'</span>':'Escolher')+
+        seta+'</span>';
     }
     pintarQuem();
     el('a-quem').onclick=function(){modalQuem(pintarQuem);};
+    el('a-banda').onclick=function(){m.remove();modalBanda();};
+    if(el('a-copias'))el('a-copias').onclick=function(){m.remove();modalCopias();};
     el('a-copiar').onclick=function(){copiarLista();};
-    if(el('a-copias'))pintarCopias(m);
-    if(irParaCopias===true&&el('a-copias'))el('a-copias').scrollIntoView({block:'start'});
-    // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
-    function lerAjustes(){
-      return {pessoas:clonar(temp.filter(function(p){return p.nome.trim();}))};
+  });
+}
+// função modalBanda: janela "Banda": uma linha por pessoa, com o círculo da cor (tocar troca para a próxima cor da
+// paleta), o nome (tocar abre o nome e o tipo, Cantor ou Musicista) e "✕" para tirar; "+ Pessoa" acrescenta. Tudo fica
+// numa lista temporária e só vai para o banco no "Salvar".
+function modalBanda(){
+  var PAL=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
+  var temp=clonar(estado.pessoas);
+  abrirModal('Banda',
+    '<ul class="banda-lista" id="b-pessoas"></ul>'+
+    '<button class="texto-btn botao-largo" type="button" id="b-add">+ Pessoa</button>'+
+    '<p class="campo-erro" id="b-erro" role="alert" hidden></p>'+
+    '<div class="form-acoes"><button class="b-cancelar" id="b-cancelar">Cancelar</button>'+
+    '<button class="b-salvar" id="b-salvar">Salvar</button></div>',
+  function(m){
+    function pint(){
+      var c=el('b-pessoas');c.innerHTML='';
+      temp.forEach(function(p,i){
+        var li=document.createElement('li');li.className='banda-pessoa';
+        li.innerHTML='<button class="banda-cor" type="button" aria-label="'+esc('Cor de '+p.nome)+'"><span style="background:'+esc(p.cor)+'"></span></button>'+
+          '<button class="banda-nome" type="button" aria-haspopup="dialog">'+esc(p.nome)+'</button>'+
+          '<button class="icone-btn" type="button" aria-label="'+esc('Remover '+p.nome)+'">✕</button>';
+        var bs=li.querySelectorAll('button');
+        bs[0].onclick=function(){temp[i].cor=PAL[(PAL.indexOf(temp[i].cor)+1)%PAL.length];pint();};
+        bs[1].onclick=function(){modalPessoa(temp[i],function(){el('b-erro').hidden=true;pint();});};
+        bs[2].onclick=function(){temp.splice(i,1);pint();};
+        c.appendChild(li);
+      });
+    }
+    pint();
+    el('b-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8],tipos:{cantor:false,musicista:true}});pint();};
+    el('b-cancelar').onclick=function(){m.remove();};
+    // função lerBanda: devolve as pessoas que estão na janela, só as que têm nome.
+    function lerBanda(){
+      return {pessoas:clonar(temp.filter(function(p){return String(p.nome||'').trim();}))};
     }
     // guarda os valores de quando a janela abriu, para gravar só o que esta janela mudou
-    var antes=lerAjustes();
-    el('a-salvar').onclick=function(){
-      var agora=lerAjustes();
+    var antes=lerBanda();
+    el('b-salvar').onclick=function(){
+      var agora=lerBanda();
       // quem canta sozinho alguma música não sai da banda: a música ficaria sem cantor
-      var so=pessoaQueCantaSozinha(antes.pessoas,agora.pessoas,arvore),erro=el('a-erro-pessoa');
+      var so=pessoaQueCantaSozinha(antes.pessoas,agora.pessoas,arvore),erro=el('b-erro');
       erro.hidden=!so;
       if(so){
         erro.textContent=textoDeQuemCantaSozinho(so);
@@ -7455,6 +7436,46 @@ function modalAjustes(irParaCopias){
       gravar(c).then(function(ok){if(ok)fim();});
     };
   });
+}
+// função modalPessoa: recebe uma pessoa da lista temporária da janela Banda e o que fazer ao fechar; abre a janela com o
+// nome e o tipo (Cantor, Musicista ou os dois). Muda só a lista temporária: quem grava é o "Salvar" da Banda.
+function modalPessoa(p,depois){
+  abrirModal(p.nome||'Pessoa',
+    '<div class="campo"><label for="p-nome">Nome</label><input type="text" id="p-nome" value="'+esc(p.nome)+'" autocomplete="off"></div>'+
+    '<div class="marcadores" id="p-tipos" role="group" aria-label="Tipo"></div>'+
+    '<div class="form-acoes"><button class="b-salvar" id="p-ok">OK</button></div>',
+  function(m){
+    function pintarTipos(){
+      var t=p.tipos&&typeof p.tipos==='object'?p.tipos:tiposSeguros(p.tipos);
+      el('p-tipos').innerHTML=[['cantor','Cantor'],['musicista','Musicista']].map(function(o){
+        return '<button class="marcador" type="button" data-tipo="'+o[0]+'" aria-pressed="'+(t[o[0]]?'true':'false')+'">'+o[1]+'</button>';}).join('');
+      Array.prototype.forEach.call(el('p-tipos').querySelectorAll('button'),function(b){
+        // o tipo pode ficar sem nenhum marcado: o Salvar da Banda aponta o erro, em vez de marcar sozinho
+        b.onclick=function(){
+          var atual=p.tipos&&typeof p.tipos==='object'?p.tipos:tiposSeguros(p.tipos);
+          p.tipos={cantor:!!atual.cantor,musicista:!!atual.musicista};
+          p.tipos[b.dataset.tipo]=!p.tipos[b.dataset.tipo];
+          pintarTipos();
+        };
+      });
+    }
+    pintarTipos();
+    el('p-nome').oninput=function(e){p.nome=e.target.value;};
+    // a janela fecha pelo OK, pelo ✕ ou pelo toque fora; nos três casos a Banda é redesenhada
+    var fechar=m.remove.bind(m);
+    m.remove=function(){fechar();if(depois)depois();};
+    el('p-ok').onclick=function(){m.remove();};
+  });
+}
+// função modalCopias: janela "Cópia de segurança": as cópias deste aparelho, cada uma com "Baixar" e "Restaurar", e
+// "Restaurar arquivo". Já aberta, não abre outra igual.
+function modalCopias(){
+  if(el('a-copias-lista'))return;
+  abrirModal('Cópia de segurança',
+    '<div id="a-copias-lista"></div>'+
+    '<button class="texto-btn botao-largo" type="button" id="a-de-arquivo">Restaurar arquivo</button>'+
+    '<input type="file" id="a-arquivo" accept=".json,application/json" hidden>',
+  function(m){pintarCopias(m);});
 }
 // função dataDaCopia: recebe a hora em milissegundos e devolve a data como dd/mm/aaaa; com comHora, também hh:mm
 // (as cópias "antes da mudança" e "antes de restaurar" podem ser várias no mesmo dia).
@@ -7483,8 +7504,8 @@ function baixarArquivo(nome,copia){
   // o endereço do arquivo é liberado depois, para dar tempo de o navegador começar a baixar
   setTimeout(function(){URL.revokeObjectURL(url);},60000);
 }
-// função pintarCopias: desenha nos Ajustes (janela m) a lista das cópias do aparelho, com "Baixar" e "Restaurar" em cada
-// uma, e liga "Baixar cópia" e "Restaurar de um arquivo".
+// função pintarCopias: desenha na janela "Cópia de segurança" (m) a lista das cópias do aparelho, com "Baixar" e
+// "Restaurar" em cada uma, e liga "Restaurar arquivo".
 function pintarCopias(m){
   var copias=listarCopias(),lista=el('a-copias-lista');
   lista.innerHTML=copias.length?'<ul class="copias">'+copias.map(function(c,i){
@@ -7510,12 +7531,6 @@ function pintarCopias(m){
       modalRestaurar(c.rotulo,guardada.arvore,dataDaCopia(c.quando,c.motivo!=='dia'),function(){pintarCopias(m);});
     };
   });
-  el('a-baixar').onclick=function(){
-    // sem o banco carregado (sem internet e sem espelho) não há o que baixar
-    if(!arvore){aviso(TXT_SEM_CONEXAO);return;}
-    var agora=Date.now();
-    baixarArquivo(nomeDoArquivo(agora),{quando:agora,motivo:'agora',arvore:arvore});
-  };
   el('a-de-arquivo').onclick=function(){el('a-arquivo').value='';el('a-arquivo').click();};
   el('a-arquivo').onchange=function(){
     var arq=el('a-arquivo').files&&el('a-arquivo').files[0];
@@ -7567,12 +7582,12 @@ function modalRestaurar(fonte,arv,data,depois){
     };
   });
 }
-// função mostrarAvisoDeEncolher: mostra o aviso de banco menor que ficou marcado, com "Ver cópias", que abre os Ajustes
-// nas cópias. No Palco o aviso espera: aparece quando a pessoa sair dele.
+// função mostrarAvisoDeEncolher: mostra o aviso de banco menor que ficou marcado, com "Ver cópias", que abre a janela
+// "Cópia de segurança". No Palco o aviso espera: aparece quando a pessoa sair dele.
 function mostrarAvisoDeEncolher(){
   if(!avisoDeEncolher||noPalco||modoAtual==='palco')return;
   var a=avisoDeEncolher;avisoDeEncolher=null;
-  aviso(textoDoAviso(a),{rotulo:'Ver cópias',fazer:function(){modalAjustes(true);}});
+  aviso(textoDoAviso(a),{rotulo:'Ver cópias',fazer:modalCopias});
 }
 // função nomeNosAjustes: recebe o nome e a data do show de quando a janela "Editar setlist" abriu e os de agora e devolve
 // o nome a salvar. (O nome da função vem de quando esses campos ficavam nos Ajustes.)
