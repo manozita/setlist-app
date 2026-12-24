@@ -1026,7 +1026,9 @@ function atualizarTela(){
 }
 
 /* ===== banco ===== */
-var BANCO = 'https://setlist-app-db-default-rtdb.firebaseio.com/setlistApp';
+// RAIZ_BANCO: a raiz do banco, onde fica também o ramo acesso (fora de setlistApp; plano 01 da Fase 3)
+var RAIZ_BANCO = 'https://setlist-app-db-default-rtdb.firebaseio.com';
+var BANCO = RAIZ_BANCO+'/setlistApp';
 var TXT_SEM_CONEXAO = 'Sem conexão. Conecte à internet para alterar.';
 var TXT_NAO_GUARDOU = 'Suas alterações não puderam ser salvas. O que você digitou continua aqui.';
 // para quando a tela volta ao valor anterior (célula do Organizar): aí o que foi digitado não continua na tela
@@ -1503,6 +1505,159 @@ document.addEventListener('visibilitychange',function(){
   conferirDia();
   if(Date.now()-ultimoAviso>45000)ouvirBanco();
 });
+
+/* ===== entrada ===== */
+// Login pelo Firebase Authentication, chamado com fetch, sem biblioteca (plano 01 da Fase 3). A entrada fica guardada
+// no aparelho: o token de renovação não vence por tempo, então o app nunca pede a senha de novo por tempo passado.
+// CHAVE_API: a chave da web do projeto do Firebase. Não é senha: identifica o projeto; quem protege são as regras do banco.
+var CHAVE_API = ''; // pendente de validação: Manoela passa a chave da web do projeto
+var AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
+var RENOVAR = 'https://securetoken.googleapis.com/v1/token?key=';
+// CHAVE_ENTRADA: {uid, email, pessoa, token, renovacao, venceEm} de quem entrou neste aparelho
+var CHAVE_ENTRADA = CHAVE2+':entrada';
+// o token dura 1 hora; faltando menos de 5 minutos, é renovado antes de ir ao banco
+var MARGEM_TOKEN = 5*60*1000;
+var TXT_NAO_CONFEREM = 'E-mail ou senha não conferem. Se você é novo na banda, peça a alguém da banda para liberar o seu e-mail.';
+var TXT_MUITAS_TENTATIVAS = 'Muitas tentativas. Espere um pouco e tente de novo.';
+var TXT_SEM_CONEXAO_ENTRAR = 'Sem conexão. Para entrar pela primeira vez, conecte à internet.';
+// entrada: a entrada de quem usa o aparelho, ou null. renovando: a renovação em andamento, para dois pedidos ao banco
+// ao mesmo tempo não renovarem duas vezes.
+var entrada = null, renovando = null;
+
+// função codigoDoErro: recebe a resposta de erro do Firebase ({error:{message}}) e devolve só o código
+// ("INVALID_PASSWORD : ..." vira "INVALID_PASSWORD"); sem mensagem, 'ERRO'.
+function codigoDoErro(d){
+  var msg=String((d&&d.error&&(d.error.message||d.error))||'');
+  return msg.split(' : ')[0].trim()||'ERRO';
+}
+// função lerResposta: recebe a resposta de um fetch ao Auth e devolve o corpo dela; resposta de erro vira uma recusa
+// com o código do Firebase. Usa só then e throw (sem Promise.reject), como o resto do caminho até o banco.
+function lerResposta(r){
+  return r.json().then(function(d){
+    if(!r.ok)throw codigoDoErro(d);
+    return d;
+  },function(){
+    if(!r.ok)throw 'ERRO';
+    return {};
+  });
+}
+// função semConexaoNoPedido: devolve o tratador de falha do fetch: sem resposta nenhuma (rede caída), recusa com 'SEM_CONEXAO'.
+function semConexaoNoPedido(){throw 'SEM_CONEXAO';}
+// função pedirAuth: recebe a ação do Auth ('signInWithPassword', 'signUp', 'sendOobCode'), o corpo e, se preciso,
+// cabeçalhos a mais, e faz o POST em identitytoolkit. Devolve uma promessa com a resposta, ou recusada com o código.
+function pedirAuth(acao,corpo,cabecalhos){
+  var h={'Content-Type':'application/json'};
+  Object.keys(cabecalhos||{}).forEach(function(k){h[k]=cabecalhos[k];});
+  return fetch(AUTH+acao+'?key='+encodeURIComponent(CHAVE_API),{method:'POST',headers:h,body:JSON.stringify(corpo)})
+    .then(lerResposta,semConexaoNoPedido);
+}
+// função comAuth: recebe um endereço do banco e o token e devolve o endereço com ?auth=, que as regras do banco leem.
+function comAuth(url,token){
+  return url+'?auth='+encodeURIComponent(token);
+}
+// função lerNoBanco: recebe um caminho a partir da raiz do banco ("acesso/<uid>") e o token e devolve uma promessa com
+// o que está lá (null se vazio). Banco que recusa: 'RECUSADO'; sem rede: 'SEM_CONEXAO'.
+function lerNoBanco(caminho,token){
+  return fetch(comAuth(RAIZ_BANCO+'/'+caminho+'.json',token)).then(function(r){
+    if(!r.ok)throw 'RECUSADO';
+    return r.json();
+  },semConexaoNoPedido);
+}
+// função entradaValida: recebe o que estava guardado e devolve a entrada se ela tiver uid, token e token de renovação; senão, null.
+function entradaValida(e){
+  if(!ehMapa(e)||!e.uid||!e.token||!e.renovacao)return null;
+  return {uid:String(e.uid),email:String(e.email||''),pessoa:String(e.pessoa||''),token:String(e.token),
+    renovacao:String(e.renovacao),venceEm:Number(e.venceEm)||0};
+}
+// função lerEntrada: devolve a entrada guardada no aparelho, ou null. Lê pela memoriaDasCopias, para os casos de regra
+// usarem a memória de mentira.
+function lerEntrada(){
+  var mem=memoriaDasCopias();
+  try{return mem?entradaValida(JSON.parse(mem.getItem(CHAVE_ENTRADA))):null;}catch(e){return null;}
+}
+// função guardarEntrada: guarda a entrada no aparelho e passa a usá-la. Se o navegador negar a memória do aparelho,
+// a entrada vale até fechar o app.
+function guardarEntrada(e){
+  entrada=e;
+  var mem=memoriaDasCopias();
+  try{if(mem)mem.setItem(CHAVE_ENTRADA,JSON.stringify(e));}catch(er){}
+}
+// função entrar: recebe e-mail e senha, entra no Firebase e lê acesso/<uid> com o token novo. Só guarda a entrada se o
+// acesso estiver ativo; senão, recusa com 'SEM_ACESSO', que erroDeEntrar trata como e-mail ou senha errados (o app não
+// diz se o e-mail é da banda). Na primeira entrada da pessoa, grava acesso/<uid>/entrouEm. Devolve uma promessa com a entrada.
+function entrar(email,senha){
+  return pedirAuth('signInWithPassword',{email:email,password:senha,returnSecureToken:true}).then(function(d){
+    return lerNoBanco('acesso/'+d.localId,d.idToken).then(function(reg){
+      if(!ehMapa(reg)||reg.ativo!==true)throw 'SEM_ACESSO';
+      guardarEntrada({uid:String(d.localId),email:String(d.email||email),pessoa:String(reg.pessoa||''),token:String(d.idToken),
+        renovacao:String(d.refreshToken),venceEm:Date.now()+(Number(d.expiresIn)||3600)*1000});
+      // entrouEm só existe depois da primeira entrada: é o que tira a pessoa de "esperando criar a senha". Se não
+      // gravar agora (rede caída), grava na próxima entrada; a entrada continua valendo
+      if(!reg.entrouEm)gravarNaRaiz(caminhosDeEntrou(entrada.uid,Date.now()),entrada.token).then(null,function(){});
+      return entrada;
+    });
+  });
+}
+// função caminhosDeEntrou: recebe o uid e a hora e devolve o que gravar na raiz na primeira entrada da pessoa.
+function caminhosDeEntrou(uid,agora){
+  var c={};
+  c['acesso/'+uid+'/entrouEm']=agora;
+  return c;
+}
+// função renovarToken: troca o token de renovação por um token novo (securetoken) e guarda a entrada com ele.
+// Devolve uma promessa com o token novo, ou recusada com o código ('TOKEN_EXPIRED', 'USER_DISABLED', 'SEM_CONEXAO'…).
+function renovarToken(){
+  if(!entrada)return Promise.reject('SEM_ENTRADA');
+  if(renovando)return renovando;
+  var antes=entrada,terminou=false;
+  var p=fetch(RENOVAR+encodeURIComponent(CHAVE_API),{method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(antes.renovacao)})
+    .then(lerResposta,semConexaoNoPedido).then(function(d){
+      terminou=true;renovando=null;
+      // a pessoa saiu enquanto a renovação ia e voltava: o token novo não é guardado
+      if(entrada!==antes)throw 'SEM_ENTRADA';
+      guardarEntrada({uid:antes.uid,email:antes.email,pessoa:antes.pessoa,token:String(d.id_token),
+        renovacao:String(d.refresh_token||antes.renovacao),venceEm:Date.now()+(Number(d.expires_in)||3600)*1000});
+      return entrada.token;
+    },function(codigo){terminou=true;renovando=null;throw codigo;});
+  // a renovação que já terminou (a resposta chegou na mesma hora) não fica guardada como em andamento
+  if(!terminou)renovando=p;
+  return p;
+}
+// função gravarNaRaiz: recebe caminhos a partir da raiz do banco ({"acesso/<uid>/ativo":false}) e o token e envia num
+// PATCH só. Devolve uma promessa com verdadeiro, ou recusada com 'RECUSADO' ou 'SEM_CONEXAO'. Não mexe na árvore da tela.
+function gravarNaRaiz(caminhos,token){
+  return fetch(comAuth(RAIZ_BANCO+'/.json',token),{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
+    if(!r.ok)throw 'RECUSADO';
+    return true;
+  },semConexaoNoPedido);
+}
+// função tokenNaHora: devolve o token guardado se ainda faltam mais de 5 minutos para ele vencer; senão, vazio.
+function tokenNaHora(){
+  return entrada&&entrada.venceEm-Date.now()>MARGEM_TOKEN?entrada.token:'';
+}
+// função tokenAtual: devolve uma promessa com um token que vale; renova antes quando faltam menos de 5 minutos.
+function tokenAtual(){
+  var t=tokenNaHora();
+  return t?Promise.resolve(t):renovarToken();
+}
+// função comToken: chama fazer(token) com um token que vale e devolve o que fazer devolver. Com o token em dia, chama na
+// hora, sem esperar uma promessa: quem grava continua mandando o pedido no mesmo instante, como antes do login.
+// Sem token (renovação recusada ou sem entrada), chama falhou(código).
+function comToken(fazer,falhou){
+  var t=tokenNaHora();
+  if(t)return fazer(t);
+  if(!entrada)return Promise.resolve(falhou('SEM_ENTRADA'));
+  return renovarToken().then(fazer,falhou);
+}
+// função erroDeEntrar: recebe o código da recusa e devolve o texto que a tela Entrar mostra. E-mail que não existe,
+// senha errada, conta desativada e acesso tirado dão o mesmo texto: o app não diz se o e-mail é da banda.
+function erroDeEntrar(codigo){
+  if(codigo==='TOO_MANY_ATTEMPTS_TRY_LATER')return TXT_MUITAS_TENTATIVAS;
+  if(codigo==='SEM_CONEXAO')return TXT_SEM_CONEXAO_ENTRAR;
+  return TXT_NAO_CONFEREM;
+}
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
@@ -7005,6 +7160,31 @@ function memoriaDeMentira(recusar){
   Object.defineProperty(m,'length',{get:function(){return Object.keys(dados).length;}});
   return m;
 }
+// função naHora: devolve uma promessa de mentira que já terminou (com valor; recusada, com o motivo) e roda o then na
+// mesma hora. Os casos de regra são síncronos: com ela, o caminho entrar → banco → guardar termina antes do caso conferir.
+function naHora(valor,recusada){
+  var p={then:function(ok,erro){
+    var f=recusada?erro:ok;
+    if(typeof f!=='function')return p;
+    var r;
+    try{r=f(valor);}catch(e){return naHora(e,true);}
+    return r&&typeof r.then==='function'?r:naHora(r,false);
+  }};
+  return p;
+}
+// função fetchDeMentira: recebe responder(url, opcoes), que devolve [status, corpo] ou null (rede caída), e a lista onde
+// guardar cada pedido ({url, metodo, corpo, cabecalhos}); devolve um fetch que responde na hora, pela naHora.
+function fetchDeMentira(responder,pedidos){
+  return function(url,o){
+    o=o||{};
+    var corpo=o.body;
+    try{corpo=JSON.parse(o.body);}catch(e){}
+    pedidos.push({url:String(url),metodo:o.method||'GET',corpo:corpo,cabecalhos:o.headers||{}});
+    var r=responder(String(url),o);
+    if(!r)return naHora(new TypeError('rede'),true);
+    return naHora({ok:r[0]>=200&&r[0]<300,status:r[0],json:function(){return naHora(r[1]);}});
+  };
+}
 // função verificar: roda os casos de regra e devolve a lista dos que falharam (lista vazia quer dizer que todos passaram).
 // Roda digitando setlistVerificar() no console do navegador. Não grava nada no banco.
 function verificar(){
@@ -9583,6 +9763,74 @@ function verificar(){
       modoAtual=gOrg.modo;document.body.className=gOrg.classes;filtrosAbertosOrg=gOrg.abertos;marcarModo();
       noOrganizar=gOrg.no;filtrosOrg=gOrg.filtros;ordemOrg=gOrg.ordem;novasOrg=gOrg.novas;editandoOrg=gOrg.editando;
       el('o-corpo').innerHTML=gOrg.html;pintadoFiltrosOrg='';pintadoPessoasOrg=null;
+    }
+
+    // login (plano 01 da Fase 3): Auth e banco com o fetch de mentira, que responde na hora; a entrada vai para a
+    // memória de mentira. Nada vai para o Firebase de verdade
+    var gEnt={entrada:entrada,renovando:renovando,memoria:memoriaDeTeste};
+    try{
+      memoriaDeTeste=memoriaDeMentira(0);
+      var pedidos=[],respostas={};
+      // função responderPor: responde pelo pedaço do endereço ("signInWithPassword", "acesso/u-leo"), na ordem da tabela; sem resposta, rede caída
+      var responderPor=function(url){
+        var achada=null;
+        Object.keys(respostas).forEach(function(k){if(!achada&&url.indexOf(k)>=0)achada=respostas[k];});
+        return achada;
+      };
+      window.fetch=fetchDeMentira(responderPor,pedidos);
+      var LOGIN={idToken:'tok-1',refreshToken:'ren-1',expiresIn:'3600',localId:'u-leo',email:'leo@banda.test'};
+      // erroDeEntrar: errar o e-mail ou a senha não diz se o e-mail é da banda
+      caso('erros de e-mail ou senha dão o mesmo texto',
+        ['INVALID_LOGIN_CREDENTIALS','EMAIL_NOT_FOUND','INVALID_PASSWORD','USER_DISABLED'].map(erroDeEntrar),
+        [TXT_NAO_CONFEREM,TXT_NAO_CONFEREM,TXT_NAO_CONFEREM,TXT_NAO_CONFEREM]);
+      caso('o texto de e-mail ou senha',TXT_NAO_CONFEREM,
+        'E-mail ou senha não conferem. Se você é novo na banda, peça a alguém da banda para liberar o seu e-mail.');
+      caso('muitas tentativas',erroDeEntrar('TOO_MANY_ATTEMPTS_TRY_LATER'),'Muitas tentativas. Espere um pouco e tente de novo.');
+      caso('o código vem sem o complemento depois de " : "',
+        codigoDoErro({error:{message:'TOO_MANY_ATTEMPTS_TRY_LATER : Access to this account has been temporarily disabled.'}}),
+        'TOO_MANY_ATTEMPTS_TRY_LATER');
+      // entrar com o acesso tirado: não guarda a entrada e dá o mesmo erro
+      entrada=null;
+      respostas={'signInWithPassword':[200,LOGIN],'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:false}]};
+      var motivo=null;
+      entrar('leo@banda.test','x').then(null,function(c){motivo=c;});
+      caso('entrar com o acesso tirado não guarda a entrada',[entrada,lerEntrada(),erroDeEntrar(motivo)],[null,null,TXT_NAO_CONFEREM]);
+      caso('a leitura do acesso leva o token novo',pedidos[1].url,RAIZ_BANCO+'/acesso/u-leo.json?auth=tok-1');
+      // entrar com e-mail errado: o Firebase recusa e nada é guardado
+      respostas={'signInWithPassword':[400,{error:{message:'INVALID_LOGIN_CREDENTIALS'}}]};motivo=null;
+      entrar('leo@banda.test','x').then(null,function(c){motivo=c;});
+      caso('entrar com a senha errada',[motivo,lerEntrada()],['INVALID_LOGIN_CREDENTIALS',null]);
+      // entrar sem rede
+      respostas={};motivo=null;
+      entrar('leo@banda.test','x').then(null,function(c){motivo=c;});
+      caso('entrar sem rede',[motivo,erroDeEntrar(motivo)],['SEM_CONEXAO',TXT_SEM_CONEXAO_ENTRAR]);
+      // entrar com acesso: guarda a entrada e, na primeira vez, grava entrouEm
+      pedidos.length=0;
+      respostas={'signInWithPassword':[200,LOGIN],'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:true}],'/.json':[200,{}]};
+      entrar('leo@banda.test','x');
+      caso('entrar com acesso guarda a entrada',
+        [lerEntrada()&&lerEntrada().uid,entrada.pessoa,entrada.token,entrada.renovacao,entrada.venceEm>Date.now()+3500000],
+        ['u-leo','leo','tok-1','ren-1',true]);
+      caso('na primeira entrada grava entrouEm na raiz, com o token',
+        [pedidos[2].metodo,pedidos[2].url,Object.keys(pedidos[2].corpo)],['PATCH',RAIZ_BANCO+'/.json?auth=tok-1',['acesso/u-leo/entrouEm']]);
+      pedidos.length=0;
+      respostas={'signInWithPassword':[200,LOGIN],'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:true,entrouEm:5}]};
+      entrar('leo@banda.test','x');
+      caso('quem já entrou antes não grava entrouEm de novo',pedidos.length,2);
+      // tokenAtual: com 10 minutos de folga não renova; com 2 minutos renova uma vez e guarda o token novo
+      respostas={'securetoken':[200,{id_token:'tok-2',refresh_token:'ren-2',expires_in:'3600',user_id:'u-leo'}]};
+      pedidos.length=0;
+      guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'tok-1',renovacao:'ren-1',venceEm:Date.now()+10*60000});
+      var token=null;
+      tokenAtual().then(function(t){token=t;});
+      caso('token com 10 minutos de folga não renova',pedidos.length,0);
+      entrada.venceEm=Date.now()+2*60000;
+      tokenAtual().then(function(t){token=t;});
+      caso('token com 2 minutos renova uma vez e guarda o token novo',
+        [pedidos.length,pedidos[0]&&pedidos[0].corpo,pedidos[0]&&pedidos[0].cabecalhos['Content-Type'],token,lerEntrada().token,lerEntrada().renovacao],
+        [1,'grant_type=refresh_token&refresh_token=ren-1','application/x-www-form-urlencoded','tok-2','tok-2','ren-2']);
+    }finally{
+      entrada=gEnt.entrada;renovando=gEnt.renovando;memoriaDeTeste=gEnt.memoria;
     }
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;
