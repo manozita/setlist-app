@@ -177,7 +177,8 @@ Plano: `docs/funcionalidades/fase-3/01-login-e-banco-fechado-plano.md`. Branch `
 - Entrada confirmada: a primeira árvore inteira de cada abertura com entrada chama `depoisDeEntrar()` (vazia; `entradaConfirmada` zera em `abrirApp` e `apagarDoAparelho`). É onde o tutorial do primeiro acesso (plano 10) abre.
 - Dados: `acesso/<uid>` fica na raiz do banco, fora de `setlistApp`: `{pessoa, email, ativo, liberadoEm, liberadoPor, entrouEm}`. Liberar grava num `PATCH` na raiz `acesso/<uid>` e, para integrante novo, `setlistApp/pessoas/<id>`, tentando até 3 vezes na hora (`gravarAcessoComTentativas`), porque a conta já foi criada; sem gravar, o `uid` fica em `contasSemRegistro` enquanto o app está aberto, para "Liberar" de novo funcionar. `EMAIL_EXISTS` sem registro em `acesso` recusa com `CONTA_FORA` (só o console resolve). Tirar o acesso grava `ativo: false`. As regras do banco estão no plano; Manoela publica no console.
 - Abertura: com entrada, o app (espelho e banco); sem entrada, Entrar; sem entrada, com espelho e sem internet (a estreia), o espelho só para ler, até a rede voltar.
-- `CHAVE_API` está vazia no código: pendente de validação (Manoela passa a chave da web do projeto).
+- `CHAVE_API` está vazia no código: a chave da web do projeto já existe (app web "Setlist App") e entra com a confirmação de Manoela da exceção à regra do `CLAUDE.md` sobre chaves (pendente de validação: Manoela).
+- Estreia: as regras de hoje abrem só `setlistApp` e recusam `acesso` (T14). Antes do merge do login, Manoela publica as "regras da estreia" do plano (`setlistApp` aberto e o ramo `acesso` das regras finais); depois de todos entrarem, as regras finais.
 
 ## Verificações
 Aprovado por Manoela em 22/12/2026:

@@ -3,7 +3,7 @@
 Só as decisões que valem hoje.
 
 ## Produto
-- O banco continua aberto com as cifras inteiras até entrar o login, depois do show de 27/12; o risco de direito autoral foi aceito por Manoela — o login fecha o banco só para a banda (23/12/2026)
+- O banco é fechado só para a banda, com login por e-mail e senha ligado a um integrante. Qualquer integrante libera e tira acesso, e o app nunca pede a senha de novo por tempo (24/12/2026; antes era banco aberto e "Quem é você?" sem senha, mudou porque as cifras precisam ficar só com a banda e ninguém pode marcar o treino de outro)
 - Os textos novos que o músico vê ficam como foram escritos e são ajustados quando soarem estranhos no uso, sem revisão um a um antes de publicar (23/12/2026)
 
 ## Palco e música
@@ -12,5 +12,7 @@ Só as decisões que valem hoje.
 - "Próxima" abre a música seguinte na aba lembrada (Letra ou Cifra), nunca em Notas (23/12/2026)
 - Cifra sem tom do show aparece como foi colada, sem aviso: o cabeçalho já mostra que falta o tom (23/12/2026)
 - "Colar várias de uma vez" pode trocar letra já guardada, sempre com aviso antes (23/12/2026)
+- Acesso tirado só apaga o repertório do aparelho quando a pessoa volta para a Lista: no Palco ou com uma música aberta, nada some no meio do show (24/12/2026)
 
 ## Técnica
+- Login pelo serviço do Firebase chamado por endereço web, sem biblioteca. Quem tem acesso fica em `acesso/<uid>`, fora do repertório, para os e-mails não irem para o celular de cada um (24/12/2026)

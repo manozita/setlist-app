@@ -108,7 +108,7 @@ As telas são feitas na conversa "[08] Front".
 ### Quem tem acesso
 - Mostra: cada integrante com o e-mail e a situação (com acesso, esperando criar a senha, sem e-mail). Não aparece no Palco.
 - Permite: "Liberar pessoa" (e-mail e nome: um integrante sem e-mail ou um nome novo), "Mandar o e-mail de novo" e "Tirar acesso" (menos no próprio nome).
-- Textos (proposta): "Quem tem acesso", "Liberar pessoa", "E-mail", "Nome na banda", "Integrante novo", "Liberar", "Esperando criar a senha", "Sem e-mail", "Mandar o e-mail de novo", "Tirar acesso", "Tirar o acesso de <nome>? <nome> deixa de abrir o app em todos os aparelhos.", "Este e-mail já está liberado.", "Não deu para liberar este e-mail." (e-mail com conta no Firebase fora da banda; proposto em 24/12/2026, pendente de validação: Manoela)
+- Textos (proposta): "Quem tem acesso", "Liberar pessoa", "E-mail", "Nome na banda", "Integrante novo", "Liberar", "Esperando criar a senha", "Sem e-mail", "Mandar o e-mail de novo", "Tirar acesso", "Tirar o acesso de <nome>? <nome> deixa de abrir o app em todos os aparelhos.", "Este e-mail já está liberado.", "Não deu para liberar este e-mail." (e-mail com conta no Firebase fora da banda; proposto em 24/12/2026, pendente de validação: Manoela), "E-mail não enviado: limite do dia. Tente amanhã." e "Liberado, mas o e-mail não saiu: limite do dia. Mande de novo amanhã." (limite diário de e-mails do Firebase; aprovados por Manoela em 24/12/2026)
 
 ### Faixa na Lista
 - Mostra: quando o app não consegue confirmar a entrada, uma faixa como a de "Sem conexão".
