@@ -4315,9 +4315,16 @@ function filtrosVazios(){
 function passaNosFiltros(m,f){
   var cs=f.cantores||[],st=f.status||[],tm=f.tem||[];
   if(cs.length&&!(m.cantores||[]).some(function(c){return cs.indexOf(c)>=0;}))return false;
-  if(st.length&&st.indexOf(situacaoDe(m))<0)return false;
+  // "Minhas pendências" ('pend') é mais uma opção de Status: vale "ou" com as situações marcadas
+  if(st.length&&!st.some(function(x){return x==='pend'?ehMinhaPendencia(m,quemSou()):situacaoDe(m)===x;}))return false;
   if(tm.length&&!tm.some(function(t){return !!m[t];}))return false;
   return true;
+}
+// função ehMinhaPendencia: recebe uma música e o id de quem usa o aparelho e diz se ela é uma pendência dessa pessoa:
+// está em Treino, a pessoa participa dela (participaDa) e ainda não marcou o treino. Sem pessoa escolhida, nunca é.
+function ehMinhaPendencia(m,quem){
+  if(!quem||situacaoDe(m)!=='treino'||(m.treino||{})[quem])return false;
+  return participaDa(pessoa(quem)||{id:quem},m);
 }
 // função temFiltro: recebe os filtros e diz se algum tipo tem opção marcada ou se o "fora das regras" está ligado.
 function temFiltro(f){
@@ -4340,7 +4347,8 @@ function pintarFiltros(caixa,filtros,opcoes,aoMudar){
   filtrosDaCaixa[caixa.id]={filtros:filtros,aoMudar:aoMudar};
   var tipos=[
     ['cantores','Cantor',opcoes.map(function(p){return [p.id,p.nome,p.cor];})],
-    ['status','Status',[['treino',NOME_SITUACAO.treino],['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]]],
+    ['status','Status',[['treino',NOME_SITUACAO.treino],['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta],
+      ['pend','Minhas pendências']]],
     ['tem','Cifra e letra',[['cifra','Com cifra'],['letra','Com letra']],'Cifra']];
   var assinatura=JSON.stringify(tipos);
   if(caixa.dataset.assinatura!==assinatura){
@@ -4370,6 +4378,12 @@ function pintarFiltros(caixa,filtros,opcoes,aoMudar){
     caixa.onchange=function(e){
       var c=e.target,f=c.closest('.filtro');if(!f||c.type!=='checkbox')return;
       var dados=filtrosDaCaixa[caixa.id],lista=dados.filtros[f.dataset.tipo],i=lista.indexOf(c.value);
+      // "Minhas pendências" precisa saber quem usa o aparelho: sem ninguém escolhido, pergunta antes e só então liga
+      if(c.checked&&c.value==='pend'&&!quemSou()){
+        c.checked=false;
+        modalQuem(function(){if(quemSou()&&lista.indexOf('pend')<0)lista.push('pend');marcarFiltros(caixa,dados.filtros);dados.aoMudar();});
+        return;
+      }
       if(c.checked&&i<0)lista.push(c.value);else if(!c.checked&&i>=0)lista.splice(i,1);
       marcarFiltros(caixa,dados.filtros);
       dados.aoMudar();
@@ -9738,6 +9752,14 @@ function verificar(){
     [passaNosFiltros({cantores:['leo'],situacao:'ensaio'},{cantores:['mano']}),
      passaNosFiltros({cantores:['leo'],situacao:'ensaio'},{cantores:['mano','leo']})],[false,true]);
   caso('música sem situação passa no status Treino',passaNosFiltros({cantores:[]},{status:['treino']}),true);
+  // "Minhas pendências": em Treino, a pessoa participa (quem não está na banda conta como Musicista) e não marcou
+  caso('minha pendência: em treino sem a marca é; com a marca, em ensaio ou sem pessoa não é',
+    [ehMinhaPendencia({situacao:'treino',treino:{},cantores:[]},'zz-ninguem'),
+     ehMinhaPendencia({situacao:'treino',treino:{'zz-ninguem':true},cantores:[]},'zz-ninguem'),
+     ehMinhaPendencia({situacao:'ensaio',treino:{},cantores:[]},'zz-ninguem'),
+     ehMinhaPendencia({situacao:'treino',treino:{},cantores:[]},'')],[true,false,false,false]);
+  caso('status com Pronta e Minhas pendências: a música pronta passa',
+    passaNosFiltros({cantores:[],situacao:'pronta'},{status:['pronta','pend']}),true);
   caso('cifra e letra: sem letra não passa em Letra; com cifra passa em Cifra ou Letra',
     [passaNosFiltros({cantores:[],letra:''},{tem:['letra']}),passaNosFiltros({cantores:[],cifra:'Am'},{tem:['cifra','letra']})],[false,true]);
   caso('filtro de cantor com uma pessoa',filtrados({cantores:['mano']}),['Beta','Céu']);
