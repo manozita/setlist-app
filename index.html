@@ -697,15 +697,29 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 /* os dois não cabem juntos no topo do celular: enquanto "A lista foi atualizada." está na tela, o sinal espera; depois
    de "Atualizar" ele volta */
 .m-topo:has(#aviso-palco:not([hidden])) #m-sem-conexao{display:none}
-/* demonstração do tutorial (plano 13, T7): a camada fica acima das telas e das janelas e abaixo do aviso (#toast) e
-   pega todos os toques; o recorte escurece o resto pela sombra. Só o mínimo para a lógica: o visual é da T15 */
+/* demonstração do tutorial (plano 13): a camada fica acima das telas e das janelas e abaixo do aviso (#toast) e pega
+   todos os toques. O recorte tem o contorno da brasa e escurece o resto pela sombra, com o mesmo escuro das janelas;
+   o balão é escuro, com "Teste · n de 10", o texto do passo e "Pular" (mockup JanelaTutorial) */
 #demo-tutorial{position:fixed;inset:0;z-index:65}
 #demo-tutorial.sem-alvo{background:rgba(0,0,0,.6)}
-.demo-recorte{position:fixed;padding:0;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
-.demo-balao{position:fixed;width:min(320px,calc(100vw - 16px));background:var(--cartao);color:var(--tinta);padding:12px}
+.demo-recorte{position:fixed;padding:0;border-radius:10px;outline:3px solid var(--brasa);outline-offset:2px;
+  box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+.demo-recorte:focus-visible{outline-width:5px}
+.demo-balao{position:fixed;width:min(320px,calc(100vw - 16px));padding:14px 16px;border-radius:12px;background:var(--tinta);
+  color:var(--cartao);box-shadow:0 8px 24px rgba(26,23,20,.24)}
 .demo-cabeca{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.demo-cabeca button,.demo-proximo{min-height:var(--toque)}
-.demo-txt{margin:4px 0 0}
+.demo-pos{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--linha)}
+.demo-cabeca [data-pular]{min-height:var(--toque);margin:-12px -8px -12px 0;padding:0 8px;font-size:14px;font-weight:600;
+  color:var(--cartao);text-decoration:underline}
+.demo-txt{margin:6px 0 0;font-size:16px;font-weight:600;line-height:1.4}
+.demo-proximo{width:100%;min-height:var(--toque);margin-top:12px;border-radius:10px;background:var(--cartao);color:var(--tinta);
+  font-size:14px;font-weight:700}
+.demo-balao button:focus-visible{outline:2px solid var(--cartao);outline-offset:2px}
+/* o balão aparece com um esmaecer curto, só para quem não pediu menos movimento */
+@media (prefers-reduced-motion:no-preference){
+  .demo-balao{animation:demo-entra .15s ease-out}
+  @keyframes demo-entra{from{opacity:0}}
+}
 #toast{position:fixed;left:50%;transform:translateX(-50%);z-index:70;
   bottom:calc(var(--toque) + 76px + env(safe-area-inset-bottom,0px));
   background:var(--tinta);color:var(--papel);padding:11px 17px;border-radius:10px;
