@@ -1072,10 +1072,19 @@ function montarEstado(arv,id){
 function atualizarTela(){
   // o setlist do Organizar foi apagado por outra pessoa: avisa, apaga o rascunho dele e volta para a Lista, em vez de
   // organizar sozinho outro setlist. Decisão do architect, escolhida pela recomendação, pendente de validação: Manoela.
-  // A volta para a Lista redesenha a tela (o caminho de baixo continua, com o setlist escolhido de novo)
+  // A volta é direta, sem trocarModo: o rascunho já saiu, e nem o formulário "Editar" alterado (podeSairDoForm) nem o
+  // "Salvar" a caminho (podeSairDoOrganizar) podem deixar a pessoa organizando um setlist que ela não escolheu. A
+  // música e o formulário abertos ficam por cima: a música é do banco, e não só do setlist. O fim do "Salvar" a caminho
+  // não leva a lugar nenhum (aindaNoOrganizarDe). Sem laço: com o modo já em Lista, a condição não vale mais quando
+  // fecharOrganizar (pela escolha do setlist) chama atualizarTela de novo
   if(arvore&&idShowAberto&&noOrganizarDeSetlist()&&!tem(arvore.shows||{},idShowAberto)){
     apagarRascunho(idShowAberto);
-    trocarModo('lista');
+    // o "Desfazer" de um aviso era do Organizar
+    fecharAvisoComAcao();
+    // o modo muda antes de o Organizar fechar, porque ao fechar ele tenta a escolha do setlist (como em trocarModo)
+    modoAtual='lista';
+    fecharOrganizar();
+    marcarModo();
     aviso(TXT_SETLIST_APAGADO);
   }
   // o show aberto só muda sozinho quando ainda não há um ou quando ele foi apagado
@@ -6651,7 +6660,9 @@ function perguntarSairSemSalvar(fazer){
 // (documento 06) só rola o Organizar e não passa por aqui.
 function podeSairDoOrganizar(depois){
   if(!noOrganizarDeSetlist())return true;
-  // o "Salvar" está gravando: a saída fica parada, sem aviso novo; o fim da gravação leva aonde a pessoa ia
+  // o "Salvar" está gravando: o toque na saída é ignorado, sem aviso novo, e não fica guardado. O fim da gravação leva
+  // ao destino do próprio "Salvar" (a Lista, ou aonde ia a saída que pediu "Salvar"); para ir a outro lugar, a pessoa
+  // toca de novo depois
   if(salvandoRascunho)return false;
   var id=setlistDoOrganizar(),r=lerRascunho(id);
   // o que sobrou sem mudança nenhuma (o rascunho estragado, ou igual ao banco) sai junto
@@ -11813,6 +11824,23 @@ function verificar(){
         [el('toast').textContent,el('toast').hidden,lerRascunho('S'),modoAtual,noOrganizar,!!lerRascunho('T')],
         ['Este setlist foi apagado.',false,null,'lista',false,true]);
       apagarRascunho('T');
+      // a volta para a Lista é direta: nem o "Salvar" a caminho nem o formulário alterado seguram no Organizar
+      rzVolta();salvandoRascunho=true;delete arvore.shows.S;delete arvore.itens.S;
+      atualizarTela();
+      caso('setlist apagado durante o "Salvar": sai do Organizar mesmo assim',[modoAtual,noOrganizar,lerRascunho('S')],['lista',false,null]);
+      salvandoRascunho=false;
+      // abre um formulário por cima: só roda se o músico não tiver um aberto
+      if(gTab.form){
+        rzVolta();estado=montarEstado(arvore,'S');
+        abrirPelaTabela('c');abrirForm();el('f-titulo').value='Céu (ao vivo)';
+        var rzSegura=podeSairDoForm();el('toast').hidden=true;
+        delete arvore.shows.S;delete arvore.itens.S;
+        atualizarTela();
+        caso('setlist apagado com o formulário alterado: sai do Organizar, e a música e o formulário ficam por cima',
+          [rzSegura,modoAtual,noOrganizar,lerRascunho('S'),el('toast').textContent,el('tela-musica').hidden,el('m-form').hidden,el('f-titulo').value],
+          [false,'lista',false,null,'Este setlist foi apagado.',false,false,'Céu (ao vivo)']);
+        fecharForm();esconderMusica();
+      }
       // revisão 5: a tela da música aberta pelo Organizar grava um caminho que está no rascunho: ele sai do rascunho
       rzVolta();apagarRascunho('S');estado=montarEstado(arvore,'S');
       guardarRascunho('S',rascunhoCom(rascunhoNovo(arvore,'S'),arvore,{'musicas/c/tomShow':'G','itens/S/x4/ordem':1.5}));
