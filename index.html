@@ -1904,8 +1904,8 @@ function apagarQuandoPuder(){
   conectado=false;
 }
 // função chavesDoRepertorio: devolve as chaves do aparelho que guardam o repertório ou a conta: o espelho, a hora dele,
-// as cópias de segurança, a entrada e a chave antiga de "Quem é você?". As preferências (aba, tamanho da letra,
-// larguras, menu) ficam de fora: não são da banda. Só devolve as que existem.
+// as cópias de segurança, os rascunhos do Organizar, a entrada e a chave antiga de "Quem é você?". As preferências
+// (aba, tamanho da letra, larguras, menu) ficam de fora: não são da banda. Só devolve as que existem.
 function chavesDoRepertorio(){
   var mem=memoriaDasCopias(),chaves=[];
   if(!mem)return chaves;
@@ -1913,7 +1913,7 @@ function chavesDoRepertorio(){
     [CHAVE2,CHAVE_ESPELHO_EM,CHAVE_ENTRADA,CHAVE_QUEM].forEach(function(k){if(mem.getItem(k)!==null)chaves.push(k);});
     for(var i=0;i<mem.length;i++){
       var k=mem.key(i);
-      if(k&&k.indexOf(PREFIXO_COPIA)===0)chaves.push(k);
+      if(k&&(k.indexOf(PREFIXO_COPIA)===0||k.indexOf(PREFIXO_RASCUNHO)===0))chaves.push(k);
     }
   }catch(e){}
   return chaves;
@@ -1926,6 +1926,7 @@ function apagarDoAparelho(){
   clearTimeout(tCopia);clearTimeout(tReabrir);tentativasDeReabrir=0;
   if(fonte){fonte.close();fonte=null;}
   chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
+  rascunhosSoNaMemoria={};
   entrada=null;renovando=null;entradaNaoConfirmada=false;entradaConfirmada=false;acessoTiradoEsperando=false;
   arvore=null;idShowAberto=null;showFixo=false;veioDoBanco=false;conectado=false;semConexao=false;ultimoAviso=0;
   // fecha a música, o Palco, o Organizar, o seletor e as janelas, sem perguntar: o acesso já não existe
@@ -6383,6 +6384,52 @@ function caminhosParaSalvar(arv,rascunho,idShow){
   });
   return c;
 }
+
+// O rascunho de cada setlist fica no aparelho, na chave PREFIXO_RASCUNHO+<idShow>, fora do espelho e das cópias de
+// segurança: {comecou, itensNoInicio, caminhos, antes} (rascunhoNovo). Fica guardado se o app fechar, e é um só para
+// as abas do mesmo aparelho. Sai no "Sair" e com o acesso tirado (chavesDoRepertorio), porque traz dados do repertório.
+var PREFIXO_RASCUNHO=CHAVE2+':rascunho:';
+var TXT_RASCUNHO_NAO_GUARDOU='Não deu pra guardar o rascunho neste aparelho.';
+// rascunhosSoNaMemoria: {idShow: rascunho} dos rascunhos que o aparelho não deixou guardar (modo privado, memória
+// cheia); valem só enquanto o app está aberto. avisouRascunho: o aviso de que não deu para guardar já apareceu neste
+// uso do app (aparece uma vez, como o da lista: cada mudança no Organizar guarda de novo).
+var rascunhosSoNaMemoria={}, avisouRascunho=false;
+// função lerRascunho: recebe o id de um setlist e devolve o rascunho dele neste aparelho, ou null. O que estiver
+// estragado na memória do aparelho vale como nenhum rascunho.
+function lerRascunho(idShow){
+  if(tem(rascunhosSoNaMemoria,idShow))return clonar(rascunhosSoNaMemoria[idShow]);
+  var mem=memoriaDasCopias(),r=null;
+  try{r=mem?JSON.parse(mem.getItem(PREFIXO_RASCUNHO+idShow)):null;}catch(e){r=null;}
+  if(!ehMapa(r)||!ehMapa(r.caminhos))return null;
+  if(!ehMapa(r.antes))r.antes={};
+  return r;
+}
+// função guardarRascunho: recebe o id de um setlist e o rascunho e guarda no aparelho. Devolve verdadeiro se guardou.
+// Se o aparelho não deixa, o rascunho fica só na memória do app, e o aviso aparece uma vez.
+function guardarRascunho(idShow,rascunho){
+  var mem=memoriaDasCopias();
+  try{
+    if(!mem)throw new Error('sem memória');
+    mem.setItem(PREFIXO_RASCUNHO+idShow,JSON.stringify(rascunho));
+    delete rascunhosSoNaMemoria[idShow];
+    return true;
+  }catch(e){
+    rascunhosSoNaMemoria[idShow]=clonar(rascunho);
+    if(!avisouRascunho){avisouRascunho=true;aviso(TXT_RASCUNHO_NAO_GUARDOU);}
+    return false;
+  }
+}
+// função apagarRascunho: recebe o id de um setlist e apaga o rascunho dele, do aparelho e da memória do app.
+function apagarRascunho(idShow){
+  delete rascunhosSoNaMemoria[idShow];
+  var mem=memoriaDasCopias();
+  try{if(mem)mem.removeItem(PREFIXO_RASCUNHO+idShow);}catch(e){}
+}
+// outra aba do app, no mesmo aparelho, mudou um rascunho: o Organizar desta aba se redesenha com ele (key null é a
+// memória inteira apagada)
+window.addEventListener('storage',function(e){
+  if(e.key===null||String(e.key).indexOf(PREFIXO_RASCUNHO)===0)pintarOrganizar();
+});
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -11301,6 +11348,40 @@ function verificar(){
       gT7.janelas.forEach(function(j){el('modais').appendChild(j);});
       pintarVersaoNova();
     }
+    // rascunho do organizar (plano 11 da Fase 3): guardar no aparelho, na memória de mentira
+    var gRz={memoria:memoriaDeTeste,soNaMemoria:rascunhosSoNaMemoria,avisou:avisouRascunho,pintar:pintarOrganizar};
+    try{
+      memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};avisouRascunho=false;
+      var rzG=rascunhoCom(rascunhoNovo(org(),'S'),org(),{'musicas/c/tomShow':'G'});
+      caso('sem rascunho guardado',lerRascunho('S'),null);
+      caso('guardar o rascunho',[guardarRascunho('S',rzG),memoriaDeTeste.getItem(PREFIXO_RASCUNHO+'S')!==null],[true,true]);
+      casoIgual('ler o rascunho guardado',lerRascunho('S'),rzG);
+      caso('o rascunho entra nas chaves apagadas no "Sair"',chavesDoRepertorio().indexOf(PREFIXO_RASCUNHO+'S')>=0,true);
+      apagarRascunho('S');
+      caso('apagar o rascunho',[lerRascunho('S'),memoriaDeTeste.getItem(PREFIXO_RASCUNHO+'S')],[null,null]);
+      memoriaDeTeste.setItem(PREFIXO_RASCUNHO+'S','{não é rascunho');
+      caso('rascunho estragado no aparelho vale como nenhum',lerRascunho('S'),null);
+      memoriaDeTeste.setItem(PREFIXO_RASCUNHO+'S','{"caminhos":[1]}');
+      caso('rascunho sem os caminhos vale como nenhum',lerRascunho('S'),null);
+      apagarRascunho('S');
+      // aparelho que não deixa guardar: o rascunho fica só enquanto o app está aberto, e o aviso aparece uma vez
+      memoriaDeTeste.recusar=2;
+      caso('aparelho sem espaço: não guarda e avisa',[guardarRascunho('S',rzG),el('toast').hidden,el('toast').textContent],
+        [false,false,'Não deu pra guardar o rascunho neste aparelho.']);
+      casoIgual('aparelho sem espaço: o rascunho continua enquanto o app está aberto',lerRascunho('S'),rzG);
+      el('toast').hidden=true;
+      caso('aparelho sem espaço de novo: não avisa outra vez',[guardarRascunho('S',rzG),el('toast').hidden],[false,true]);
+      caso('o aparelho voltou a guardar',[guardarRascunho('S',rzG),tem(rascunhosSoNaMemoria,'S'),memoriaDeTeste.getItem(PREFIXO_RASCUNHO+'S')!==null],
+        [true,false,true]);
+      apagarRascunho('S');
+      // outra aba mudou o rascunho: o Organizar se redesenha
+      var rzPintou=0;pintarOrganizar=function(){rzPintou++;};
+      window.dispatchEvent(new StorageEvent('storage',{key:PREFIXO_RASCUNHO+'S'}));
+      window.dispatchEvent(new StorageEvent('storage',{key:CHAVE_MENU}));
+      caso('outra aba muda o rascunho: o Organizar se redesenha; outra chave não',rzPintou,1);
+    }finally{
+      memoriaDeTeste=gRz.memoria;rascunhosSoNaMemoria=gRz.soNaMemoria;avisouRascunho=gRz.avisou;pintarOrganizar=gRz.pintar;
+    }
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
@@ -11323,10 +11404,13 @@ function verificar(){
 // tReabrir também volta ao de antes: os casos da recusa marcam e cancelam novas tentativas, e um tReabrir que sobrasse
 // deles faria o silêncio do banco (conexaoEmSilencio) achar que ainda há uma tentativa marcada
 window.setlistVerificar=function(){
-  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado,reabrir:tReabrir};
-  memoriaDeTeste=memoriaDeMentira(0);
+  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado,reabrir:tReabrir,
+    rascunhos:rascunhosSoNaMemoria,avisouRascunho:avisouRascunho};
+  // os rascunhos de verdade (no aparelho ou só na memória do app) não entram nos casos, e nenhum caso mexe neles
+  memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};
   try{return verificar();}
-  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;}
+  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;
+    rascunhosSoNaMemoria=g.rascunhos;avisouRascunho=g.avisouRascunho;}
 };
 
 // abre pela entrada guardada no aparelho (comoAbrir): quem entrou abre com o espelho e depois o que chegar do banco;
