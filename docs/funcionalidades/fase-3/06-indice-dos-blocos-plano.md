@@ -34,6 +34,7 @@ Uma função pura tira dos itens do setlist aberto a lista de blocos com a conta
 
 ## Como ficou com o Organizar com Salvar (PR #12, revisão de 24/12/2026)
 - O ramo do Organizar entrou: com o Organizar de um setlist aberto, `irParaBloco` não troca de modo nem pergunta nada; `rolarOrganizarAteBloco` desliga os filtros e a ordenação por coluna do Organizar (eles escondem os blocos, como a busca e os filtros na Lista), redesenha e rola `#tela-organizar` até a linha (ou o cartão) do bloco, logo abaixo do cabeçalho preso da tabela. O rascunho não muda.
+- Com uma música aberta pelo Organizar por cima, o toque num bloco fecha a música antes (passando por `podeSairDoForm`) e depois rola; e o índice continua com o rascunho (`arvoreDoRascunho`). Decisão do architect, escolhida pela recomendação, pendente de validação: Manoela.
 - No Organizar, o índice lê a tabela, e não o banco (`itensDoIndice`: `montarEstado(arvoreDaTabela(), setlistDoOrganizar()).itens`), e é redesenhado junto com ela (`pintarOrganizar`): um bloco novo, renomeado ou tirado no rascunho aparece no índice na hora. Fora do Organizar, volta a ser o do setlist aberto.
 
 ## Dados e publicação

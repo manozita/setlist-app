@@ -93,3 +93,8 @@ Chave `setlist-app:v2:rascunho:<idShow>` no `localStorage`, com o valor:
 - O índice, no Organizar, mostra os blocos do rascunho e é redesenhado junto com a tabela.
 - "Pendências" com o rascunho mudado: depois de "Descartar" ou "Salvar" em "Sair sem salvar?", a Lista abre com o filtro de pendências ligado (`abrirPendencias` passa o próprio destino para `podeSairDoOrganizar`).
 - Ajuda e tutorial: "Organizar" saiu do menu da miniatura e foi para o alto da Lista; o passo 9 usa o texto do plano 09.
+
+## Correções da segunda revisão do merge (24/12/2026)
+- Bloco do índice tocado com uma música aberta pelo Organizar por cima (computador): a música fecha primeiro, passando por `podeSairDoForm`; com o formulário alterado, nada muda (a música, o formulário e os filtros ficam). Depois, rola o Organizar até o bloco, como sem a música. Decisão do architect, escolhida pela recomendação, pendente de validação: Manoela.
+- O índice mostra o rascunho sempre que a pessoa está no Organizar de um setlist, mesmo com a música aberta por cima (`arvoreDoRascunho`, a mesma regra de `arvoreDaTabela`: `arvoreComRascunho` com `caminhosParaSalvar`). O redesenho do Organizar passa a árvore já montada para o índice.
+- `setlistVerificar()` com o Organizar aberto não mexe mais na tela: a tela do Organizar e a rolagem da página voltam como estavam, e o Organizar, o índice e a marca de rascunho são redesenhados depois que os rascunhos de verdade voltam.

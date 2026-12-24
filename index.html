@@ -5136,17 +5136,18 @@ function botaoDeBloco(b,depois){
   bt.onclick=function(){if(depois)depois();irParaBloco(b.id);};
   return bt;
 }
-// função itensDoIndice: devolve os itens de onde o índice tira os blocos: no Organizar de um setlist, os da tabela
-// (o banco com o rascunho por cima), para um bloco novo, renomeado ou tirado no rascunho aparecer como na tabela;
-// fora dele, os do setlist aberto.
-function itensDoIndice(){
-  return noOrganizarDeSetlist()?montarEstado(arvoreDaTabela(),setlistDoOrganizar()).itens:estado.itens;
+// função itensDoIndice: recebe, se quem chama já tem, a árvore do banco com o rascunho por cima, e devolve os itens de
+// onde o índice tira os blocos: no Organizar de um setlist, mesmo com uma música aberta por cima, os do rascunho
+// (arvoreDoRascunho), para um bloco novo, renomeado ou tirado no rascunho aparecer como na tabela; fora dele, os do
+// setlist aberto.
+function itensDoIndice(arvRascunho){
+  return noOrganizarDeSetlist()?montarEstado(arvRascunho||arvoreDoRascunho(),setlistDoOrganizar()).itens:estado.itens;
 }
-// função pintarIndice: desenha o índice do menu lateral e mostra ou esconde o botão "Ir para" da Lista. Roda a cada
-// renderLista e a cada redesenho do Organizar, então acompanha o que chega de outros aparelhos, o rascunho e a troca de
-// setlist.
-function pintarIndice(){
-  var blocos=blocosDoSetlist(itensDoIndice()),c=el('menu-blocos');
+// função pintarIndice: recebe, opcional, a árvore com o rascunho já montada (o redesenho do Organizar passa a dele) e
+// desenha o índice do menu lateral e mostra ou esconde o botão "Ir para" da Lista. Roda a cada renderLista e a cada
+// redesenho do Organizar, então acompanha o que chega de outros aparelhos, o rascunho e a troca de setlist.
+function pintarIndice(arvRascunho){
+  var blocos=blocosDoSetlist(itensDoIndice(arvRascunho)),c=el('menu-blocos');
   c.innerHTML='';
   blocos.forEach(function(b){c.appendChild(botaoDeBloco(b));});
   // no Palco o índice some: o Palco mostra só as prontas, com outros blocos
@@ -5156,8 +5157,18 @@ function pintarIndice(){
 // função irParaBloco: leva a Lista até o bloco. Vindo de outro modo, troca para a Lista antes (trocarModo já pergunta se
 // há formulário aberto). A busca e os filtros escondem os blocos, então são desligados antes de rolar.
 // No Organizar de um setlist, tocar num bloco não é sair (documentos 06 e 11): rola o Organizar até ele, sem perguntar.
+// Com uma música aberta pelo Organizar por cima, ela fecha antes, senão a tabela rolaria escondida atrás dela; o
+// formulário alterado segura (podeSairDoForm), e aí nada muda. Decisão do architect, escolhida pela recomendação,
+// pendente de validação: Manoela.
 function irParaBloco(id){
-  if(noOrganizarDeSetlist()){rolarOrganizarAteBloco(id);return;}
+  if(noOrganizarDeSetlist()){
+    if(!el('tela-musica').hidden){
+      if(!podeSairDoForm())return;
+      fecharMusica();
+      if(!el('tela-musica').hidden)return;
+    }
+    rolarOrganizarAteBloco(id);return;
+  }
   if(!irParaALista())return;
   el('busca').value='';filtro=[];filtroSituacao='todas';
   retomarTutorial();
@@ -6187,8 +6198,9 @@ function pintarOrganizar(){
   ajustarEtiquetas();
   tela.scrollTop=rolagem;
   pintarNovaOrg();
-  // o índice do menu acompanha a tabela: um bloco novo, renomeado ou tirado no rascunho muda nele também
-  pintarIndice();
+  // o índice do menu acompanha a tabela: um bloco novo, renomeado ou tirado no rascunho muda nele também. No rascunho,
+  // a árvore da tabela já é a do índice e vai junto, para não ser montada de novo
+  pintarIndice(noRascunho()?arv:null);
   if(editandoOrg){
     var botao=null;
     Array.prototype.forEach.call(el('o-corpo').querySelectorAll('[data-chave]'),function(b){
@@ -6816,7 +6828,13 @@ function arvoreComRascunho(arv,caminhos){
 // gravaria (caminhosParaSalvar): o campo de uma música ou de um item que outra pessoa apagou faria a música ou o item
 // aparecer pela metade.
 function arvoreDaTabela(){
-  if(!arvore||!noRascunho())return arvore;
+  return noRascunho()?arvoreDoRascunho():arvore;
+}
+// função arvoreDoRascunho: devolve o banco com o rascunho do setlist por cima sempre que a pessoa está no Organizar de
+// um setlist, mesmo com a tela da música aberta por cima (o índice dos blocos continua com o rascunho); fora dele, o
+// próprio banco. A mesma regra de arvoreDaTabela: só entra por cima o que o "Salvar" gravaria.
+function arvoreDoRascunho(){
+  if(!arvore||!noOrganizarDeSetlist())return arvore;
   var id=setlistDoOrganizar(),r=lerRascunho(id);
   return r?arvoreComRascunho(arvore,caminhosParaSalvar(arvore,r,id)):arvore;
 }
@@ -11355,7 +11373,7 @@ function verificar(){
     filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
     hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg,entrada:entrada,renovando:renovando,
-    noOrganizar:noOrganizar};
+    noOrganizar:noOrganizar,telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow};
   // o Organizar que o músico deixou aberto não entra nos casos: com ele, a tabela gravaria no rascunho (noRascunho), e
   // não no banco de mentira. Os casos que precisam dele o abrem
   noOrganizar=false;
@@ -12757,6 +12775,25 @@ function verificar(){
       caso('bloco do índice no Organizar: fica, sem perguntar, sem filtro nem ordenação, com o bloco na tela',
         [modoAtual,noOrganizar,rzPerguntou,temFiltroOrg(),ordemOrg.coluna,!!el('o-corpo').querySelector('[data-item="x9"]'),!!lerRascunho('S')],
         ['organizar',true,0,false,'',true,true]);
+      // revisão 7: com uma música aberta pelo Organizar por cima, o índice continua com o rascunho, mesmo quando chega
+      // uma mudança (atualizarTela), e o toque num bloco fecha a música antes de rolar
+      abrirPelaTabela('c');atualizarTela();
+      caso('índice com a música aberta pelo Organizar: mostra o rascunho',rzIndice(),['Começo','Fim']);
+      filtrosOrg.genero='Rock';
+      irParaBloco('x9');
+      caso('bloco tocado com a música aberta pelo Organizar: fecha a música e rola, sem filtro, no Organizar',
+        [el('tela-musica').hidden,modoAtual,noOrganizar,temFiltroOrg(),!!el('o-corpo').querySelector('[data-item="x9"]')],
+        [true,'organizar',true,false,true]);
+      // o formulário alterado segura: a música fica aberta e os filtros ficam como estavam. Só roda se o músico não
+      // tiver um formulário aberto
+      if(gTab.form){
+        abrirPelaTabela('c');abrirForm();el('f-titulo').value='Céu (ao vivo)';filtrosOrg.genero='Rock';
+        irParaBloco('x9');
+        caso('bloco tocado com o formulário alterado: a música e o formulário ficam, e os filtros também',
+          [el('tela-musica').hidden,el('m-form').hidden,el('f-titulo').value,filtrosOrg.genero,modoAtual],
+          [false,false,'Céu (ao vivo)','Rock','organizar']);
+        fecharForm();esconderMusica();el('toast').hidden=true;filtrosOrg=filtrosVazios();
+      }
       rzSair='descartar';trocarModo('lista');
       caso('fora do Organizar, o índice volta a ser o do banco',rzIndice(),['Abre']);
       // "Pendências" com o rascunho mudado: depois de "Descartar" ou de "Salvar", a Lista abre com o filtro ligado. A
@@ -12855,9 +12892,9 @@ function verificar(){
     renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
     if(!el('tela-musica').hidden)renderMusica(true);
     pintarSeletor();
-    // o Organizar, se estiver aberto, volta a mostrar os dados de verdade
-    noOrganizar=g.noOrganizar;
-    pintarOrganizar();
+    // o Organizar que estava aberto volta à frente, e a página continua sem rolar por baixo dele. O redesenho dele,
+    // com o rascunho de verdade, fica para setlistVerificar, depois de devolver a memória dos rascunhos
+    noOrganizar=g.noOrganizar;el('tela-organizar').hidden=g.telaOrg;document.body.style.overflow=g.rolar;
   }
   return falhas;
 }
@@ -12877,7 +12914,10 @@ window.setlistVerificar=function(){
   try{return verificar();}
   finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;
     rascunhosSoNaMemoria=g.rascunhos;avisouRascunho=g.avisouRascunho;
-    tutorialEsperando=g.tutorial;tutorialAberto=g.tutAberto;tutorialFeitoAqui=g.tutFeito;tutorialNasVerificacoes=false;}
+    tutorialEsperando=g.tutorial;tutorialAberto=g.tutAberto;tutorialFeitoAqui=g.tutFeito;tutorialNasVerificacoes=false;
+    // com os rascunhos de verdade de volta, o Organizar (se aberto), o índice dos blocos e a marca de rascunho do botão
+    // "Organizar" são redesenhados com eles: durante os casos, liam a memória de mentira
+    marcarModo();pintarOrganizar();}
 };
 
 // abre pela entrada guardada no aparelho (comoAbrir): quem entrou abre com o espelho e depois o que chegar do banco;
