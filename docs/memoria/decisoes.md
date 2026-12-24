@@ -4,7 +4,7 @@ Só as decisões que valem hoje.
 
 ## Produto
 - O banco é fechado só para a banda, com login por e-mail e senha ligado a um integrante. Qualquer integrante libera e tira acesso, e o app nunca pede a senha de novo por tempo (24/12/2026; antes era banco aberto e "Quem é você?" sem senha, mudou porque as cifras precisam ficar só com a banda e ninguém pode marcar o treino de outro)
-- Os textos novos que o músico vê ficam como foram escritos e são ajustados quando soarem estranhos no uso, sem revisão um a um antes de publicar (23/12/2026)
+- Os textos e telas novos seguem o padrão de Manoela (regras 10 a 12 da `frontend-developer`: direto, sucinto, rótulo de uma palavra, verbo no botão, sem texto de ajuda em cinza, mesmo dado com o mesmo desenho); são propostos no rascunho da tela e aprovados de uma vez, sem revisão um a um, e ajustados quando soarem estranhos no uso (23/12/2026)
 - Sem internet o app só mostra o repertório guardado: nada se altera e nada fica guardado para enviar depois (23/12/2026)
 
 ## Palco e música

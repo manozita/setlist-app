@@ -69,6 +69,60 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 /* no celular os filtros de pessoa e de situação ficam atrás do botão "Filtrar", ao lado da busca, como no Organizar
    (plano 06 da Fase 2); continuam valendo fechados. A partir de 720 px o botão some e as fileiras voltam (bloco @media) */
 #btn-filtrar-lista{flex:0 0 auto;white-space:nowrap}
+/* "Ir para" (plano 06 da Fase 3): no celular, ao lado de "Filtrar"; no computador o índice fica no menu lateral */
+#btn-ir-para{flex:0 0 auto;white-space:nowrap}
+/* um bloco do índice: título à esquerda, cortado com reticências, e o número de músicas à direita */
+.bloco-ir{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--toque);padding:0 12px;border:0;
+  border-radius:10px;background:transparent;color:var(--tinta);font-size:16px;font-weight:600;text-align:left}
+.bloco-ir:hover{background:var(--papel)}
+.bloco-ir-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bloco-ir-n{flex:0 0 auto;color:var(--tinta2);font-variant-numeric:tabular-nums}
+.ir-para-lista{display:flex;flex-direction:column;gap:4px}
+/* Ajuda (plano 09 da Fase 3): a miniatura é a tela de verdade em tamanho real (390 px no celular, 1000 px no computador),
+   reduzida por ajustarMinis. O transform faz o menu fixo da miniatura ficar preso a ela, e não à janela */
+.ajuda-temas{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ajuda-tema{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--toque);padding:0 8px;border:0;border-radius:10px;
+  background:transparent;color:var(--tinta);font-size:16px;font-weight:600;text-align:left}
+.ajuda-tema:hover{background:var(--papel)}
+.ajuda-tema-n{flex:0 0 24px;color:var(--tinta2);font-variant-numeric:tabular-nums;text-align:right}
+.ajuda-pos{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+.ajuda-titulo{margin:0 0 12px;font-size:20px}
+.ajuda-titulo:focus{outline:none}
+.ajuda-frase{margin:12px 0 16px;font-size:16px;line-height:1.5}
+.ajuda-mini{position:relative;overflow:hidden;border:1px solid var(--linha);border-radius:12px;background:var(--papel)}
+.ajuda-tela{position:relative;width:390px;height:560px;overflow:hidden;transform-origin:0 0;background:var(--papel);pointer-events:none}
+.ajuda-mini.larga .ajuda-tela{width:1000px;height:520px;padding-left:var(--menu-l)}
+/* a música, no computador, aparece sozinha e mais estreita, como o lado da música */
+.ajuda-mini.larga .ajuda-tela.so-musica{width:700px;padding-left:0}
+.ajuda-lista{container:lista / inline-size}
+.ajuda-tela .topo{position:static}
+.ajuda-tela .lista{list-style:none;margin:0;padding-bottom:80px}
+.ajuda-tela{--menu-l:232px}
+.ajuda-tela .rodape{position:absolute}
+/* o menu recolhido do aparelho não vale para o menu da miniatura, que não tem ícones */
+.menu-recolhido .ajuda-tela .rodape .rot{display:inline}
+.menu-recolhido .ajuda-tela .rodape>button{justify-content:flex-start;padding:0 12px}
+.ajuda-tela .ajuda-setlist{flex:1;min-width:0;min-height:var(--toque);padding:0 8px;border-radius:10px;border:1px solid var(--linha);
+  background:var(--papel);display:flex;flex-direction:column;justify-content:center}
+.ajuda-busca{flex:1;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);display:flex;align-items:center;
+  padding:0 12px;color:var(--tinta2)}
+.ajuda-tela .busca-caixa .texto-btn{display:flex;align-items:center}
+.ajuda-blocos{display:flex;flex-direction:column;margin:-4px 0 0 12px}
+.ajuda-blocos .bloco-ir{font-size:14px}
+.ajuda-pend{position:relative}
+.ajuda-so-largo .rot{display:inline}
+.ajuda-musica{position:relative;height:100%;background:var(--palco-fundo);color:var(--palco-tinta)}
+.ajuda-musica .m-rodape{display:flex;align-items:center}
+.ajuda-musica .m-rodape .nav,.ajuda-musica .m-rodape .tam,.ajuda-musica .m-importar{display:flex;align-items:center;justify-content:center}
+.ajuda-musica .aba{display:flex;align-items:center;justify-content:center}
+.ajuda-musica .m-rodape .ajuda-proxima{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
+/* o destaque mostra onde tocar; pulsa só para quem não pediu menos movimento */
+.ajuda-alvo{outline:3px solid var(--brasa);outline-offset:3px;border-radius:10px}
+@media (prefers-reduced-motion:no-preference){
+  .ajuda-alvo{animation:ajuda-pulso 1.6s ease-in-out infinite}
+  @keyframes ajuda-pulso{50%{outline-offset:7px}}
+}
+#menu-blocos{display:none}
 #topo-lista:not(.filtros-abertos) .chips{display:none}
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 
@@ -155,6 +209,17 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   background:transparent;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
   white-space:nowrap;line-height:16px}
 .rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
+/* botão de pendências (plano 07 da Fase 3). No celular, o nome curto e o número num selo no canto de cima, por fora
+   do botão (o menu tem 8 px de folga em cima). Com o botão "Pendências", o menu de baixo passou a ter um botão a mais:
+   os botões ficam com a largura do próprio nome (e não todos iguais), o seletor fica com o que sobra, e a folga entre
+   eles é menor, para caberem em 360 px */
+.rodape{gap:4px}
+.rodape>button{flex:0 1 auto;padding-inline:6px}
+#btn-pendencias{position:relative}
+.contador{font-variant-numeric:tabular-nums}
+.contador:empty{display:none}
+.rodape .contador{position:absolute;top:-6px;right:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;
+  background:var(--brasa);color:var(--cartao);font-size:12px;line-height:18px;text-align:center}
 /* o modo atual tem fundo de papel e uma barra escura em cima (no computador, à esquerda); o Palco, que já é cheio,
    ganha só a barra */
 .rodape>button[aria-current="page"]{background:var(--papel);box-shadow:inset 0 3px 0 var(--tinta)}
@@ -162,7 +227,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .rodape .ico{display:none;flex:0 0 auto}
 .rodape svg.ico,.set-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* o seletor de setlist no menu: no celular é o primeiro item da linha, com o rótulo em cima do nome */
-.menu-setlist{flex:1.4 1 0;min-width:0;display:flex}
+.menu-setlist{flex:1.4 1 0;min-width:64px;display:flex}
 .menu-rot,.menu-resumo{display:none}
 #btn-setlist{flex:1;min-width:0;min-height:var(--toque);padding:0 8px;border-radius:10px;border:1px solid var(--linha);
   background:var(--papel);display:flex;align-items:center;gap:4px;text-align:left}
@@ -180,7 +245,7 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .set-seta{flex:0 0 auto;width:16px;height:16px;transform:rotate(180deg)}
 /* no celular "Todas as músicas" e os Ajustes ficam na folha do seletor; em "Todas as músicas" é o botão do setlist
    que fica marcado na linha do menu */
-#btn-ajustes,#btn-musicas,.menu-sep{display:none}
+#btn-ajustes,#btn-ajuda,#btn-musicas,.menu-sep{display:none}
 .modo-musicas #btn-setlist{border:2px solid var(--tinta)}
 .menu-topo{display:none}
 /* com uma música aberta o menu sai da frente: no celular a tela é toda da letra e da cifra */
@@ -339,6 +404,8 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 body.sem-entrada #rodape-lista,body.sem-entrada #seletor,body.sem-entrada #tela-lista,body.sem-entrada #alca-lista,
 body.sem-entrada #tela-musica,body.sem-entrada #tela-organizar,body.sem-entrada #tela-palco,
 body.sem-entrada #modais{display:none!important}
+/* sem o menu lateral, a tela Entrar não guarda o recuo dele no computador */
+body.sem-entrada{padding-left:0}
 body.sem-entrada #tela-entrar{display:flex;justify-content:center;flex:1 1 auto;width:100%;
   padding-block:48px calc(24px + env(safe-area-inset-bottom,0px))}
 /* sem o menu de baixo, o aviso fica perto da borda */
@@ -739,8 +806,16 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .rodape>button:not(.forte):not([aria-current]){font-weight:600}
   .rodape>button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--tinta)}
   .rodape .ico{display:block}
-  #btn-ajustes{display:flex;margin-top:auto}
+  #btn-ajuda{display:flex;margin-top:auto}
+  #btn-ajustes{display:flex}
   #btn-musicas{display:flex}
+  /* o índice dos blocos fica logo abaixo de "Lista", recuado, e rola junto com o menu quando há muitos blocos */
+  #menu-blocos{display:flex;flex-direction:column;gap:0;flex:0 1 auto;min-height:0;overflow-y:auto;margin:-4px 0 0 12px}
+  #menu-blocos .bloco-ir{font-size:14px}
+  .menu-recolhido #menu-blocos{display:none}
+  #btn-pendencias .rot{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
+  /* no computador o número fica na linha, à direita do nome, sem selo */
+  .rodape .contador{position:static;min-width:0;height:auto;padding:0;background:none;color:var(--brasa);font-size:14px;line-height:inherit}
   .menu-sep{display:block;width:100%;margin:8px 0;border:0;border-top:1px solid var(--linha)}
   .modo-musicas #btn-setlist{border:1px solid var(--linha)}
   .modo-musicas #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
@@ -775,7 +850,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   /* a Lista ocupa o espaço ao lado do menu */
   #tela-lista{padding-bottom:24px}
   /* no computador os filtros da Lista ficam sempre à vista, sem o botão "Filtrar" */
-  #btn-filtrar-lista{display:none}
+  #btn-filtrar-lista,#btn-ir-para{display:none}
   #topo-lista:not(.filtros-abertos) .chips{display:flex}
   #tela-lista .gutter{padding-inline:40px}
   #tela-lista .faixa{margin-inline:-40px;padding-inline:40px}
@@ -847,8 +922,14 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </div>
   <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span></button>
   <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <!-- índice dos blocos (plano 06 da Fase 3): só no computador; desenhado por pintarIndice -->
+  <div id="menu-blocos" role="group" aria-label="Partes do setlist" hidden></div>
+  <!-- pendências (plano 07 da Fase 3), com o número. "Minhas pendências" não cabe na largura padrão do menu lateral:
+       o nome que aparece é "Pendências", e o leitor de tela lê "Minhas pendências" -->
+  <button id="btn-pendencias" aria-label="Minhas pendências"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M6.2 9.2l2 2 3.6-4"/></svg><span class="rot">Pendências</span><span class="contador" id="pend-n" aria-hidden="true"></span></button>
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
+  <button id="btn-ajuda" aria-label="Ajuda"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><path d="M9 12.6v.1"/></svg><span class="rot">Ajuda</span></button>
   <button id="btn-ajustes" aria-label="Ajustes"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h6M13 5h2M3 13h2M9 13h6"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg><span class="rot">Ajustes</span></button>
   <div class="alca" id="alca-menu" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Largura do menu" aria-controls="rodape-lista" title="Arraste para mudar a largura. Dois cliques voltam ao tamanho padrão."></div>
 </nav>
@@ -863,7 +944,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <div class="sel-corpo">
       <ul id="sel-lista"></ul>
       <button class="b-largo" id="sel-novo">Novo setlist</button>
-      <div class="sel-pe"><button class="texto-btn" id="sel-musicas">Todas as músicas</button><button class="texto-btn" id="sel-ajustes">Ajustes</button></div>
+      <div class="sel-pe"><button class="texto-btn" id="sel-musicas">Todas as músicas</button><button class="texto-btn" id="sel-ajuda">Ajuda</button><button class="texto-btn" id="sel-ajustes">Ajustes</button></div>
     </div>
   </section>
 </div>
@@ -884,6 +965,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <div class="busca-caixa">
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
       <button class="texto-btn" id="btn-filtrar-lista" aria-expanded="false" aria-controls="chips chips-situacao">Filtrar</button>
+      <button class="texto-btn" id="btn-ir-para" aria-haspopup="dialog" hidden>Ir para</button>
     </div>
     <div class="chips" id="chips"></div>
     <div class="chips" id="chips-situacao"></div>
@@ -1059,13 +1141,18 @@ function itemDeMusica(arv,idItem,ordem,idMusica,pos){
     // o tom em que a cifra guardada está escrita e a casa do capotraste dela; ausentes valem o tom original e sem capotraste
     tomCifra:String(m.tomCifra||''),capoCifra:capoSeguro(m.capoCifra)};
 }
+// função pessoaDoBanco: recebe o id e o registro de uma pessoa do banco e devolve a pessoa como as telas usam
+// ({id, nome, cor, ordem, tipos}). É a regra única de ler uma pessoa: montarEstado e opcoesDeRegras usam esta função.
+function pessoaDoBanco(id,p){
+  p=p||{};
+  return {id:id,nome:p.nome||'',cor:corSegura(p.cor),ordem:p.ordem||0,tipos:tiposSeguros(p.tipos)};
+}
 // função montarEstado: recebe a árvore do banco e o id de um show e devolve o estado que as telas leem
 // (show, pessoas em ordem e itens em ordem, cada música com os campos do banco, o id do item e o musicaId).
 function montarEstado(arv,id){
   arv=arv||{};
   var sh=(arv.shows||{})[id]||{};
-  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){
-    var p=arv.pessoas[k];return {id:k,nome:p.nome||'',cor:corSegura(p.cor),ordem:p.ordem||0};}).sort(porOrdem);
+  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){return pessoaDoBanco(k,arv.pessoas[k]);}).sort(porOrdem);
   var pos={};pessoas.forEach(function(p,i){pos[p.id]=i;});
   var doShow=(arv.itens||{})[id]||{},itens=[];
   Object.keys(doShow).forEach(function(k){
@@ -1102,8 +1189,8 @@ function atualizarTela(){
   if(!idShowAberto||!arvore||!(arvore.shows||{})[idShowAberto])idShowAberto=escolherShow(arvore&&arvore.shows,hoje());
   estado=montarEstado(arvore,idShowAberto);
   temAtualizacao=false;
-  // filtro de quem deixou de existir ou de participar do setlist aberto sai sozinho
-  filtro=filtro.filter(function(f){return quemParticipa().some(function(q){return q.id===f;});});
+  // filtro de quem deixou de existir, de participar do setlist aberto ou de aparecer nos filtros de quem canta sai sozinho
+  filtro=filtro.filter(function(f){return quemPodeCantar(quemParticipa(),null).some(function(q){return q.id===f;});});
   // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
   if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();pintarBotaoOrganizar();
@@ -1967,6 +2054,8 @@ function apagarDoAparelho(){
   if(noOrganizar)fecharOrganizar();
   if(seletorAberto)fecharSeletor();
   el('modais').innerHTML='';
+  // os filtros e a busca de quem saiu não passam para a próxima pessoa que entrar neste aparelho
+  filtroSituacao='todas';filtro=[];filtrosOrg=filtrosVazios();el('busca').value='';
   modoAtual='lista';marcarModo();
   atualizarTela();
   mostrarEntrar();
@@ -2511,8 +2600,7 @@ function opcoesDeRegras(arv,regras){
   arv=arv||{};regras=regras||{pessoas:null,generos:null};
   var doBanco=arv.musicas||{},nomes=arv.generos||{},comMusica={};
   Object.keys(doBanco).forEach(function(k){var id=idDeGenero(doBanco[k].genero);if(id)comMusica[id]=true;});
-  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){
-    var q=arv.pessoas[k];return {id:k,nome:q.nome||'',cor:corSegura(q.cor),ordem:q.ordem||0};}).sort(porOrdem)
+  var pessoas=Object.keys(arv.pessoas||{}).map(function(k){return pessoaDoBanco(k,arv.pessoas[k]);}).sort(porOrdem)
     .map(function(q){return {id:q.id,nome:q.nome,cor:q.cor,marcado:!regras.pessoas||tem(regras.pessoas,q.id)};});
   var ids=Object.keys(nomes).filter(function(id){return tem(comMusica,id);});
   Object.keys(regras.generos||{}).forEach(function(id){if(ids.indexOf(id)<0)ids.push(id);});
@@ -3299,6 +3387,11 @@ var NOME_SITUACAO={treino:'Treino individual',ensaio:'Ensaio',pronta:'Pronta'};
 var CHAVE_QUEM=CHAVE2+':quem';
 // TXT_SEM_NOME: para a conta cujo nome foi tirado de Ajustes (a pessoa entrou, mas não está mais na banda).
 var TXT_SEM_NOME='Seu nome não está mais na banda. Peça a alguém da banda para liberar você de novo.';
+// função avisoSemQuem: avisa por que não há pessoa da conta. Sem entrada (o espelho só para ler, na estreia sem
+// internet), o nome não saiu da banda: a pessoa só não entrou, e o aviso é o da tela Entrar sem conexão.
+function avisoSemQuem(){
+  aviso(entrada?TXT_SEM_NOME:TXT_SEM_CONEXAO_ENTRAR);
+}
 // filtroSituacao: 'todas', uma situação ou 'pend' (minhas pendências).
 // pintarSituacao: redesenha a janela de situação quando ela está aberta e chega mudança.
 var filtroSituacao='todas', pintarSituacao=null;
@@ -3316,16 +3409,48 @@ function quemValido(id,pessoas){
 function quemSou(){
   return quemValido(entrada?entrada.pessoa:'',estado.pessoas);
 }
+// função tiposSeguros: recebe o mapa de tipos de uma pessoa, como veio do banco, e devolve {cantor, musicista}.
+// Sem tipo guardado (todos os integrantes de antes do plano 07 da Fase 3), inválido ou sem nenhum marcado vale como
+// Musicista: quem participa de tudo, para nunca esconder uma pendência.
+function tiposSeguros(t){
+  var c=!!(t&&typeof t==='object'&&t.cantor===true),m=!!(t&&typeof t==='object'&&t.musicista===true);
+  return (c||m)?{cantor:c,musicista:m}:{cantor:false,musicista:true};
+}
+// função cantaNa: recebe uma música e o id de uma pessoa e diz se ela está em "quem canta". Aceita a lista da tela
+// (estado.itens) e o mapa do banco (arvore.musicas), porque as duas formas chegam até aqui.
+function cantaNa(musica,id){
+  var c=musica&&musica.cantores;
+  if(!c)return false;
+  return Array.isArray(c)?c.indexOf(id)>=0:tem(c,id);
+}
+// função participaDa: recebe uma pessoa e uma música e diz se a pessoa participa dela: o Musicista, sempre; quem é
+// só Cantor, só quando está em "quem canta" (decisão de Manoela em 23/12/2026).
+function participaDa(p,musica){
+  return tiposSeguros(p&&p.tipos).musicista||cantaNa(musica,p&&p.id);
+}
+// função quemPodeCantar: recebe as pessoas e uma música (ou null) e devolve quem aparece para escolher em "quem canta":
+// quem é Cantor e quem já está em "quem canta" dessa música (dado antigo continua à vista para poder ser desmarcado).
+// Enquanto ninguém da banda tem Cantor marcado (logo depois da entrega do plano 07), aparecem todos, como antes,
+// para ninguém ficar sem poder escolher quem canta.
+function quemPodeCantar(pessoas,musica){
+  var algum=(pessoas||[]).some(function(p){return tiposSeguros(p.tipos).cantor;});
+  return (pessoas||[]).filter(function(p){return !algum||tiposSeguros(p.tipos).cantor||cantaNa(musica,p.id);});
+}
 // função juntarNomes: recebe uma lista de nomes e devolve o texto corrido ("PH e Jonas", "Leo, PH e Jonas").
 function juntarNomes(nomes){
   return nomes.length>1?nomes.slice(0,-1).join(', ')+' e '+nomes[nomes.length-1]:nomes.join('');
 }
-// função resumoTreino: recebe uma música e as pessoas e devolve quantos marcaram o treino, o total de integrantes
-// e os nomes de quem falta. Só conta quem existe em pessoas: marcação de quem saiu é ignorada, e integrante novo falta.
+// função resumoTreino: recebe uma música e as pessoas e devolve quantos marcaram o treino, o total e os nomes de quem
+// falta. Só conta quem existe em pessoas e participa da música (participaDa): marcação de quem saiu é ignorada,
+// integrante novo falta, e quem é só Cantor fica de fora das músicas em que não canta.
 function resumoTreino(musica,pessoas){
-  var treino=(musica&&musica.treino)||{},faltam=[],marcaram=0;
-  (pessoas||[]).forEach(function(p){if(treino[p.id])marcaram++;else faltam.push(p.nome);});
-  return {marcaram:marcaram,total:(pessoas||[]).length,faltam:faltam};
+  var treino=(musica&&musica.treino)||{},faltam=[],marcaram=0,total=0;
+  (pessoas||[]).forEach(function(p){
+    if(!participaDa(p,musica))return;
+    total++;
+    if(treino[p.id])marcaram++;else faltam.push(p.nome);
+  });
+  return {marcaram:marcaram,total:total,faltam:faltam};
 }
 // função rotuloSituacao: recebe uma música e as pessoas e devolve o texto do selo ("Treino individual · 2 de 5", "Ensaio").
 function rotuloSituacao(musica,pessoas){
@@ -3343,7 +3468,7 @@ function caminhosDeTreino(idMusica,quem,marcado){
 // banda, não grava e avisa. Devolve uma promessa com verdadeiro se guardou.
 function marcarTreino(idMusica,marcado){
   var quem=quemSou();
-  if(!quem){aviso(TXT_SEM_NOME);return Promise.resolve(false);}
+  if(!quem){avisoSemQuem();return Promise.resolve(false);}
   if(!musicaExiste(arvoreDaTabela(),idMusica))return Promise.resolve(false);
   return gravarDaTabela(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
 }
@@ -3377,11 +3502,18 @@ function mudarSituacao(idMusica,nova,confirmado){
 function filtrarPorSituacao(lista,situacao){
   return lista.filter(function(m){return situacaoDe(m)===situacao;});
 }
-// função minhasPendencias: recebe uma lista de músicas e o id de uma pessoa e devolve as que estão em treino
-// e que ela ainda não marcou. Sem pessoa, não há pendência.
+// função minhasPendencias: recebe uma lista de músicas e o id de uma pessoa e devolve as que estão em treino, de que
+// ela participa e que ela ainda não marcou. Sem pessoa, não há pendência. Pessoa que não está na banda aberta conta
+// como Musicista, como quem não tem tipo.
 function minhasPendencias(lista,quem){
   if(!quem)return [];
-  return filtrarPorSituacao(lista,'treino').filter(function(m){return !(m.treino||{})[quem];});
+  var p=pessoa(quem)||{id:quem};
+  return filtrarPorSituacao(lista,'treino').filter(function(m){return !(m.treino||{})[quem]&&participaDa(p,m);});
+}
+// função contarPendencias: recebe os itens de um setlist e o id de uma pessoa e devolve quantas pendências ela tem
+// nele (só as músicas contam). É o número do botão de pendências do menu.
+function contarPendencias(itens,quem){
+  return minhasPendencias((itens||[]).filter(function(it){return it.tipo==='musica';}),quem).length;
 }
 // função passaNoFiltroDeSituacao: diz se uma música aparece com o filtro de situação escolhido na lista.
 function passaNoFiltroDeSituacao(m){
@@ -3402,7 +3534,8 @@ function modalSituacao(idMusica){
     m.querySelector('h2').textContent=mus.titulo||'Sem título';
     var h='<p class="confirma-txt" style="color:var(--tinta2);font-size:14px">'+esc(rotuloSituacao(mus,estado.pessoas))+
       (sit==='treino'&&r.faltam.length?' · '+(r.faltam.length===1?'falta ':'faltam ')+esc(juntarNomes(r.faltam)):'')+'</p>'+
-      '<div class="treinos">'+estado.pessoas.map(function(p){
+      // só aparece quem participa da música (plano 07 da Fase 3): quem é só Cantor fica fora das que não canta
+      '<div class="treinos">'+estado.pessoas.filter(function(p){return participaDa(p,mus);}).map(function(p){
         var marcou=!!(mus.treino||{})[p.id],sou=p.id===eu;
         var dentro='<span class="ponto" style="background:'+esc(p.cor)+'"></span><span class="nome">'+esc(p.nome)+
           (sou?' (você)':'')+'</span><span class="feito">'+(marcou?'treinou':'falta')+'</span>';
@@ -3428,7 +3561,7 @@ function modalSituacao(idMusica){
       if(focoSit?b.dataset.sit===focoSit:b.dataset.id===focoId)b.focus();});
     Array.prototype.forEach.call(m.querySelectorAll('button.treino-linha'),function(b){
       b.onclick=function(){
-        if(!eu){aviso(TXT_SEM_NOME);return;}
+        if(!eu){avisoSemQuem();return;}
         marcarTreino(idMusica,b.getAttribute('aria-pressed')!=='true');
       };
     });
@@ -3476,7 +3609,7 @@ function renderFiltrosDeSituacao(){
     b.setAttribute('aria-pressed',filtroSituacao===f[0]?'true':'false');
     b.onclick=function(){
       // "minhas pendências" precisa da pessoa da conta na banda
-      if(f[0]==='pend'&&!quemSou()){aviso(TXT_SEM_NOME);return;}
+      if(f[0]==='pend'&&!quemSou()){avisoSemQuem();return;}
       filtroSituacao=f[0];renderChips();renderLista();
     };
     c.appendChild(b);
@@ -4779,7 +4912,8 @@ el('btn-filtrar-lista').onclick=function(){filtrosAbertosLista=!filtrosAbertosLi
 function renderChips(){
   var c=el('chips');c.innerHTML='';
   // os filtros de pessoa mostram só quem participa do setlist aberto
-  quemParticipa().forEach(function(p){
+  // os filtros de quem canta mostram só quem pode cantar (plano 07 da Fase 3)
+  quemPodeCantar(quemParticipa(),null).forEach(function(p){
     var b=document.createElement('button');
     b.className='chip';b.setAttribute('aria-pressed',filtro.indexOf(p.id)>=0?'true':'false');
     b.innerHTML='<span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome);
@@ -4823,6 +4957,8 @@ function renderLista(){
     if(li.textContent)ol.appendChild(li);
   }
   el('lista-cab').hidden=!vistos;
+  pintarIndice();
+  pintarPendencias();
   marcarAberta();
   renderCabecalho();
 }
@@ -4960,6 +5096,106 @@ function linhaBloco(it){
   li.appendChild(row);return li;
 }
 
+/* ===== índice dos blocos ===== */
+// Plano 06 da Fase 3: os blocos do setlist aberto com quantas músicas cada um tem, no menu lateral (computador) e na
+// janela "Ir para" (celular). Tocar num bloco leva a Lista até ele.
+
+// função blocosDoSetlist: recebe os itens do setlist em ordem e devolve os blocos ({id, titulo, n}), onde n é quantas
+// músicas há entre o bloco e o próximo. Músicas antes do primeiro bloco e pausas ficam de fora; título vazio é "Bloco",
+// como na Lista.
+function blocosDoSetlist(itens){
+  var saida=[],atual=null;
+  (itens||[]).forEach(function(it){
+    if(it.tipo==='bloco'){atual={id:it.id,titulo:it.titulo||'Bloco',n:0};saida.push(atual);}
+    else if(it.tipo==='musica'&&atual)atual.n++;
+  });
+  return saida;
+}
+// função rotuloDoBloco: recebe um bloco do índice e devolve o que o leitor de tela lê ("Sertanejo, 8 músicas").
+function rotuloDoBloco(b){
+  return b.titulo+', '+b.n+' música'+(b.n===1?'':'s');
+}
+// função botaoDeBloco: recebe um bloco do índice e o que fazer ao tocar e devolve o botão dele: título (cortado com
+// reticências pelo CSS) e o número à direita; o leitor de tela lê o rótulo inteiro.
+function botaoDeBloco(b,depois){
+  var bt=document.createElement('button');bt.className='bloco-ir';bt.type='button';
+  bt.setAttribute('aria-label',rotuloDoBloco(b));bt.title=b.titulo;
+  bt.innerHTML='<span class="bloco-ir-nome" aria-hidden="true">'+esc(b.titulo)+'</span>'+
+    '<span class="bloco-ir-n" aria-hidden="true">'+b.n+'</span>';
+  bt.onclick=function(){if(depois)depois();irParaBloco(b.id);};
+  return bt;
+}
+// função pintarIndice: desenha o índice do menu lateral e mostra ou esconde o botão "Ir para" da Lista. Roda a cada
+// renderLista, então acompanha o que chega de outros aparelhos e a troca de setlist.
+function pintarIndice(){
+  var blocos=blocosDoSetlist(estado.itens),c=el('menu-blocos');
+  c.innerHTML='';
+  blocos.forEach(function(b){c.appendChild(botaoDeBloco(b));});
+  // no Palco o índice some: o Palco mostra só as prontas, com outros blocos
+  c.hidden=!blocos.length||modoAtual==='palco';
+  el('btn-ir-para').hidden=!blocos.length;
+}
+// função irParaBloco: leva a Lista até o bloco. Vindo de outro modo, troca para a Lista antes (trocarModo já pergunta se
+// há formulário aberto). A busca e os filtros escondem os blocos, então são desligados antes de rolar.
+function irParaBloco(id){
+  if(!irParaALista())return;
+  el('busca').value='';filtro=[];filtroSituacao='todas';
+  renderChips();renderLista();marcarModo();
+  var li=null;
+  Array.prototype.forEach.call(el('lista').children,function(x){if(x.dataset.id===String(id))li=x;});
+  if(!li)return;
+  // o topo da Lista fica preso no alto da janela: a linha do bloco para logo abaixo dele, como em mostrarLinhaAberta
+  var alto=document.querySelector('#tela-lista .topo').getBoundingClientRect().bottom;
+  window.scrollBy(0,li.getBoundingClientRect().top-alto-8);
+}
+// função abrirIrPara: no celular, abre a janela "Ir para" com os blocos; tocar num bloco fecha a janela e vai até ele.
+function abrirIrPara(){
+  var blocos=blocosDoSetlist(estado.itens);
+  abrirModal('Ir para','<div class="ir-para-lista"></div>',function(m){
+    var c=m.querySelector('.ir-para-lista');
+    blocos.forEach(function(b){c.appendChild(botaoDeBloco(b,function(){m.remove();}));});
+  });
+}
+el('btn-ir-para').onclick=abrirIrPara;
+
+/* ===== pendências no menu ===== */
+// Plano 07 da Fase 3: o botão de pendências do menu, com o número do setlist aberto, leva à Lista com o filtro
+// "Minhas pendências" ligado. Enquanto o filtro está ligado na Lista, o menu marca este botão, e não "Lista".
+
+// função pintarPendencias: escreve o número de pendências no botão e marca no menu o botão certo (Lista ou pendências).
+// Roda a cada renderLista e a cada troca de modo.
+function pintarPendencias(){
+  var eu=quemSou(),n=eu?contarPendencias(estado.itens,eu):0,b=el('btn-pendencias');
+  el('pend-n').textContent=n?String(n):'';
+  b.setAttribute('aria-label','Minhas pendências'+(n?', '+n:''));
+  // na Lista, a marca fica em "Pendências" com o filtro ligado e volta para "Lista" quando ele desliga por qualquer
+  // caminho (chip da Lista, filtro zerado ao chegar mudança)
+  var marcado=modoAtual==='lista'&&filtroSituacao==='pend';
+  if(marcado){b.setAttribute('aria-current','page');el('btn-lista').removeAttribute('aria-current');}
+  else{
+    b.removeAttribute('aria-current');
+    if(modoAtual==='lista')el('btn-lista').setAttribute('aria-current','page');
+  }
+}
+// função irParaALista: troca para a Lista, se ainda não está nela, e diz se está; trocarModo não troca quando há
+// formulário aberto e a pessoa não sai dele. Serve ao índice dos blocos e às pendências.
+function irParaALista(){
+  if(modoAtual!=='lista')trocarModo('lista');
+  return modoAtual==='lista';
+}
+// função abrirPendencias: leva à Lista com o filtro de pendências. A pessoa vem da conta (login); sem ela, avisa
+// (avisoSemQuem), como o filtro da Lista.
+function abrirPendencias(){
+  // função ir: vai para a Lista e liga o filtro de pendências
+  function ir(){
+    if(!irParaALista())return;
+    filtroSituacao='pend';renderChips();renderLista();marcarModo();window.scrollTo(0,0);
+  }
+  if(!quemSou()){avisoSemQuem();return;}
+  ir();
+}
+el('btn-pendencias').onclick=abrirPendencias;
+
 /* ===== modos ===== */
 // O app tem três modos: Palco (dia do show, só as músicas prontas), Lista (ensaio: abrir e alterar cada música)
 // e Organizar (montar o repertório). modoAtual diz qual está na tela; o app abre na Lista.
@@ -5020,6 +5256,8 @@ function marcarModo(){
   // o CSS precisa saber o modo: em tela larga, só a Lista fica lado a lado com a música
   document.body.classList.toggle('modo-lista',modoAtual==='lista');
   document.body.classList.toggle('modo-musicas',modoAtual==='musicas');
+  pintarIndice();
+  pintarPendencias();
 }
 // palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
 var palcoSemArvore=false;
@@ -5273,7 +5511,15 @@ function trocarModoComTransicao(modo){
   setTimeout(function(){if(feito)return;t.skipTransition();trocar();},300);
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
-  b.onclick=function(){trocarModoComTransicao(b.dataset.modo);};
+  b.onclick=function(){
+    // "Lista" com o filtro de pendências ligado volta para a Lista inteira (plano 07 da Fase 3)
+    if(b.dataset.modo==='lista'&&filtroSituacao==='pend'){
+      // o formulário aberto pergunta antes; se a pessoa ficar nele, nada muda
+      if(!podeSairDoForm())return;
+      filtroSituacao='todas';renderChips();renderLista();
+    }
+    trocarModoComTransicao(b.dataset.modo);
+  };
 });
 el('btn-recolher').onclick=function(){
   var recolhido=!document.body.classList.contains('menu-recolhido');
@@ -5810,7 +6056,7 @@ function pintarNovaOrg(){
   if(assinatura===pintadoPessoasOrg)return;
   var marcados=cantoresDaNovaOrg();
   pintadoPessoasOrg=assinatura;
-  el('o-cantores').innerHTML=estado.pessoas.map(function(p){
+  el('o-cantores').innerHTML=quemPodeCantar(estado.pessoas,null).map(function(p){
     var on=!!marcados[p.id];
     return '<button class="marcador" type="button" data-id="'+esc(p.id)+'" aria-pressed="'+(on?'true':'false')+'"'+
       (on?' style="color:'+esc(p.cor)+'"':'')+' data-cor="'+esc(p.cor)+'">'+
@@ -6084,7 +6330,7 @@ function editarCampo(b){
   var arv=arvoreDaTabela(),m=id&&((arv&&arv.musicas)||{})[id],nome=m?(m.titulo||'Sem título'):'';
   if(campo==='situacao'){modalSituacao(id);return;}
   if(campo==='cantores'){
-    modalEscolha(nome,estado.pessoas,(m&&m.cantores)||{},false,erroDeCantor(),function(mudancas){
+    modalEscolha(nome,quemPodeCantar(estado.pessoas,m),(m&&m.cantores)||{},false,erroDeCantor(),function(mudancas){
       return caminhosDoCampo(id,idItem,'cantores',mudancas);});
     return;
   }
@@ -6299,7 +6545,7 @@ el('o-filtros').onchange=function(e){
   // "minhas pendências" precisa da pessoa da conta na banda: sem ela, o filtro volta ao que era e o aviso aparece
   if(f==='situacao'&&e.target.value==='pend'&&!quemSou()){
     pintadoFiltrosOrg='';
-    aviso(TXT_SEM_NOME);
+    avisoSemQuem();
     pintarOrganizar();return;
   }
   filtrosOrg[f]=e.target.value;
@@ -7328,7 +7574,7 @@ function abrirForm(){
       (it.id?'<button class="b-excluir" id="f-excluir">Tirar do setlist</button>':'')+
       '<button class="b-excluir" id="f-apagar">Apagar do banco</button>';
     var mc=el('f-cantores');
-    estado.pessoas.forEach(function(p){
+    quemPodeCantar(estado.pessoas,it).forEach(function(p){
       var b=document.createElement('button');b.className='marcador';b.type='button';
       b.dataset.id=p.id;
       var on=(it.cantores||[]).indexOf(p.id)>=0;
@@ -7784,7 +8030,7 @@ function modalAjustes(irParaCopias){
   if(irParaCopias===true&&el('a-copias')){el('a-copias').scrollIntoView({block:'start'});return;}
   abrirModal('Ajustes',
     '<p class="regras-ajuda" style="margin-bottom:16px">Nome, data e local agora ficam em Editar setlist.</p>'+
-    '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
+    '<div class="campo"><label>Banda</label><div id="a-pessoas"></div>'+
     '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
     '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
     // no lugar de "Quem é você?" (plano 01 da Fase 3): com quem a pessoa entrou, "Quem tem acesso" (que não abre no
@@ -7829,10 +8075,27 @@ function modalAjustes(irParaCopias){
           cs.appendChild(b);
         });
         c.appendChild(cs);
+        // tipo da pessoa (plano 07 da Fase 3): Cantor, Musicista ou os dois
+        var tp=document.createElement('div');tp.className='marcadores';tp.style.marginBottom='16px';
+        tp.setAttribute('role','group');tp.setAttribute('aria-label','Tipo de '+(p.nome||'pessoa'));
+        var t=tiposSeguros(p.tipos);
+        [['cantor','Cantor'],['musicista','Musicista']].forEach(function(o){
+          var b=document.createElement('button');b.className='marcador';b.type='button';
+          b.setAttribute('aria-pressed',t[o[0]]?'true':'false');b.textContent=o[1];
+          // o tipo guardado em temp pode ficar sem nenhum marcado: o Salvar aponta o erro, em vez de marcar sozinho
+          b.onclick=function(){
+            var atual=temp[i].tipos&&typeof temp[i].tipos==='object'?temp[i].tipos:tiposSeguros(temp[i].tipos);
+            temp[i].tipos={cantor:!!atual.cantor,musicista:!!atual.musicista};
+            temp[i].tipos[o[0]]=!temp[i].tipos[o[0]];
+            el('a-erro-pessoa').hidden=true;pint();
+          };
+          tp.appendChild(b);
+        });
+        c.appendChild(tp);
       });
     }
     pint();
-    el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8]});pint();};
+    el('a-add').onclick=function(){temp.push({id:novoId(),nome:'Nova pessoa',cor:PAL[temp.length%8],tipos:{cantor:false,musicista:true}});pint();};
     // a janela procura os nomes nas músicas da área que está na tela: o banco em "Todas as músicas", senão o setlist aberto
     el('a-letras').onclick=function(){m.remove();modalLetras(musicasDaArea(arvore,modoAtual==='musicas'?null:idShowAberto));};
     el('a-copiar').onclick=function(){copiarLista();};
@@ -7854,6 +8117,12 @@ function modalAjustes(irParaCopias){
       erro.hidden=!so;
       if(so){
         erro.textContent=textoDeQuemCantaSozinho(so);
+        erro.scrollIntoView({block:'nearest'});return;
+      }
+      // cada pessoa precisa de pelo menos um tipo
+      var semTipo=pessoaSemTipo(agora.pessoas);
+      if(semTipo){
+        erro.hidden=false;erro.textContent='Marque Cantor, Musicista ou os dois.';
         erro.scrollIntoView({block:'nearest'});return;
       }
       var maior=0;estado.pessoas.forEach(function(p){maior=Math.max(maior,p.ordem);});
@@ -8204,6 +8473,23 @@ function textoDeQuemCantaSozinho(so){
   return nomes+(varias?' cantam sozinhos(as) em ':' canta sozinho(a) em ')+so.n+(so.n===1?' música':' músicas')+
     '. Escolha outro cantor para elas antes.';
 }
+// função tiposParaGravar: recebe o mapa de tipos de uma pessoa e devolve o que vai para o banco: só os tipos marcados
+// ({cantor:true}, {musicista:true} ou os dois), como os outros mapas do banco.
+function tiposParaGravar(t){
+  var s=tiposSeguros(t),r={};
+  if(s.cantor)r.cantor=true;
+  if(s.musicista)r.musicista=true;
+  return r;
+}
+// função pessoaSemTipo: recebe as pessoas da janela de Ajustes e devolve o nome da primeira que ficou sem nenhum tipo
+// marcado, ou vazio. Quem nunca teve tipo guardado não conta: vale como Musicista.
+function pessoaSemTipo(pessoas){
+  for(var i=0;i<(pessoas||[]).length;i++){
+    var t=pessoas[i].tipos;
+    if(t&&typeof t==='object'&&t.cantor!==true&&t.musicista!==true)return pessoas[i].nome;
+  }
+  return '';
+}
 // função ajustesAlterados: compara as pessoas dos Ajustes de quando a janela abriu ({pessoas}) com as de agora e
 // devolve os caminhos a gravar. Nome, data e local do setlist não são mais daqui: ficam em "Editar setlist".
 // Não olha o estado atual: o que outro aparelho mudou com a janela aberta não é desfeito.
@@ -8215,10 +8501,12 @@ function ajustesAlterados(antes,agora,arv,maiorOrdem){
   function achar(lista,id){for(var i=0;i<lista.length;i++)if(lista[i].id===id)return lista[i];return null;}
   agora.pessoas.forEach(function(p){
     var a=achar(antes.pessoas,p.id);
-    if(!a){maiorOrdem++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maiorOrdem};return;}
+    if(!a){maiorOrdem++;c['pessoas/'+p.id]={nome:p.nome,cor:p.cor,ordem:maiorOrdem,tipos:tiposParaGravar(p.tipos)};return;}
     if(!pessoasDoBanco[p.id])return;
     if(a.nome!==p.nome)c['pessoas/'+p.id+'/nome']=p.nome;
     if(a.cor!==p.cor)c['pessoas/'+p.id+'/cor']=p.cor;
+    // o tipo só é gravado quando mudou de verdade: marcar Musicista em quem não tinha tipo não muda nada
+    if(JSON.stringify(tiposSeguros(a.tipos))!==JSON.stringify(tiposSeguros(p.tipos)))c['pessoas/'+p.id+'/tipos']=tiposParaGravar(p.tipos);
   });
   // só sai a pessoa que esta janela tirou; ela sai também de "quem canta" de todas as músicas do banco e de
   // "quem participa" de cada setlist que a tenha marcada. Se ela era a única marcada num setlist, o mapa some e o
@@ -8289,6 +8577,146 @@ function fecharAvisoComAcao(){
   if(!avisoComAcao)return;
   avisoComAcao=false;clearTimeout(tToast);el('toast').hidden=true;
 }
+
+/* ===== ajuda ===== */
+// Plano 09 da Fase 3: a Ajuda mostra os passos do app, cada um com uma miniatura da tela. A miniatura usa as mesmas
+// classes CSS das telas de verdade, com dados de exemplo inventados: nunca o repertório da banda, nada é gravado e
+// tocar nela não muda nada. Por estar dentro do index.html, a Ajuda abre sem internet. PASSOS_AJUDA é a fonte única
+// dos passos, para a Ajuda e o tutorial do primeiro acesso (plano 10) não se desencontrarem.
+// Quem muda uma tela que aparece aqui revisa o passo dela na mesma entrega.
+
+// AJUDA_EXEMPLO: o setlist de mentira das miniaturas.
+var AJUDA_EXEMPLO={
+  setlist:'Show de exemplo',resumo:'3 músicas',
+  pessoas:[{id:'ana',nome:'Ana',cor:'#C4557F',tipos:{cantor:true}},{id:'beto',nome:'Beto',cor:'#3E6FA8',tipos:{musicista:true}}],
+  itens:[
+    {id:'b1',tipo:'bloco',titulo:'Abertura'},
+    {id:'m1',tipo:'musica',titulo:'Canção de exemplo',artista:'Banda de exemplo',tom:'G',cantores:['ana'],situacao:'treino',treino:{ana:true}},
+    {id:'m2',tipo:'musica',titulo:'Outra canção',artista:'Banda de exemplo',tom:'Am→C',cantores:['ana'],situacao:'ensaio',treino:{}},
+    {id:'b2',tipo:'bloco',titulo:'Final'},
+    {id:'m3',tipo:'musica',titulo:'Terceira canção',artista:'Banda de exemplo',tom:'D',cantores:['ana'],situacao:'pronta',treino:{}}]
+};
+// função alvoAjuda: devolve a classe do destaque quando a peça da miniatura é o ponto de toque do passo.
+function alvoAjuda(alvo,peca){
+  return alvo===peca?' ajuda-alvo':'';
+}
+// função miniMenu: devolve o menu da miniatura (embaixo no celular, na lateral no computador, pelo próprio CSS do menu).
+function miniMenu(alvo,largo){
+  // função bt: devolve um botão do menu da miniatura, com o destaque quando é o ponto de toque
+  function bt(peca,rot,extra,classe){
+    return '<button class="'+(classe||'')+alvoAjuda(alvo,peca)+'"'+(extra||'')+'><span class="rot">'+rot+'</span></button>';
+  }
+  var blocos=largo?'<div class="ajuda-blocos'+alvoAjuda(alvo,'blocos')+'">'+blocosDoSetlist(AJUDA_EXEMPLO.itens).map(function(b){
+    return '<span class="bloco-ir"><span class="bloco-ir-nome">'+esc(b.titulo)+'</span><span class="bloco-ir-n">'+b.n+'</span></span>';}).join('')+'</div>':'';
+  return '<nav class="rodape">'+
+    '<div class="menu-setlist"><span class="ajuda-setlist'+alvoAjuda(alvo,'setlist')+'"><span class="set-rot">Setlist</span>'+
+      '<span class="set-nome">'+esc(AJUDA_EXEMPLO.setlist)+'</span></span></div>'+
+    bt('palco','Palco','','forte')+bt('lista','Lista',' aria-current="page"')+blocos+
+    '<button class="ajuda-pend'+alvoAjuda(alvo,'pendencias')+'"><span class="rot">Pendências</span><span class="contador">1</span></button>'+
+    bt('organizar','Organizar')+
+    (largo?bt('','Todas as músicas','','ajuda-so-largo')+bt('','Ajuda','','ajuda-so-largo')+bt('','Ajustes','','ajuda-so-largo'):'')+
+  '</nav>';
+}
+// função miniLista: devolve o topo e a Lista da miniatura, com as músicas de exemplo.
+function miniLista(alvo,largo){
+  var n=0;
+  var linhas=AJUDA_EXEMPLO.itens.map(function(it){
+    if(it.tipo==='bloco')return '<li><div class="bloco"><span class="bloco-txt">'+esc(it.titulo)+'</span></div></li>';
+    n++;
+    var circ=it.cantores.map(function(id){var p=AJUDA_EXEMPLO.pessoas.filter(function(q){return q.id===id;})[0];
+      return '<span class="circ" style="--cor:'+esc(p.cor)+'">'+esc(p.nome.charAt(0))+'</span>';}).join('');
+    return '<li><span class="item'+(n===1?alvoAjuda(alvo,'linha'):'')+'"><span class="item-n"><span class="num">'+n+'</span></span>'+
+      '<span class="item-corpo"><span class="item-titulo">'+esc(it.titulo)+'</span><span class="item-sub">'+esc(it.artista)+'</span></span>'+
+      '<span class="item-artista">'+esc(it.artista)+'</span><span class="item-tom"><span class="tom">'+esc(it.tom)+'</span></span>'+
+      '<span class="item-cantor">'+circ+'</span><span class="item-status">'+statusCurto(it,AJUDA_EXEMPLO.pessoas)+'</span>'+
+      '<span class="item-notas"></span></span></li>';
+  }).join('');
+  return '<div class="ajuda-lista"><div class="topo gutter"><div class="topo-linha"><div><h1 class="titulo-show">'+esc(AJUDA_EXEMPLO.setlist)+'</h1>'+
+    '<p class="sub-show">'+esc(AJUDA_EXEMPLO.resumo)+'</p></div></div>'+
+    '<div class="busca-caixa"><span class="ajuda-busca">Buscar música ou artista</span>'+
+    (largo?'':'<span class="texto-btn">Filtrar</span><span class="texto-btn'+alvoAjuda(alvo,'irpara')+'">Ir para</span>')+'</div></div>'+
+    '<ol class="lista gutter">'+linhas+'</ol></div>';
+}
+// função miniMusica: devolve a tela de uma música da miniatura: título, situação, tom, abas, letra e o rodapé.
+function miniMusica(alvo){
+  var it=AJUDA_EXEMPLO.itens[1],r=resumoTreino(it,AJUDA_EXEMPLO.pessoas);
+  return '<div class="ajuda-musica"><div class="m-rolagem gutter"><div class="m-cabeca">'+
+    '<h2 class="m-titulo">'+esc(it.titulo)+'</h2>'+
+    '<div class="m-artista-linha"><p class="m-artista">'+esc(it.artista)+'</p>'+
+      '<span class="m-sit'+alvoAjuda(alvo,'situacao')+'"><span class="sit sit-treino">Treino '+r.marcaram+'/'+r.total+'</span></span></div>'+
+    '<div class="m-dados"><dl class="m-faixa"><div><dt>Tom</dt><dd><span class="m-tom'+alvoAjuda(alvo,'tom')+'">'+esc(it.tom)+'</span></dd></div>'+
+      '<div><dt>Cantor</dt><dd><span class="m-quem">Ana</span></dd></div></dl>'+
+      '<span class="m-btn m-importar'+alvoAjuda(alvo,'importar')+'">Importar cifra</span></div></div>'+
+    '<div class="abas"><span class="aba" aria-selected="true">Letra</span><span class="aba">Cifra</span><span class="aba">Notas</span></div>'+
+    '<p class="letra-txt" style="--tam:16px">lá lá lá, lá lá lá\nlá lá lá, lá lá</p></div>'+
+    '<div class="m-rodape"><span class="nav">◀ Anterior</span><span class="tam">A−</span><span class="tam'+alvoAjuda(alvo,'amais')+'">A+</span>'+
+    '<span class="nav ajuda-proxima'+alvoAjuda(alvo,'proxima')+'">Próxima ▶</span></div></div>';
+}
+// PASSOS_AJUDA: os temas da Ajuda, na ordem do tutorial. tela diz qual miniatura desenhar e alvo, onde tocar (no
+// computador, alvoLargo quando muda).
+var PASSOS_AJUDA=[
+  {id:'setlist',titulo:'Escolher o setlist',frase:'Toque no nome do setlist para trocar de show.',tela:'lista',alvo:'setlist'},
+  {id:'abrir',titulo:'Abrir uma música',frase:'Toque numa música. No alto, escolha Letra, Cifra ou Notas.',tela:'lista',alvo:'linha'},
+  {id:'tom',titulo:'Tom do show',frase:'A cifra já abre no tom do show. O tom fica no alto da música.',tela:'musica',alvo:'tom'},
+  {id:'passar',titulo:'Passar de música',frase:'Toque em Anterior ou Próxima, ou deslize para o lado. No computador, use as setas ← →.',tela:'musica',alvo:'proxima'},
+  {id:'ir',titulo:'Ir para uma parte do show',frase:'No celular, toque em Ir para e escolha a parte. No computador, as partes ficam no menu, embaixo de Lista.',
+    tela:'lista',alvo:'irpara',alvoLargo:'blocos'},
+  {id:'treino',titulo:'Marcar o treino e ver as pendências',frase:'Depois de treinar sozinho, toque na situação da música e marque o seu treino. Pendências mostra o que falta para você.',
+    tela:'musica',alvo:'situacao'},
+  {id:'palco',titulo:'Palco',frase:'No dia do show, toque em Palco. Só as músicas prontas aparecem, na ordem do show.',tela:'lista',alvo:'palco'},
+  {id:'importar',titulo:'Importar cifra',frase:'Na música, toque em Importar cifra e cole a cifra ou escolha o PDF do Cifra Club.',tela:'musica',alvo:'importar'},
+  {id:'organizar',titulo:'Organizar',frase:'No menu, toque em Organizar para mudar a ordem e os blocos.',tela:'lista',alvo:'organizar'},
+  {id:'tamanho',titulo:'Tamanho da letra',frase:'Na música, toque em A+ para aumentar a letra e em A− para diminuir.',tela:'musica',alvo:'amais'}
+];
+// função miniDoPasso: recebe um passo e se a tela é larga (computador) e devolve a moldura com a miniatura. A tela da
+// miniatura é desenhada no tamanho de verdade (390 px no celular, 1000 px no computador) e reduzida por ajustarMinis.
+function miniDoPasso(passo,largo){
+  var alvo=largo&&passo.alvoLargo?passo.alvoLargo:passo.alvo;
+  var corpo=passo.tela==='musica'?miniMusica(alvo):miniLista(alvo,largo)+miniMenu(alvo,largo);
+  return '<div class="ajuda-mini'+(largo?' larga':'')+'" role="img" aria-label="'+esc('Exemplo da tela: '+passo.titulo)+'">'+
+    '<div class="ajuda-tela'+(passo.tela==='musica'?' so-musica':'')+'" inert aria-hidden="true">'+corpo+'</div></div>';
+}
+// função ajustarMinis: reduz cada miniatura para a largura da janela da Ajuda, sem rolar para o lado.
+function ajustarMinis(caixa){
+  Array.prototype.forEach.call(caixa.querySelectorAll('.ajuda-mini'),function(m){
+    var t=m.querySelector('.ajuda-tela'),k=Math.min(1,m.clientWidth/t.offsetWidth);
+    t.style.transform='scale('+k+')';
+    m.style.height=Math.ceil(t.offsetHeight*k)+'px';
+  });
+}
+// função abrirAjuda: abre a Ajuda na lista de temas. Um tema mostra o passo dele; "Ver o tutorial" mostra os passos em
+// sequência, com "Voltar" e "Próximo".
+function abrirAjuda(){
+  abrirModal('Ajuda','<div class="ajuda-corpo"></div>',function(m){
+    var c=m.querySelector('.ajuda-corpo'),largo=LARGURA_MENU.matches;
+    // função lista: mostra a lista de temas e "Ver o tutorial"
+    function lista(){
+      c.innerHTML='<button class="b-largo" type="button" data-tutorial>Ver o tutorial</button>'+
+        '<ol class="ajuda-temas">'+PASSOS_AJUDA.map(function(p,i){
+          return '<li><button class="ajuda-tema" type="button" data-i="'+i+'"><span class="ajuda-tema-n">'+(i+1)+'</span>'+esc(p.titulo)+'</button></li>';}).join('')+'</ol>';
+      c.querySelector('[data-tutorial]').onclick=function(){passo(0,true);};
+      Array.prototype.forEach.call(c.querySelectorAll('.ajuda-tema'),function(b){b.onclick=function(){passo(Number(b.dataset.i),false);};});
+    }
+    // função passo: mostra o passo i; em sequência (o tutorial), com a posição e os botões de andar
+    function passo(i,seq){
+      var p=PASSOS_AJUDA[i],ultimo=i===PASSOS_AJUDA.length-1;
+      c.innerHTML=(seq?'<p class="ajuda-pos">'+(i+1)+' de '+PASSOS_AJUDA.length+'</p>':'')+
+        '<h3 class="ajuda-titulo" tabindex="-1">'+esc(p.titulo)+'</h3>'+miniDoPasso(p,largo)+'<p class="ajuda-frase">'+esc(p.frase)+'</p>'+
+        '<div class="form-acoes"><button class="b-cancelar" type="button" data-voltar>Voltar</button>'+
+        (seq?'<button class="b-salvar" type="button" data-proximo>'+(ultimo?'Fechar':'Próximo')+'</button>':'')+'</div>';
+      ajustarMinis(c);
+      c.querySelector('.ajuda-titulo').focus();
+      c.querySelector('[data-voltar]').onclick=function(){if(seq&&i>0)passo(i-1,true);else lista();};
+      if(seq)c.querySelector('[data-proximo]').onclick=function(){if(ultimo)m.remove();else passo(i+1,true);};
+    }
+    lista();
+    // o celular girou ou a janela mudou de tamanho: as miniaturas são reduzidas de novo; com a Ajuda fechada, para
+    function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
+    window.addEventListener('resize',aoMudar);
+  });
+}
+el('btn-ajuda').onclick=abrirAjuda;
+el('sel-ajuda').onclick=function(){fecharSeletor();abrirAjuda();};
 
 /* ===== ações ===== */
 el('btn-ajustes').onclick=modalAjustes;
@@ -9872,7 +10300,7 @@ function verificar(){
   e=clonar(abertura);e.pessoas[0].cor='#4F9153';e.pessoas.splice(1,1);
   e.pessoas.push({id:'nova',nome:'Bia',cor:'#E05A47'});
   caso('Ajustes gravam só o que a janela mudou',ajustesAlterados(abertura,e,bancoDepois,3),
-    {'pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4},
+    {'pessoas/leo/cor':'#4F9153','pessoas/nova':{nome:'Bia',cor:'#E05A47',ordem:4,tipos:{musicista:true}},
      'pessoas/mano':null,'musicas/i05/cantores/mano':null,'musicas/i01/cantores/mano':null});
   // Ajustes abertos em A; B apaga a pessoa "leo"; A muda o nome e a cor de "leo" e salva
   var bancoSem={shows:{'2026-12-27':{nome:'27/12',data:'2026-12-27',local:'',criadoEm:9}},
@@ -9887,6 +10315,17 @@ function verificar(){
       tres:{nome:'Três',data:'',local:'',pessoas:{leo:true}}}};
   caso('tirar Jonas nos Ajustes tira ele de quem participa, sem mexer em nome, data ou local',
     ajustesAlterados(comJonas,{pessoas:[comJonas.pessoas[0]]},bancoJonas,2),{'pessoas/jonas':null,'shows/um/pessoas/jonas':null});
+
+  // tipo de integrante nos Ajustes (plano 07 da Fase 3): grava o mapa só com os tipos marcados, e só quando mudou
+  e=clonar(abertura);e.pessoas[0].tipos={cantor:true,musicista:false};
+  caso('Leo passa a só Cantor: grava o mapa de tipos dele',ajustesAlterados(abertura,e,bancoDepois,3),{'pessoas/leo/tipos':{cantor:true}});
+  e=clonar(abertura);e.pessoas[1].tipos={cantor:false,musicista:true};
+  caso('marcar Musicista em quem não tinha tipo não muda nada (sem tipo já é Musicista)',ajustesAlterados(abertura,e,bancoDepois,3),{});
+  e=clonar(abertura);e.pessoas[1].tipos={cantor:true,musicista:true};
+  caso('Cantor e Musicista: grava os dois',ajustesAlterados(abertura,e,bancoDepois,3),{'pessoas/mano/tipos':{cantor:true,musicista:true}});
+  caso('pessoa sem nenhum tipo marcado é achada antes de salvar',
+    pessoaSemTipo([{id:'a',nome:'A',tipos:{cantor:true}},{id:'b',nome:'B',tipos:{cantor:false,musicista:false}}]),'B');
+  caso('todas com tipo: nenhuma a apontar',pessoaSemTipo([{id:'a',nome:'A'},{id:'b',nome:'B',tipos:{musicista:true}}]),'');
 
   // cantor obrigatório: pelo menos uma pessoa marcada
   caso('sem cantor',[temCantor({}),temCantor({leo:false}),temCantor(null)],[false,false,false]);
@@ -10439,6 +10878,64 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
+  // Ajuda (plano 09 da Fase 3): 10 passos completos; as miniaturas só têm dados de exemplo, nunca o banco aberto
+  caso('a Ajuda tem 10 passos, cada um com título, frase e tela',
+    PASSOS_AJUDA.filter(function(p){return p.titulo&&p.frase&&(p.tela==='lista'||p.tela==='musica')&&p.alvo;}).length,10);
+  caso('cada passo tem o destaque na miniatura, no celular e no computador',
+    PASSOS_AJUDA.filter(function(p){return miniDoPasso(p,false).indexOf('ajuda-alvo')>=0&&miniDoPasso(p,true).indexOf('ajuda-alvo')>=0;}).length,10);
+  var doBanco=Object.keys((arvore&&arvore.musicas)||{}).map(function(k){return arvore.musicas[k].titulo;})
+    .concat(estado.pessoas.map(function(p){return p.nome;})).filter(function(t){return t&&t.length>2;});
+  caso('nenhuma miniatura mostra música ou integrante do banco',PASSOS_AJUDA.filter(function(p){
+    var h=miniDoPasso(p,false)+miniDoPasso(p,true);
+    return doBanco.some(function(t){return h.indexOf(esc(t))>=0;});}).map(function(p){return p.id;}),[]);
+  // abrir a Ajuda e andar pelo tutorial não grava nada (as gravações passam pelo fetch com método diferente de GET)
+  var fetchGuardado=window.fetch,gravacoesAjuda=0;
+  window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravacoesAjuda++;return Promise.resolve(new Response('{}'));}return fetchGuardado.apply(this,arguments);};
+  try{
+    abrirAjuda();var mAj=el('modais').lastChild;
+    mAj.querySelector('[data-tutorial]').click();mAj.querySelector('[data-proximo]').click();mAj.querySelector('[data-voltar]').click();
+    mAj.remove();
+  }finally{window.fetch=fetchGuardado;}
+  caso('abrir e andar na Ajuda não grava nada',gravacoesAjuda,0);
+  // índice dos blocos (plano 06 da Fase 3): música antes do primeiro bloco fica fora, pausa não conta, título vazio é "Bloco"
+  caso('blocos com a contagem de músicas até o próximo bloco',
+    blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'b1',tipo:'bloco',titulo:'A'},{id:'m1',tipo:'musica'},{id:'m2',tipo:'musica'},
+      {id:'p1',tipo:'pausa'},{id:'b2',tipo:'bloco',titulo:'B'},{id:'b3',tipo:'bloco',titulo:''},{id:'m3',tipo:'musica'}]),
+    [{id:'b1',titulo:'A',n:2},{id:'b2',titulo:'B',n:0},{id:'b3',titulo:'Bloco',n:1}]);
+  caso('setlist sem bloco não tem índice',blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'m1',tipo:'musica'}]),[]);
+  caso('rótulo do bloco para o leitor de tela',[rotuloDoBloco({titulo:'A',n:1}),rotuloDoBloco({titulo:'A',n:0})],
+    ['A, 1 música','A, 0 músicas']);
+  // tipo de integrante (plano 07 da Fase 3): sem tipo guardado conta como Musicista
+  caso('sem tipo é Musicista',tiposSeguros(undefined),{cantor:false,musicista:true});
+  caso('só Cantor',tiposSeguros({cantor:true}),{cantor:true,musicista:false});
+  caso('nenhum dos dois marcado vale como Musicista',tiposSeguros({cantor:false,musicista:false}),{cantor:false,musicista:true});
+  caso('tipo inválido vale como Musicista',tiposSeguros('x'),{cantor:false,musicista:true});
+  var soCantor={id:'leo',nome:'Leo',tipos:{cantor:true}};
+  caso('só Cantor fora de quem canta não participa (lista da tela e mapa do banco)',
+    [participaDa(soCantor,{cantores:['mano']}),participaDa(soCantor,{cantores:{mano:true}})],[false,false]);
+  caso('só Cantor em quem canta participa',[participaDa(soCantor,{cantores:['leo']}),participaDa(soCantor,{cantores:{leo:true}})],[true,true]);
+  caso('Musicista participa sempre, até de música sem cantor',participaDa({id:'dan',tipos:{musicista:true}},{cantores:[]}),true);
+  caso('Cantor e Musicista participa sempre',participaDa({id:'leo',tipos:{cantor:true,musicista:true}},{}),true);
+  var banda=[soCantor,{id:'mano',nome:'Manô',tipos:{cantor:true}},{id:'dan',nome:'Daniel'},{id:'ph',nome:'PH'},{id:'jonas',nome:'Jonas'}];
+  caso('treino conta só quem participa: Leo fora, 0 de 4',resumoTreino({cantores:{mano:true},treino:{}},banda),
+    {marcaram:0,total:4,faltam:['Manô','Daniel','PH','Jonas']});
+  caso('passar para Ensaio não cita quem não participa',
+    pedidoDeSituacao({cantores:{mano:true},treino:{mano:true,dan:true,ph:true}},banda,'i05','ensaio').pergunta,
+    'Falta Jonas. Passar para Ensaio mesmo assim?');
+  var mx={id:'x',tipo:'musica',situacao:'treino',cantores:['mano'],treino:{}};
+  var guardadasPessoas=estado.pessoas;estado.pessoas=banda;
+  try{
+  caso('pendência: Leo, só Cantor, não tem a música em que não canta',minhasPendencias([mx],'leo'),[]);
+  caso('pendência: Musicista sem marca tem a música',minhasPendencias([mx],'dan').length,1);
+  caso('contar pendências do setlist ignora blocos, pausas e músicas fora de treino',
+    contarPendencias([{id:'b',tipo:'bloco'},mx,{id:'y',tipo:'musica',situacao:'ensaio',cantores:[]},{id:'p',tipo:'pausa'}],'dan'),1);
+  caso('quem canta oferece os cantores e quem já está marcado',
+    quemPodeCantar(banda,{cantores:['dan']}).map(function(p){return p.id;}),['leo','mano','dan']);
+  caso('quem canta sem música: só os cantores',quemPodeCantar(banda,null).map(function(p){return p.id;}),['leo','mano']);
+  caso('ninguém com Cantor marcado: todos aparecem, como antes',
+    quemPodeCantar([{id:'a'},{id:'b',tipos:{musicista:true}}],null).map(function(p){return p.id;}),['a','b']);
+  caso('banda só de cantores e música sem cantor: 0 de 0',resumoTreino({cantores:{}},[soCantor]),{marcaram:0,total:0,faltam:[]});
+  }finally{estado.pessoas=guardadasPessoas;}
   // situação de aprendizado: cinco integrantes, como na banda
   var cinco=[{id:'leo',nome:'Leo'},{id:'mano',nome:'Manô'},{id:'dan',nome:'Daniel'},{id:'ph',nome:'PH'},{id:'jonas',nome:'Jonas'}];
   caso('só Manô marcou: 1 de 5 e os outros quatro faltam',resumoTreino({treino:{mano:true}},cinco),
@@ -11310,6 +11807,19 @@ function verificar(){
         marcarTreino('i05',true);
         caso('sem o nome na banda, o treino não é gravado e o aviso diz o que fazer',[pedidos.length,el('toast').textContent],[0,TXT_SEM_NOME]);
         caso('o texto do nome fora da banda',TXT_SEM_NOME,'Seu nome não está mais na banda. Peça a alguém da banda para liberar você de novo.');
+        // "Pendências" do menu (plano 07, PR #10): sem o nome na banda, avisa e não liga o filtro (antes abria "Quem é você?")
+        var gPend=filtroSituacao;
+        try{
+          el('toast').textContent='';filtroSituacao='todas';
+          abrirPendencias();
+          caso('Pendências sem o nome na banda: avisa e não liga o filtro',[el('toast').textContent,filtroSituacao],[TXT_SEM_NOME,'todas']);
+          // sem entrada (espelho só para ler, sem internet): o nome não saiu da banda, a pessoa só não entrou
+          var gEntP=entrada;entrada=null;el('toast').textContent='';
+          abrirPendencias();
+          caso('Pendências sem entrada: o aviso é o de entrar, e não o de nome fora da banda',[el('toast').textContent,filtroSituacao],
+            [TXT_SEM_CONEXAO_ENTRAR,'todas']);
+          entrada=gEntP;
+        }finally{filtroSituacao=gPend;}
       }finally{arvore=gQ.arvore;estado=gQ.estado;idShowAberto=gQ.id;}
       // quem tem acesso
       caso('situação: ativo e já entrou',situacaoDoAcesso({ativo:true,entrouEm:1}),'com-acesso');
@@ -11593,7 +12103,11 @@ function verificar(){
         guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000});
         arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
         var gConfAp=entradaConfirmada;entradaConfirmada=true;acessoTiradoEsperando=true;
+        var gFiltros={sit:filtroSituacao,f:filtro,org:filtrosOrg,busca:el('busca').value};
+        filtroSituacao='pend';filtro=['leo'];filtrosOrg=filtrosVazios();filtrosOrg.cantor='leo';el('busca').value='abc';
         apagarDoAparelho();
+        caso('apagar do aparelho zera os filtros e a busca de quem saiu',[filtroSituacao,filtro,filtrosOrg.cantor,el('busca').value],['todas',[],'','']);
+        filtroSituacao=gFiltros.sit;filtro=gFiltros.f;filtrosOrg=gFiltros.org;el('busca').value=gFiltros.busca;
         caso('apagar do aparelho zera a entrada confirmada e a espera do acesso tirado',[entradaConfirmada,acessoTiradoEsperando],[false,false]);
         entradaConfirmada=gConfAp;
         caso('apagar do aparelho: sobram só as preferências',
