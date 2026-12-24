@@ -6267,7 +6267,7 @@ function perguntarConflito(fazer){
     fazer);
 }
 // função salvarRascunho: o "Salvar" do Organizar. Grava todas as mudanças do rascunho do setlist aberto numa gravação só
-// (gravar, que recusa sem conexão e com o acesso tirado), apaga o rascunho, chama depois e avisa "Salvo.". depois é o
+// (gravar, que recusa sem conexão), apaga o rascunho, chama depois e avisa "Salvo.". depois é o
 // que fazer ao terminar; sem ele, volta para a Lista. Sem conexão, avisa e o rascunho fica. Setlist apagado: avisa,
 // apaga o rascunho e chama depois. Se outra pessoa mudou o setlist desde o começo do rascunho, pergunta antes
 // (perguntarConflito). Em falha, o rascunho continua inteiro, com o aviso de falha de hoje.
@@ -9780,8 +9780,14 @@ function verificar(){
   caso('filtro por quem canta e por gênero juntos',nomesOrg(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'})),['Beta','Céu']);
   caso('a contagem é só do que está na tela',contar(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'}),pessoasOrg).total,2);
   caso('filtro por situação',nomesOrg(filtrarMusicas(org(),{situacao:'ensaio'})),['Alfa']);
-  caso('minhas pendências da Manô no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'mano'})),['Beta','Dó']);
-  caso('minhas pendências do Leo no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'leo'})),['Dó']);
+  // minhasPendencias lê o tipo da pessoa no estado do app: os casos usam pessoas de mentira, sem tipo (Musicista), para não
+  // depender de quem é Cantor no banco de verdade
+  var gEstPend=estado;
+  try{
+    estado=montarEstado({pessoas:{mano:{nome:'Manô',ordem:1},leo:{nome:'Leo',ordem:2}}},null);
+    caso('minhas pendências da Manô no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'mano'})),['Beta','Dó']);
+    caso('minhas pendências do Leo no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'leo'})),['Dó']);
+  }finally{estado=gEstPend;}
   caso('setlist que não existe no filtro vale como todos',nomesOrg(filtrarMusicas(org(),{show:'nada'})),['Alfa','Beta','Céu','Dó']);
   caso('música criada agora fica na tela mesmo fora do filtro',
     nomesOrg(filtrarMusicas(org(),{show:'S',sempre:['d']})),['bloco','Céu','pausa','Alfa','Dó']);
@@ -10284,12 +10290,12 @@ function verificar(){
   caso('o passo do tipo começa vazio para quem nunca marcou e com o tipo guardado para quem já marcou',
     [tiposDoPasso({pessoas:{leo:{}}},'leo'),tiposDoPasso({pessoas:{leo:{tipos:{cantor:true}}}},'leo')],
     [{cantor:false,musicista:false},{cantor:true,musicista:false}]);
-  caso('tutorial abre na primeira entrada, com a Lista na frente',deveAbrirTutorial({pessoas:{leo:{nome:'Leo'}}},'leo',true),true);
+  caso('tutorial abre na primeira vez da pessoa, com a Lista na frente',deveAbrirTutorial({pessoas:{leo:{nome:'Leo'}}},'leo',true),true);
   caso('tutorial não abre: já visto, Lista fora da frente, sem pessoa ou pessoa fora da banda',
     [deveAbrirTutorial({pessoas:{leo:{tutorialVisto:true}}},'leo',true),deveAbrirTutorial({pessoas:{leo:{}}},'leo',false),
      deveAbrirTutorial({pessoas:{leo:{}}},'',true),deveAbrirTutorial({pessoas:{leo:{}}},'bia',true),deveAbrirTutorial(null,'leo',true)],
     [false,false,false,false,false]);
-  // entrada confirmada com o Palco, uma música ou uma janela na frente: o tutorial espera a Lista voltar (decisão de
+  // pessoa escolhida com o Palco, uma música ou uma janela na frente: o tutorial espera a Lista voltar (decisão de
   // Manoela, 24/12/2026)
   var semVer={pessoas:{leo:{nome:'Leo'}}},jaViu={pessoas:{leo:{tutorialVisto:true}}};
   caso('com a Lista fora da frente, o tutorial fica esperando',vezDoTutorial('leo',semVer,'leo',false),{abrir:false,esperando:'leo'});
@@ -10425,7 +10431,12 @@ function verificar(){
   var tres=[{id:'a',situacao:'treino',treino:{mano:true}},{id:'b',situacao:'treino',treino:{leo:true}},{id:'c',situacao:'pronta',treino:{}},
     {id:'d',situacao:'ensaio'}];
   caso('filtro por ensaio',filtrarPorSituacao(tres,'ensaio').map(function(m){return m.id;}),['d']);
-  caso('minhas pendências do Leo',minhasPendencias(tres,'leo').map(function(m){return m.id;}),['a']);
+  var gEstPend2=estado;
+  try{
+    // pessoas de mentira, sem tipo (Musicista): o caso não depende do banco de verdade
+    estado=montarEstado({pessoas:{mano:{nome:'Manô',ordem:1},leo:{nome:'Leo',ordem:2}}},null);
+    caso('minhas pendências do Leo',minhasPendencias(tres,'leo').map(function(m){return m.id;}),['a']);
+  }finally{estado=gEstPend2;}
   caso('sem pessoa escolhida não há pendência',minhasPendencias(tres,''),[]);
   caso('música nova nasce em treino, sem ninguém marcado',
     [registroDeMusica({titulo:'Nova'}).situacao,registroDeMusica({titulo:'Nova'}).treino],['treino',undefined]);

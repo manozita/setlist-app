@@ -1,4 +1,6 @@
 # Plano técnico: Tutorial do primeiro acesso
+
+> Com a saída do login (plano 12, decisão de Manoela em 24/12/2026), o tutorial abre depois da primeira escolha de "Quem é você?" e na primeira árvore inteira de cada abertura, para quem tem nome e ainda não viu; não depende mais de entrar com e-mail e senha. O que este plano diz sobre a entrada vale para essa escolha.
 Planejamento: [10-tutorial-do-primeiro-acesso.md](10-tutorial-do-primeiro-acesso.md) · Entrega: com o login (documento 01), PR #11 (rascunho, sobre o #10) · Atualizado em 24/12/2026
 
 Esboço escrito em 24/12/2026 com a aprovação geral de Manoela relatada pela sessão "Orquestrar chats e subchats [08] e [09]": pendente de validação (Manoela). **Não pode ser construído antes do plano do login**: as tarefas T2 e T3 dependem de como o login guarda a entrada e a pessoa.
