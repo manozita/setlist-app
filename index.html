@@ -10811,11 +10811,13 @@ function verificar(){
 }
 // os casos passam por receberAviso, que guarda cópias e marca o aviso de banco menor: enquanto eles rodam, as cópias
 // vão para uma memória de mentira, e o aviso marcado volta a ser o de antes
+// tReabrir também volta ao de antes: os casos da recusa marcam e cancelam novas tentativas, e um tReabrir que sobrasse
+// deles faria o silêncio do banco (conexaoEmSilencio) achar que ainda há uma tentativa marcada
 window.setlistVerificar=function(){
-  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado};
+  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado,reabrir:tReabrir};
   memoriaDeTeste=memoriaDeMentira(0);
   try{return verificar();}
-  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;}
+  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;}
 };
 
 // abre pela entrada guardada no aparelho (comoAbrir): quem entrou abre com o espelho e depois o que chegar do banco;
