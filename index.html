@@ -1125,9 +1125,13 @@ function receberAviso(tipo,caminho,dados){
   guardarCopia();
   cuidarDasCopias(velha,resumoAntes,inteira,desde);
   veioDoBanco=true;
-  if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();return;}
+  // a primeira árvore inteira desta abertura confirma a entrada: o banco aceitou o token
+  var confirmou=inteira&&!!entrada&&!entradaConfirmada;
+  if(confirmou)entradaConfirmada=true;
+  if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();if(confirmou)depoisDeEntrar();return;}
   fixarShow();
   atualizarTela();
+  if(confirmou)depoisDeEntrar();
 }
 // função perderConexao: marca que o app está sem conexão e, se a conexão foi encerrada de vez, tenta abrir de novo.
 function perderConexao(){
@@ -1169,6 +1173,9 @@ function abrirFonte(token){
   });
   // o sinal do banco chega a cada 30 segundos: serve também para notar que o dia virou com a tela acesa
   f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();conferirDia();});
+  // a cada conexão aberta (a primeira e as que o navegador refaz sozinho), confere se o acesso foi tirado: com as
+  // regras do banco ainda abertas, o cancel nunca chega
+  f.addEventListener('open',conferirAcessoAoConectar);
   // nos dois casos a conexão é fechada antes: o navegador tentaria de novo sozinho, com o mesmo token recusado
   f.addEventListener('cancel',function(){f.close();conectado=false;conferirAcesso();});
   f.addEventListener('auth_revoked',function(){
@@ -1824,8 +1831,29 @@ function conferirAcesso(){
   if(!entrada)return;
   var uid=entrada.uid;
   renovarToken().then(function(token){return lerNoBanco('acesso/'+uid,token);}).then(function(reg){
+    // o aparelho já foi apagado (pelo conferirAcessoAoConectar ou pelo "Sair") enquanto a leitura ia e voltava
+    if(!entrada||entrada.uid!==uid)return;
     fazerNaRecusa(oQueFazerNaRecusa({registro:reg}));
-  },recusaDaEntrada);
+  },function(codigo){if(entrada&&entrada.uid===uid)recusaDaEntrada(codigo);});
+}
+// função conferirAcessoAoConectar: com a conexão aberta, lê acesso/<uid> e, se o acesso foi tirado (sem registro ou
+// ativo falso), apaga do aparelho, como depois de uma recusa do banco. Acesso ativo não muda nada, e uma falha (rede,
+// renovação) também não: a conexão aberta continua, e as recusas de verdade chegam pelo cancel e pelo auth_revoked.
+function conferirAcessoAoConectar(){
+  if(!entrada)return;
+  var uid=entrada.uid;
+  comToken(function(token){return lerNoBanco('acesso/'+uid,token);}).then(function(reg){
+    // a resposta chegou depois do "Sair" ou de outra entrada: não é mais deste aparelho
+    if(!entrada||entrada.uid!==uid)return;
+    if(oQueFazerNaRecusa({registro:reg})==='apagar')apagarDoAparelho();
+  },function(){});
+}
+// entradaConfirmada: a primeira árvore inteira desta abertura já chegou (depoisDeEntrar já foi chamada).
+var entradaConfirmada = false;
+// função depoisDeEntrar: ponto em que o login confirma a entrada: a primeira árvore inteira que o banco manda em cada
+// abertura com entrada (e depois de entrar), também com o Palco na frente. O tutorial do primeiro acesso (plano 10, T3)
+// abre aqui, conferindo ele mesmo a Lista na frente e a marca de visto da pessoa.
+function depoisDeEntrar(){
 }
 // função chavesDoRepertorio: devolve as chaves do aparelho que guardam o repertório ou a conta: o espelho, a hora dele,
 // as cópias de segurança, a entrada e a chave antiga de "Quem é você?". As preferências (aba, tamanho da letra,
@@ -1850,7 +1878,7 @@ function apagarDoAparelho(){
   clearTimeout(tCopia);clearTimeout(tReabrir);tentativasDeReabrir=0;
   if(fonte){fonte.close();fonte=null;}
   chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
-  entrada=null;renovando=null;entradaNaoConfirmada=false;
+  entrada=null;renovando=null;entradaNaoConfirmada=false;entradaConfirmada=false;
   arvore=null;idShowAberto=null;showFixo=false;veioDoBanco=false;conectado=false;semConexao=false;ultimoAviso=0;
   // fecha a música, o Palco, o Organizar, o seletor e as janelas, sem perguntar: o acesso já não existe
   if(!el('tela-musica').hidden)esconderMusica();
@@ -1867,6 +1895,14 @@ function apagarDoAparelho(){
 // CORES_DE_PESSOA: a paleta de Ajustes; o integrante novo criado ao liberar ganha a primeira que ninguém usa.
 var CORES_DE_PESSOA=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
 var TXT_JA_LIBERADO='Este e-mail já está liberado.';
+// TXT_CONTA_FORA: o e-mail já tem conta no Firebase, mas sem registro em acesso (conta criada fora do app, ou uma
+// liberação que criou a conta e não gravou, num app que já foi fechado). Sem servidor, o app não acha o uid: só o console.
+var TXT_CONTA_FORA='Não deu para liberar este e-mail.';
+// contasSemRegistro: {e-mail: uid} das contas que este app criou ao liberar e não conseguiu gravar em acesso. Uma nova
+// tentativa de liberar o mesmo e-mail, enquanto o app está aberto, usa o uid guardado aqui em vez de cair em TXT_CONTA_FORA.
+var contasSemRegistro = {};
+// TENTATIVAS_DE_LIBERAR: quantas vezes liberar tenta gravar acesso depois de criar a conta.
+var TENTATIVAS_DE_LIBERAR = 3;
 // função lerAcessos: lê o ramo acesso inteiro (só quando "Quem tem acesso" abre) e devolve uma promessa com o mapa
 // {uid: registro}; vazio se não houver nenhum. Recusa com o código se não der para ler.
 function lerAcessos(){
@@ -1930,26 +1966,44 @@ function mandarEmailDeNovo(email){
 }
 // função liberar: recebe o e-mail e a pessoa ({id} ou {id, nome}; ver caminhosDeLiberar) e libera a entrada: cria a
 // conta com uma senha sorteada, descartando os tokens da conta nova (quem está usando continua com a própria
-// entrada). E-mail que já tem conta: se o registro dele em acesso está inativo, reativa o mesmo uid; ativo ou sem
-// registro, recusa com 'JA_LIBERADO'. Depois grava acesso (e o integrante novo) e manda o e-mail de criar a senha.
+// entrada). E-mail que já tem conta: se o registro dele em acesso está inativo, reativa o mesmo uid; ativo, recusa com
+// 'JA_LIBERADO'; sem registro, usa o uid de contasSemRegistro ou recusa com 'CONTA_FORA'. Depois grava acesso (e o
+// integrante novo), tentando até TENTATIVAS_DE_LIBERAR vezes, e manda o e-mail de criar a senha.
 // Devolve uma promessa com {uid, mandou}; mandou é falso se o e-mail não saiu (dá para mandar de novo).
 function liberar(email,pessoa){
   email=String(email||'').trim();
+  var chave=email.toLowerCase();
   return pedirAuth('signUp',{email:email,password:senhaSorteada(),returnSecureToken:true}).then(function(d){
     return String(d.localId);
   },function(codigo){
     if(codigo!=='EMAIL_EXISTS')throw codigo;
     return lerAcessos().then(function(acessos){
       var uid=uidPeloEmail(acessos,email);
-      if(!uid||acessos[uid].ativo===true)throw 'JA_LIBERADO';
+      if(uid&&acessos[uid].ativo===true)throw 'JA_LIBERADO';
+      if(!uid&&tem(contasSemRegistro,chave))return contasSemRegistro[chave];
+      if(!uid)throw 'CONTA_FORA';
       return uid;
     });
   }).then(function(uid){
     var c=caminhosDeLiberar(uid,email,pessoa,arvore,entrada?entrada.pessoa:'',Date.now());
-    return comToken(function(token){return gravarNaRaiz(c,token);}).then(function(){
+    return gravarAcessoComTentativas(c,TENTATIVAS_DE_LIBERAR).then(function(){
+      delete contasSemRegistro[chave];
       aplicarDaRaiz(c);
       return mandarEmailDeNovo(email).then(function(){return {uid:uid,mandou:true};},function(){return {uid:uid,mandou:false};});
+    },function(codigo){
+      // a conta pode já existir: a próxima tentativa, com o app aberto, reaproveita o uid
+      contasSemRegistro[chave]=uid;
+      throw codigo;
     });
+  });
+}
+// função gravarAcessoComTentativas: recebe os caminhos de liberar e quantas vezes tentar, e grava na raiz com o token,
+// tentando de novo na hora quando falha. Sem isso, uma falha logo depois de criar a conta deixa a conta sem registro.
+// Devolve uma promessa com verdadeiro, ou recusada com o código da última falha.
+function gravarAcessoComTentativas(caminhos,vezes){
+  return comToken(function(token){return gravarNaRaiz(caminhos,token);}).then(null,function(codigo){
+    if(vezes<=1||!entrada)throw codigo;
+    return gravarAcessoComTentativas(caminhos,vezes-1);
   });
 }
 // função aplicarDaRaiz: recebe caminhos gravados na raiz e põe na árvore da tela os que são de setlistApp, como gravar
@@ -1965,7 +2019,8 @@ function aplicarDaRaiz(caminhos){
 }
 // função erroDeLiberar: recebe o código da recusa de liberar, mandar o e-mail ou tirar o acesso e devolve o aviso.
 function erroDeLiberar(codigo){
-  if(codigo==='JA_LIBERADO'||codigo==='EMAIL_EXISTS')return TXT_JA_LIBERADO;
+  if(codigo==='JA_LIBERADO')return TXT_JA_LIBERADO;
+  if(codigo==='CONTA_FORA'||codigo==='EMAIL_EXISTS')return TXT_CONTA_FORA;
   if(codigo==='SEM_CONEXAO')return TXT_SEM_CONEXAO;
   return TXT_NAO_GUARDOU_CURTO;
 }
@@ -1998,7 +2053,7 @@ function comoAbrir(ent,temEspelho,online){
 // abertura e à tela Entrar, que a chama depois de entrar() dar certo.
 function abrirApp(){
   document.body.classList.remove('sem-entrada');
-  soLeitura=false;entradaNaoConfirmada=false;tentativasDeReabrir=0;
+  soLeitura=false;entradaNaoConfirmada=false;entradaConfirmada=false;tentativasDeReabrir=0;
   arvore=lerCopia();
   atualizarTela();
   // o dia em que o app abre conta como o dia da primeira escolha do show
@@ -7401,8 +7456,8 @@ function modalLiberar(semEmail,depois){
         depois();
       },function(codigo){
         b.disabled=false;
-        // e-mail já liberado é erro do campo; o resto vai para o alto
-        if(codigo==='JA_LIBERADO'||codigo==='EMAIL_EXISTS')erros({email:erroDeLiberar(codigo)});
+        // e-mail já liberado ou com conta fora da banda é erro do campo; o resto vai para o alto
+        if(codigo==='JA_LIBERADO'||codigo==='CONTA_FORA')erros({email:erroDeLiberar(codigo)});
         else avisar(erroDeLiberar(codigo));
       });
     };
@@ -10630,6 +10685,95 @@ function verificar(){
         caso('integrante novo: grava acesso e a pessoa com o token de quem libera',[patch&&patch.url,patch&&Object.keys(patch.corpo).sort()],
           [RAIZ_BANCO+'/.json?auth=tok-l',['acesso/u-bia','setlistApp/pessoas/p9']]);
         caso('a pessoa nova aparece na hora, e a entrada continua a de quem libera',[arvore.pessoas.p9&&arvore.pessoas.p9.nome,entrada.token],['Bia','tok-l']);
+        // e-mail com conta no Firebase e sem registro em acesso: não diz que já está liberado
+        var gSem=contasSemRegistro;contasSemRegistro={};
+        try{
+          pedidos.length=0;motivo=null;
+          respostas={'signUp':[400,{error:{message:'EMAIL_EXISTS'}}],'acesso.json':[200,{'u-x':{pessoa:'leo',email:'outro@banda.test',ativo:true}}]};
+          liberar('bia@banda.test',{id:'mano'}).then(null,function(c){motivo=c;});
+          caso('conta sem registro: não deu para liberar, sem gravar',[motivo,erroDeLiberar(motivo),pedidos.filter(function(x){return x.metodo==='PATCH';}).length],
+            ['CONTA_FORA','Não deu para liberar este e-mail.',0]);
+          caso('o texto de já liberado continua para o registro ativo',erroDeLiberar('JA_LIBERADO'),'Este e-mail já está liberado.');
+          // conta criada e a gravação falha uma vez: tenta de novo na hora
+          var nPatch=0;
+          window.fetch=fetchDeMentira(function(url,o){
+            if(o&&o.method==='PATCH'){nPatch++;return nPatch===1?[500,{}]:[200,{}];}
+            return responderPor(url);
+          },pedidos);
+          respostas={'signUp':[200,{idToken:'tok-novo',refreshToken:'ren-novo',localId:'u-bia',expiresIn:'3600'}],'sendOobCode':[200,{}]};
+          liberou=null;
+          liberar('bia@banda.test',{id:'mano'}).then(function(r){liberou=r;});
+          caso('a gravação que falha logo depois de criar a conta é tentada de novo',[nPatch,liberou],[2,{uid:'u-bia',mandou:true}]);
+          // as três tentativas falham: recusa, e liberar de novo com o app aberto usa a conta criada
+          nPatch=0;motivo=null;
+          window.fetch=fetchDeMentira(function(url,o){
+            if(o&&o.method==='PATCH'){nPatch++;return [500,{}];}
+            return responderPor(url);
+          },pedidos);
+          liberar('Bia@banda.test',{id:'mano'}).then(null,function(c){motivo=c;});
+          caso('três tentativas sem gravar: recusa e guarda a conta criada',[nPatch,motivo,contasSemRegistro],[3,'RECUSADO',{'bia@banda.test':'u-bia'}]);
+          window.fetch=fetchDeMentira(responderPor,pedidos);
+          pedidos.length=0;liberou=null;
+          respostas={'signUp':[400,{error:{message:'EMAIL_EXISTS'}}],'acesso.json':[200,{}],'/.json':[200,{}],'sendOobCode':[200,{}]};
+          liberar('bia@banda.test',{id:'mano'}).then(function(r){liberou=r;});
+          patch=pedidos.filter(function(x){return x.metodo==='PATCH';})[0];
+          caso('liberar de novo com o app aberto grava a conta criada antes',[liberou,patch&&Object.keys(patch.corpo),contasSemRegistro],
+            [{uid:'u-bia',mandou:true},['acesso/u-bia'],{}]);
+        }finally{contasSemRegistro=gSem;window.fetch=fetchDeMentira(responderPor,pedidos);}
+        // conferir o acesso a cada conexão aberta: com as regras abertas, o cancel nunca chega
+        var gApaga=apagarDoAparelho,apagou=0;
+        apagarDoAparelho=function(){apagou++;};
+        try{
+          respostas={'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:true}]};
+          conferirAcessoAoConectar();
+          caso('conexão aberta com o acesso ativo: nada muda',apagou,0);
+          respostas={'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:false}]};
+          conferirAcessoAoConectar();
+          respostas={'acesso/u-leo':[200,null]};
+          conferirAcessoAoConectar();
+          caso('conexão aberta com o acesso tirado ou sem registro: apaga do aparelho',apagou,2);
+          apagou=0;respostas={};
+          conferirAcessoAoConectar();
+          respostas={'acesso/u-leo':[401,{error:'Permission denied'}]};
+          conferirAcessoAoConectar();
+          caso('rede caída ou banco recusando ao conferir: nada muda',apagou,0);
+          // resposta que chega depois do "Sair" ou de outra entrada: a entrada muda enquanto a leitura vai ao banco
+          var gF=window.fetch,gE=entrada,trocas=[null,{uid:'u-outro',email:'o@banda.test',pessoa:'mano',token:'t2',renovacao:'r2',venceEm:Date.now()+3600000}];
+          trocas.forEach(function(nova){
+            entrada=gE;
+            window.fetch=fetchDeMentira(function(url){if(url.indexOf('acesso/u-leo')>=0){entrada=nova;return [200,null];}return null;},pedidos);
+            conferirAcessoAoConectar();
+          });
+          window.fetch=gF;entrada=gE;
+          caso('a leitura que volta depois do "Sair" ou de outra entrada não apaga nada',apagou,0);
+        }finally{apagarDoAparelho=gApaga;}
+        // depoisDeEntrar: uma vez por abertura, na primeira árvore inteira
+        var gDepois=depoisDeEntrar,gConf=entradaConfirmada,gPalcoD=noPalco,depois=0;
+        depoisDeEntrar=function(){depois++;};
+        try{
+          entradaConfirmada=false;noPalco=false;
+          receberAviso('patch','/musicas/i05',{tomShow:'Gm'});
+          caso('um aviso que não é a árvore inteira não confirma a entrada',depois,0);
+          receberAviso('put','/',exemplo());
+          receberAviso('put','/',exemplo());
+          caso('a primeira árvore inteira confirma a entrada, uma vez só',depois,1);
+          entradaConfirmada=false;noPalco=true;
+          receberAviso('put','/',exemplo());
+          caso('também com o Palco na frente',depois,2);
+          var gEd=entrada;entrada=null;entradaConfirmada=false;noPalco=false;
+          receberAviso('put','/',exemplo());
+          entrada=gEd;
+          caso('sem entrada, a árvore inteira não confirma nada',[depois,entradaConfirmada],[2,false]);
+          // abrirApp sem abrir a conexão de verdade (ouvirBanco de mentira) e devolvendo o que ela muda
+          var gAbre={ouvir:ouvirBanco,cls:document.body.className,leitura:soLeitura,nc:entradaNaoConfirmada,tent:tentativasDeReabrir};
+          ouvirBanco=function(){};
+          try{
+            entradaConfirmada=true;abrirApp();
+            caso('abrir o app zera a entrada confirmada',entradaConfirmada,false);
+          }finally{
+            ouvirBanco=gAbre.ouvir;document.body.className=gAbre.cls;soLeitura=gAbre.leitura;entradaNaoConfirmada=gAbre.nc;tentativasDeReabrir=gAbre.tent;
+          }
+        }finally{depoisDeEntrar=gDepois;entradaConfirmada=gConf;noPalco=gPalcoD;}
       }finally{arvore=gLib.arvore;estado=gLib.estado;idShowAberto=gLib.id;}
       // modo só para ler: sai para Entrar só com a Lista na frente, depois de a rede voltar
       caso('só para ler: rede voltou com a Lista na frente, sai',podeSairDaLeitura(true,true,true),true);
@@ -10732,7 +10876,10 @@ function verificar(){
         fonte={close:function(){fechou=true;},readyState:1};
         guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000});
         arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+        var gConfAp=entradaConfirmada;entradaConfirmada=true;
         apagarDoAparelho();
+        caso('apagar do aparelho zera a entrada confirmada',entradaConfirmada,false);
+        entradaConfirmada=gConfAp;
         caso('apagar do aparelho: sobram só as preferências',
           [memoriaDeTeste.length,memoriaDeTeste.getItem(CHAVE2+':aba'),memoriaDeTeste.getItem(CHAVE+':tam'),memoriaDeTeste.getItem(CHAVE2+':menu')],
           [3,'{}','{}','{}']);
