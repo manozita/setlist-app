@@ -8326,7 +8326,7 @@ function memoriaDeMentira(recusar){
   return m;
 }
 // função naHora: devolve uma promessa de mentira que já terminou (com valor; recusada, com o motivo) e roda o then na
-// mesma hora. Os casos de regra são síncronos: com ela, o caminho entrar → banco → guardar termina antes do caso conferir.
+// mesma hora. Os casos de regra são síncronos: com ela, o caminho gravar → banco → árvore termina antes do caso conferir.
 function naHora(valor,recusada){
   var p={then:function(ok,erro){
     var f=recusada?erro:ok;
