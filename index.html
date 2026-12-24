@@ -1096,7 +1096,9 @@ function ouvirBanco(){
   clearTimeout(tReabrir);
   if(fonte)fonte.close();
   fonte=null;
-  if(!entrada)return;
+  // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
+  // vai para Entrar
+  if(!entrada){if(soLeitura&&navigator.onLine!==false)sairDaLeitura();return;}
   if(!('EventSource' in window)){perderConexao();return;}
   comToken(abrirFonte,recusaDaEntrada);
 }
@@ -1742,6 +1744,43 @@ function apagarDoAparelho(){
   if(seletorAberto)fecharSeletor();
   el('modais').innerHTML='';
   modoAtual='lista';marcarModo();
+  atualizarTela();
+  mostrarEntrar();
+}
+// soLeitura: o app mostra o espelho só para ler, sem entrada (estreia do login num aparelho sem internet).
+var soLeitura = false;
+// função comoAbrir: recebe a entrada guardada (ou null), se há espelho no aparelho e se há internet, e devolve como o
+// app abre: 'app' (com entrada, mesmo sem internet), 'espelho-so-ler' (sem entrada, com espelho e sem internet: a
+// estreia do login não deixa ninguém sem a cifra no palco) ou 'entrar'.
+function comoAbrir(ent,temEspelho,online){
+  if(ent)return 'app';
+  return temEspelho&&online===false?'espelho-so-ler':'entrar';
+}
+// função abrirApp: abre o app de quem entrou: com o espelho do aparelho e depois o que chegar do banco. Serve à
+// abertura e à tela Entrar ([08] Front), que a chama depois de entrar() dar certo.
+function abrirApp(){
+  document.body.classList.remove('sem-entrada');
+  soLeitura=false;entradaNaoConfirmada=false;
+  arvore=lerCopia();
+  atualizarTela();
+  // o dia em que o app abre conta como o dia da primeira escolha do show
+  diaDaEscolha=hoje();
+  ouvirBanco();
+  if(navigator.onLine===false)perderConexao();
+}
+// função abrirSoParaLer: mostra o espelho sem entrada e sem conexão com o banco. A faixa "Entre de novo para ver as
+// mudanças." vem com a tela, no [08] Front (soLeitura diz quando ela aparece).
+function abrirSoParaLer(){
+  soLeitura=true;
+  arvore=lerCopia();
+  atualizarTela();
+  diaDaEscolha=hoje();
+}
+// função sairDaLeitura: tira da tela o espelho mostrado só para ler e vai para Entrar. O espelho continua guardado:
+// depois de entrar, ele é o que abre até o banco responder.
+function sairDaLeitura(){
+  soLeitura=false;
+  arvore=null;
   atualizarTela();
   mostrarEntrar();
 }
@@ -9950,6 +9989,11 @@ function verificar(){
         ['USER_DISABLED','USER_NOT_FOUND','INVALID_REFRESH_TOKEN'].map(function(c){return oQueFazerNaRecusa({erro:c});}),
         ['entrar-de-novo','entrar-de-novo','entrar-de-novo']);
       caso('falha de rede: sem conexão',oQueFazerNaRecusa({erro:'SEM_CONEXAO'}),'sem-conexao');
+      // comoAbrir
+      caso('sem entrada, com espelho e sem internet: o espelho só para ler',comoAbrir(null,true,false),'espelho-so-ler');
+      caso('sem entrada, com espelho e com internet: Entrar',comoAbrir(null,true,true),'entrar');
+      caso('sem entrada e sem espelho, sem internet: Entrar',comoAbrir(null,false,false),'entrar');
+      caso('com entrada, sem espelho e sem internet: o app',comoAbrir({uid:'u-leo'},false,false),'app');
       caso('acesso ativo: abre a conexão de novo',oQueFazerNaRecusa({registro:{ativo:true,pessoa:'leo',email:'x'}}),'reabrir');
       // chavesDoRepertorio: tudo do repertório e da conta, menos as preferências
       memoriaDeTeste=memoriaDeMentira(0);
@@ -10011,13 +10055,15 @@ window.setlistVerificar=function(){
   finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;}
 };
 
-// abre com a cópia guardada no aparelho e depois mostra o que chegar do banco
-arvore=lerCopia();
-atualizarTela();
-// o dia em que o app abre conta como o dia da primeira escolha do show
-diaDaEscolha=hoje();
-ouvirBanco();
-if(navigator.onLine===false)perderConexao();
+// abre pela entrada guardada no aparelho (comoAbrir): quem entrou abre com o espelho e depois o que chegar do banco;
+// quem não entrou vê só a tela Entrar
+entrada=lerEntrada();
+(function(){
+  var abertura=comoAbrir(entrada,!!lerCopia(),navigator.onLine!==false);
+  if(abertura==='app')abrirApp();
+  else if(abertura==='espelho-so-ler')abrirSoParaLer();
+  else mostrarEntrar();
+})();
 })();
 </script>
 
