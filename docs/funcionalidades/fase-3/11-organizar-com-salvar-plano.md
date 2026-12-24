@@ -35,7 +35,7 @@ Chave `setlist-app:v2:rascunho:<idShow>` no `localStorage`, com o valor:
   - depois, `gravar(caminhosParaSalvar(...))`. Se gravou: apaga o rascunho, avisa "Salvo." e chama `trocarModo('lista')`. Se falhou: o rascunho continua. "Salvar" fica parado enquanto grava.
   — Onde: rascunho do organizar — Depende de: T3, T4, T6
 - [x] T8 (developer) `podeSairDoOrganizar(depois)`, no começo de `trocarModo` e `trocarShow`, como `podeSairDoForm`. Sem mudanças, deixa sair. Com mudanças, abre "Sair sem salvar?" e roda `depois` só em "Descartar" ou depois de salvar. O índice dos blocos (documento 06) não passa por aqui. — Onde: `modos`, `shows` — Depende de: T7
-- [ ] T9 (frontend-developer) Telas:
+- [x] T9 (frontend-developer) Telas:
   - botão "Organizar" no alto da Lista, com a marca de rascunho;
   - `#btn-organizar` sai do menu;
   - "Salvar" e "Cancelar" no alto do Organizar;

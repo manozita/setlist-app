@@ -496,7 +496,16 @@ button.treino-linha.eu{border-color:var(--tinta)}
 /* ações da área, em cima da tabela: "+ Músicas", "+ Pausa", "+ Bloco", o filtro "fora das regras" e, no celular, "Filtrar" */
 /* no celular as ações ficam numa grade de três colunas iguais; no computador, numa fileira (bloco @media no fim) */
 .org-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;margin-bottom:12px}
-.org-acoes .forte{flex:1 1 auto;background:var(--brasa);color:var(--cartao);border-color:var(--brasa);font-weight:700}
+.org-acoes .forte,.org-salvar .forte{flex:1 1 auto;background:var(--brasa);color:var(--cartao);border-color:var(--brasa);font-weight:700}
+/* "Cancelar" e "Salvar" do Organizar de um setlist: no alto, à direita do título */
+.org-salvar{display:flex;gap:8px;margin-left:auto}
+.org-salvar .texto-btn{min-width:88px}
+.org-salvar .forte:disabled{opacity:.6}
+/* enquanto o "Salvar" grava a tabela não grava: ela fica esmaecida até a resposta */
+#tela-organizar.salvando #o-corpo{opacity:.6;pointer-events:none}
+/* botão "Organizar" da Lista: o ponto diz que este aparelho tem um rascunho guardado do setlist */
+#btn-org-lista{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px}
+.marca-rascunho{width:8px;height:8px;border-radius:50%;background:var(--brasa)}
 .org-acoes [aria-pressed="true"]{border-color:var(--brasa);background:var(--brasa-fraca)}
 /* texto que só o leitor de tela lê (o nome da coluna "Tirar") */
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -838,7 +847,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </div>
   <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span></button>
   <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
-  <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
   <button id="btn-ajustes" aria-label="Ajustes"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h6M13 5h2M3 13h2M9 13h6"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="13" r="2"/></svg><span class="rot">Ajustes</span></button>
@@ -870,6 +878,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
         <h1 class="titulo-show" id="nome-show">Setlist App</h1>
         <p class="sub-show" id="sub-show"></p>
       </div>
+      <!-- o Organizar é um botão da Lista (documento 11 da Fase 3); o ponto marca o rascunho guardado neste aparelho -->
+      <button class="texto-btn" id="btn-org-lista" hidden>Organizar<span class="marca-rascunho" id="marca-rascunho" aria-hidden="true" hidden></span></button>
     </div>
     <div class="busca-caixa">
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
@@ -931,6 +941,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       </div>
       <button class="texto-btn" id="o-editar" hidden>Editar setlist</button>
       <button class="texto-btn" id="o-ir" hidden></button>
+      <div class="org-salvar" id="o-salvar-acoes" hidden><button class="texto-btn" id="o-cancelar">Cancelar</button><button class="texto-btn forte" id="o-salvar">Salvar</button></div>
     </header>
     <div class="org-barra">
     <div class="org-acoes">
@@ -1095,7 +1106,7 @@ function atualizarTela(){
   filtro=filtro.filter(function(f){return quemParticipa().some(function(q){return q.id===f;});});
   // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
   if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
-  renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();
+  renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();pintarBotaoOrganizar();
   acertarPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
   pintarSeletor();
@@ -4986,8 +4997,11 @@ function textoDoPalco(n,temSetlist){
 // função marcarModo: marca no menu o botão do modo que está na tela.
 function marcarModo(){
   Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
-    if(b.dataset.modo===modoAtual)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    // o Organizar de um setlist é um botão da Lista: no menu, quem fica marcado é "Lista"
+    var atual=modoAtual==='organizar'?'lista':modoAtual;
+    if(b.dataset.modo===atual)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
+  pintarBotaoOrganizar();
   // o CSS precisa saber o modo: em tela larga, só a Lista fica lado a lado com a música
   document.body.classList.toggle('modo-lista',modoAtual==='lista');
   document.body.classList.toggle('modo-musicas',modoAtual==='musicas');
@@ -5228,6 +5242,8 @@ function mostrarMenu(recolhido){
 // Transitions do navegador, proposta visual de 23/12/2026). Onde o navegador não tem o recurso, ou o aparelho pede
 // menos movimento, troca direto. Só o toque passa por aqui: quem chama trocarModo por código continua síncrono.
 function trocarModoComTransicao(modo){
+  // sair do Organizar com o rascunho mudado pergunta antes da transição, para a janela não aparecer no meio dela
+  if(modo!=='organizar'&&modo!==modoAtual&&!podeSairDoOrganizar(function(){trocarModo(modo);}))return;
   if(modo===modoAtual||!document.startViewTransition||movimentoReduzido()){trocarModo(modo);return;}
   var feito=false;
   function trocar(){if(feito)return;feito=true;trocarModo(modo);}
@@ -5830,6 +5846,11 @@ function pintarOrganizar(){
   el('o-editar').hidden=el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
   el('o-ir').hidden=!banco||!idShowAberto;
   el('o-ir').textContent='Organizar o setlist '+(estado.show.nome||'Setlist App');
+  // "Cancelar" e "Salvar" só no Organizar de um setlist ("Todas as músicas" grava na hora); "Salvar" parado enquanto grava
+  el('o-salvar-acoes').hidden=banco||!show;
+  el('o-salvar').disabled=salvandoRascunho;
+  el('o-salvar').setAttribute('aria-busy',salvandoRascunho?'true':'false');
+  tela.classList.toggle('salvando',salvandoRascunho&&!banco);
   // fila "Falta cifra": as músicas do setlist no Organizar, as do banco em "Todas as músicas"
   var semCifra=arvore&&(banco||show)?musicasSemCifra(arv,banco?null:show).length:0;
   el('o-cifras').hidden=!arvore||(!banco&&!show);
@@ -6458,7 +6479,7 @@ function apagarRascunho(idShow){
 // outra aba do app, no mesmo aparelho, mudou um rascunho: o Organizar desta aba se redesenha com ele (key null é a
 // memória inteira apagada)
 window.addEventListener('storage',function(e){
-  if(e.key===null||String(e.key).indexOf(PREFIXO_RASCUNHO)===0)pintarOrganizar();
+  if(e.key===null||String(e.key).indexOf(PREFIXO_RASCUNHO)===0){pintarOrganizar();pintarBotaoOrganizar();}
 });
 // função noOrganizarDeSetlist: diz se a pessoa está no Organizar de um setlist, com ou sem a tela da música aberta por
 // cima. É o que decide se sair (outro modo, outro setlist) pergunta antes (podeSairDoOrganizar): no computador o menu
@@ -6573,13 +6594,18 @@ var TXT_SETLIST_APAGADO='Este setlist foi apagado.';
 var TXT_OUTRA_PESSOA_MUDOU='Outra pessoa mudou este setlist enquanto você organizava.';
 // salvandoRascunho: o "Salvar" está gravando; o botão fica parado até a resposta, e um segundo toque não grava de novo.
 var salvandoRascunho=false;
-// função perguntarConflito: ponto de ligação da janela "Outra pessoa mudou este setlist enquanto você organizava.",
-// com "Descartar" e "Salvar o meu" (tela na T9). Chama fazer('salvar') ou fazer('descartar'); fechar a janela não chama
-// nada, e a pessoa volta ao rascunho.
-// Provisório até a T9: o confirm() do navegador. OK é "Salvar o meu"; Cancelar fecha sem chamar nada, para o
-// provisório nunca descartar nem gravar sem a pessoa pedir (descartar continua possível no "Sair sem salvar?").
+// função perguntarConflito: abre a janela "Outra pessoa mudou este setlist enquanto você organizava.", com "Descartar" e
+// "Salvar o meu". Chama fazer('salvar') ou fazer('descartar'); fechar a janela (✕ ou toque fora) não chama nada, e a
+// pessoa volta ao rascunho.
 function perguntarConflito(fazer){
-  if(window.confirm(TXT_OUTRA_PESSOA_MUDOU+'\n\nSalvar o meu?'))fazer('salvar');
+  abrirModal(TXT_OUTRA_PESSOA_MUDOU,
+    '<div class="form-acoes"><button class="b-excluir confirma" data-descartar>Descartar</button>'+
+    '<button class="b-salvar" data-salvar>Salvar o meu</button></div>',
+  function(m){
+    m.querySelector('[data-descartar]').onclick=function(){m.remove();fazer('descartar');};
+    m.querySelector('[data-salvar]').onclick=function(){m.remove();fazer('salvar');};
+    m.querySelector('[data-salvar]').focus();
+  });
 }
 // função salvarRascunho: o "Salvar" do Organizar. Grava todas as mudanças do rascunho do setlist aberto numa gravação só
 // (gravar, que recusa sem conexão e com o acesso tirado), apaga o rascunho, chama depois e avisa "Salvo.". depois é o
@@ -6644,16 +6670,46 @@ function aindaNoOrganizarDe(idShow){
 function temRascunho(idShow){
   return mudancasDoRascunho(arvore,lerRascunho(idShow));
 }
-// função perguntarSairSemSalvar: ponto de ligação da janela "Sair sem salvar?", com "Continuar", "Descartar" e
-// "Salvar" (tela na T9). Chama fazer('salvar'), fazer('descartar') ou fazer('continuar').
-// Provisório até a T9: dois confirm() do navegador. No primeiro, "Sair sem salvar?", OK é "Descartar"; se a pessoa
-// não quer sair sem salvar, o segundo, "Salvar?", decide entre "Salvar" (OK) e "Continuar" (Cancelar). Assim a pessoa
-// nunca fica presa no Organizar, e nada é gravado nem descartado sem ela pedir.
+// função perguntarSairSemSalvar: abre a janela "Sair sem salvar?", com "Continuar", "Descartar" e "Salvar". Chama
+// fazer('continuar'), fazer('descartar') ou fazer('salvar'); fechar a janela (✕ ou toque fora) é "Continuar".
 function perguntarSairSemSalvar(fazer){
-  if(window.confirm('Sair sem salvar?'))fazer('descartar');
-  else if(window.confirm('Salvar?'))fazer('salvar');
-  else fazer('continuar');
+  abrirModal('Sair sem salvar?',
+    '<div class="form-acoes"><button class="b-cancelar" data-continuar>Continuar</button>'+
+    '<button class="b-excluir confirma" data-descartar>Descartar</button>'+
+    '<button class="b-salvar" data-salvar>Salvar</button></div>',
+  function(m){
+    // função escolher: fecha a janela e devolve a escolha
+    function escolher(e){m.remove();fazer(e);}
+    m.querySelector('[data-continuar]').onclick=function(){escolher('continuar');};
+    m.querySelector('[data-fechar]').onclick=function(){escolher('continuar');};
+    m.onclick=function(e){if(e.target===m)escolher('continuar');};
+    m.querySelector('[data-descartar]').onclick=function(){escolher('descartar');};
+    m.querySelector('[data-salvar]').onclick=function(){escolher('salvar');};
+    m.querySelector('[data-continuar]').focus();
+  });
 }
+// função cancelarOrganizar: o "Cancelar" do Organizar. Sem mudanças, volta para a Lista; com mudanças, pergunta
+// "Descartar o que você mudou?" (modalDescartar) e, em "Descartar", apaga o rascunho e volta para a Lista.
+function cancelarOrganizar(){
+  var id=setlistDoOrganizar();
+  if(!id||salvandoRascunho)return;
+  if(!mudancasDoRascunho(arvore,lerRascunho(id))){trocarModo('lista');return;}
+  modalDescartar({
+    descartar:function(){apagarRascunho(id);if(aindaNoOrganizarDe(id))trocarModo('lista');},
+    continuar:function(){el('o-cancelar').focus();}
+  });
+}
+el('o-salvar').onclick=function(){salvarRascunho();};
+el('o-cancelar').onclick=cancelarOrganizar;
+// função pintarBotaoOrganizar: mostra o botão "Organizar" da Lista quando há um setlist aberto, com o ponto quando este
+// aparelho tem um rascunho dele (temRascunho).
+function pintarBotaoOrganizar(){
+  var b=el('btn-org-lista'),marca=!!arvore&&!!idShowAberto&&temRascunho(idShowAberto);
+  b.hidden=!arvore||!idShowAberto;
+  el('marca-rascunho').hidden=!marca;
+  if(marca)b.setAttribute('aria-label','Organizar, com rascunho');else b.removeAttribute('aria-label');
+}
+el('btn-org-lista').onclick=function(){trocarModoComTransicao('organizar');};
 // função podeSairDoOrganizar: recebe o que fazer ao sair (depois) e diz se dá para sair do Organizar agora (outro modo,
 // outro setlist, "Todas as músicas"), como podeSairDoForm. Sem mudanças no rascunho, deixa sair. Com mudanças, pergunta
 // "Sair sem salvar?" e devolve falso; depois só roda em "Descartar" ou depois de salvar. O índice dos blocos
@@ -7377,18 +7433,21 @@ function cancelarForm(tipo){
   else fecharForm();
 }
 // função modalDescartar: janela "Descartar o que você mudou?". "Continuar editando" (e o ✕ ou o toque fora) fecha só a
-// janela e devolve o foco ao formulário, com o que foi digitado; "Descartar" fecha o formulário sem gravar.
-function modalDescartar(){
+// janela; "Descartar" fecha a janela e descarta. Sem opções, é a do formulário "Editar": continuar devolve o foco ao
+// "Cancelar" do formulário, com o que foi digitado, e descartar fecha o formulário sem gravar. Com opções
+// ({descartar, continuar}), é a do "Cancelar" do Organizar, que diz o que fazer em cada caso.
+function modalDescartar(opcoes){
+  opcoes=opcoes||{descartar:fecharForm,continuar:function(){if(el('f-cancelar'))el('f-cancelar').focus();}};
   abrirModal('Descartar o que você mudou?',
     '<div class="form-acoes"><button class="b-cancelar" data-continuar>Continuar editando</button>'+
     '<button class="b-excluir confirma" data-descartar>Descartar</button></div>',
   function(m){
-    // função continuar: fecha a janela e devolve o foco ao botão "Cancelar" do formulário, de onde ela abriu
-    function continuar(){m.remove();if(el('f-cancelar'))el('f-cancelar').focus();}
+    // função continuar: fecha a janela e volta para onde ela abriu
+    function continuar(){m.remove();opcoes.continuar();}
     m.querySelector('[data-continuar]').onclick=continuar;
     m.querySelector('[data-fechar]').onclick=continuar;
     m.onclick=function(e){if(e.target===m)continuar();};
-    m.querySelector('[data-descartar]').onclick=function(){m.remove();fecharForm();};
+    m.querySelector('[data-descartar]').onclick=function(){m.remove();opcoes.descartar();};
     m.querySelector('[data-continuar]').focus();
   });
 }
@@ -11870,6 +11929,55 @@ function verificar(){
       document.body.style.overflow=gTab.rolar;document.body.className=gTab.classes;filtrosAbertosOrg=gTab.abertos;
       editandoOrg=gTab.editando;novasOrg=gTab.novas;el('o-corpo').innerHTML=gTab.html;pintadoFiltrosOrg='';pintadoPessoasOrg=null;
       marcarModo();
+    }
+    // telas do Organizar com Salvar e Cancelar (T9 do plano 11)
+    caso('o menu não tem mais Organizar',el('rodape-lista').querySelectorAll('[data-modo="organizar"]').length,0);
+    var gT9={janelas:Array.prototype.slice.call(el('modais').children),tem:temRascunho,arvore:arvore,id:idShowAberto};
+    try{
+      el('modais').innerHTML='';
+      var t9=[];
+      // função t9Escolha: guarda a escolha que a janela devolveu
+      var t9Escolha=function(e){t9.push(e);};
+      perguntarConflito(t9Escolha);
+      var t9Jan=el('modais').lastChild;
+      caso('janela de conflito: o texto e os botões',
+        [t9Jan.querySelector('h2').textContent,Array.prototype.map.call(t9Jan.querySelectorAll('.form-acoes button'),function(b){return b.textContent;})],
+        ['Outra pessoa mudou este setlist enquanto você organizava.',['Descartar','Salvar o meu']]);
+      t9Jan.querySelector('[data-fechar]').click();
+      perguntarConflito(t9Escolha);el('modais').lastChild.querySelector('[data-salvar]').click();
+      perguntarConflito(t9Escolha);el('modais').lastChild.querySelector('[data-descartar]').click();
+      caso('conflito: fechar não escolhe nada; "Salvar o meu" e "Descartar" escolhem',[t9,el('modais').children.length],[['salvar','descartar'],0]);
+      t9=[];
+      perguntarSairSemSalvar(t9Escolha);
+      caso('janela "Sair sem salvar?": os botões',
+        Array.prototype.map.call(el('modais').lastChild.querySelectorAll('.form-acoes button'),function(b){return b.textContent;}),
+        ['Continuar','Descartar','Salvar']);
+      el('modais').lastChild.querySelector('[data-continuar]').click();
+      perguntarSairSemSalvar(t9Escolha);el('modais').lastChild.querySelector('[data-fechar]').click();
+      perguntarSairSemSalvar(t9Escolha);el('modais').lastChild.querySelector('[data-descartar]').click();
+      perguntarSairSemSalvar(t9Escolha);el('modais').lastChild.querySelector('[data-salvar]').click();
+      caso('"Sair sem salvar?": Continuar, fechar (é Continuar), Descartar e Salvar',[t9,el('modais').children.length],
+        [['continuar','continuar','descartar','salvar'],0]);
+      // "Descartar o que você mudou?" do Organizar: as opções dizem o que fazer
+      t9=[];
+      modalDescartar({descartar:function(){t9.push('descartou');},continuar:function(){t9.push('continuou');}});
+      el('modais').lastChild.querySelector('[data-continuar]').click();
+      modalDescartar({descartar:function(){t9.push('descartou');},continuar:function(){t9.push('continuou');}});
+      el('modais').lastChild.querySelector('[data-descartar]').click();
+      caso('"Descartar o que você mudou?" com as opções do Organizar',t9,['continuou','descartou']);
+      // botão "Organizar" da Lista: com setlist aberto; o ponto só com rascunho
+      arvore=exemplo();idShowAberto='2026-11-07';
+      temRascunho=function(){return true;};pintarBotaoOrganizar();
+      caso('botão Organizar da Lista com rascunho: o ponto e o nome',
+        [el('btn-org-lista').hidden,el('marca-rascunho').hidden,el('btn-org-lista').getAttribute('aria-label')],[false,false,'Organizar, com rascunho']);
+      temRascunho=function(){return false;};pintarBotaoOrganizar();
+      caso('botão Organizar da Lista sem rascunho: sem o ponto',
+        [el('btn-org-lista').hidden,el('marca-rascunho').hidden,el('btn-org-lista').getAttribute('aria-label')],[false,true,null]);
+      idShowAberto=null;pintarBotaoOrganizar();
+      caso('sem setlist aberto, sem o botão Organizar',el('btn-org-lista').hidden,true);
+    }finally{
+      el('modais').innerHTML='';gT9.janelas.forEach(function(j){el('modais').appendChild(j);});
+      temRascunho=gT9.tem;arvore=gT9.arvore;idShowAberto=gT9.id;pintarBotaoOrganizar();
     }
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
