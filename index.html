@@ -2662,6 +2662,8 @@ function dadosDoShowNovo(tipo,data,nome,local,regras){
 // o modo continua o mesmo e a música aberta fecha, porque é do setlist anterior.
 function trocarShow(id){
   if(!podeSairDoForm())return;
+  // o rascunho é de um setlist: trocar de setlist no Organizar com ele mudado pergunta antes
+  if(id!==idShowAberto&&!podeSairDoOrganizar(function(){trocarShow(id);}))return;
   if(!el('tela-musica').hidden){esconderMusica();noPalco=false;}
   // o "Desfazer" de um aviso é do setlist em que ele apareceu
   fecharAvisoComAcao();
@@ -5048,6 +5050,8 @@ function acertarPalco(){
 // A música aberta fecha, e o modo novo abre no começo.
 function trocarModo(modo){
   if(!podeSairDoForm())return;
+  // sair do Organizar com o rascunho mudado pergunta antes; o mesmo modo não é sair
+  if(modo!=='organizar'&&!podeSairDoOrganizar(function(){trocarModo(modo);}))return;
   if(['palco','lista','organizar','musicas'].indexOf(modo)<0)modo='lista';
   // "Organizar" e "Todas as músicas" são a mesma tela (#tela-organizar), desenhada de dois jeitos
   var naTabela=modo==='organizar'||modo==='musicas',veioDe=modoAtual;
@@ -6566,6 +6570,36 @@ function salvarRascunho(depois){
     }
   }
   gravarAgora();
+}
+// função temRascunho: recebe o id de um setlist e diz se este aparelho tem um rascunho dele com alguma mudança. É a
+// marca do botão "Organizar" na Lista (T9).
+function temRascunho(idShow){
+  return mudancasDoRascunho(arvore,lerRascunho(idShow));
+}
+// função perguntarSairSemSalvar: ponto de ligação da janela "Sair sem salvar?", com "Continuar", "Descartar" e
+// "Salvar" (tela na T9). Chama fazer('salvar'), fazer('descartar') ou fazer('continuar').
+// Provisório até a T9: dois confirm() do navegador. No primeiro, "Sair sem salvar?", OK é "Descartar"; se a pessoa
+// não quer sair sem salvar, o segundo, "Salvar?", decide entre "Salvar" (OK) e "Continuar" (Cancelar). Assim a pessoa
+// nunca fica presa no Organizar, e nada é gravado nem descartado sem ela pedir.
+function perguntarSairSemSalvar(fazer){
+  if(window.confirm('Sair sem salvar?'))fazer('descartar');
+  else if(window.confirm('Salvar?'))fazer('salvar');
+  else fazer('continuar');
+}
+// função podeSairDoOrganizar: recebe o que fazer ao sair (depois) e diz se dá para sair do Organizar agora (outro modo,
+// outro setlist, "Todas as músicas"), como podeSairDoForm. Sem mudanças no rascunho, deixa sair. Com mudanças, pergunta
+// "Sair sem salvar?" e devolve falso; depois só roda em "Descartar" ou depois de salvar. O índice dos blocos
+// (documento 06) só rola o Organizar e não passa por aqui.
+function podeSairDoOrganizar(depois){
+  if(!noRascunho())return true;
+  var id=setlistDoOrganizar(),r=lerRascunho(id);
+  // o que sobrou sem mudança nenhuma (o rascunho estragado, ou igual ao banco) sai junto
+  if(!mudancasDoRascunho(arvore,r)){apagarRascunho(id);return true;}
+  perguntarSairSemSalvar(function(escolha){
+    if(escolha==='descartar'){apagarRascunho(id);depois();}
+    else if(escolha==='salvar')salvarRascunho(depois);
+  });
+  return false;
 }
 
 /* ===== tela música ===== */
@@ -11528,7 +11562,8 @@ function verificar(){
     var gTab={memoria:memoriaDeTeste,soNaMemoria:rascunhosSoNaMemoria,no:noOrganizar,modo:modoAtual,musica:el('tela-musica').hidden,
       telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,abertos:filtrosAbertosOrg,
       editando:editandoOrg,novas:novasOrg,html:el('o-corpo').innerHTML,apertado:ponteiroApertado,aoSoltar:repintarAoSoltar,
-      pintar:pintarOrganizar,pessoa:entrada.pessoa,conflito:perguntarConflito,salvando:salvandoRascunho};
+      pintar:pintarOrganizar,pessoa:entrada.pessoa,conflito:perguntarConflito,salvando:salvandoRascunho,
+      sair:perguntarSairSemSalvar};
     try{
       memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};ponteiroApertado=false;repintarAoSoltar=false;
       var rzPedidos=[];
@@ -11639,9 +11674,32 @@ function verificar(){
       caso('"Salvar" sem mudanças: sai sem gravar',[rzPedidos.length,rzSaiu],[0,1]);
       rzComeca();salvarRascunho();
       caso('"Salvar" volta para a Lista',[modoAtual,noOrganizar,lerRascunho('S')],['lista',false,null]);
+      // sair do Organizar com mudanças pergunta "Sair sem salvar?"
+      var rzSair='';perguntarSairSemSalvar=function(fazer){rzPerguntou++;fazer(rzSair);};
+      // função rzVolta: volta ao Organizar do setlist S, com o rascunho do começo
+      var rzVolta=function(){idShowAberto='S';trocarModo('organizar');rzComeca();};
+      rzVolta();apagarRascunho('S');trocarModo('lista');
+      caso('sair do Organizar sem mudanças: sai sem perguntar',[modoAtual,rzPerguntou],['lista',0]);
+      rzVolta();
+      caso('o setlist com mudanças tem rascunho; outro não',[temRascunho('S'),temRascunho('T')],[true,false]);
+      rzSair='continuar';trocarModo('lista');
+      caso('"Continuar": fica no Organizar com o rascunho',[rzPerguntou,modoAtual,!!lerRascunho('S')],[1,'organizar',true]);
+      trocarModo('organizar');
+      caso('"Organizar" de novo no mesmo setlist não pergunta',[rzPerguntou,modoAtual],[1,'organizar']);
+      rzSair='descartar';trocarModo('lista');
+      caso('"Descartar": apaga o rascunho e sai, sem gravar',[modoAtual,lerRascunho('S'),rzPedidos.length],['lista',null,0]);
+      rzVolta();rzSair='salvar';trocarModo('lista');
+      caso('"Salvar" na saída: grava, apaga o rascunho e vai aonde a pessoa ia',
+        [rzPedidos.length,lerRascunho('S'),modoAtual,el('toast').textContent],[1,null,'lista','Salvo.']);
+      rzVolta();rzSair='continuar';trocarShow('T');
+      caso('outro setlist com mudanças: pergunta, e "Continuar" fica',[rzPerguntou,idShowAberto],[1,'S']);
+      rzSair='descartar';trocarShow('T');
+      caso('outro setlist, "Descartar": troca',[idShowAberto,lerRascunho('S'),modoAtual],['T',null,'organizar']);
+      rzVolta();trocarModo('musicas');trocarModo('organizar');
+      caso('"Todas as músicas" com mudanças também pergunta',[rzPerguntou,modoAtual],[1,'organizar']);
     }finally{
       memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
-      perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;
+      perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;perguntarSairSemSalvar=gTab.sair;
       ponteiroApertado=gTab.apertado;repintarAoSoltar=gTab.aoSoltar;entrada.pessoa=gTab.pessoa;
       modoAtual=gTab.modo;noOrganizar=gTab.no;el('tela-musica').hidden=gTab.musica;el('tela-organizar').hidden=gTab.telaOrg;
       document.body.style.overflow=gTab.rolar;document.body.className=gTab.classes;filtrosAbertosOrg=gTab.abertos;
