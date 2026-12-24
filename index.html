@@ -331,11 +331,14 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   background:var(--papel);color:var(--tinta);border-color:var(--linha)}
 .modal .b-salvar{background:var(--brasa);color:#FFF}
 .modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
-/* janela "Colar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Abrir a cifra no site" */
+/* janela "Importar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Importar PDF" */
 .colar-musica{margin:0 0 8px;font-size:16px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .colar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
 .colar-acoes .texto-btn{flex:1 1 auto;display:grid;place-items:center;text-decoration:none;color:var(--tinta)}
 .b-salvar:disabled{opacity:.5}
+/* caixa de seleção com o nome ao lado; a linha inteira é a área de toque */
+.caixa-sel{display:flex;align-items:center;gap:10px;min-height:var(--toque);font-size:14px;font-weight:600;cursor:pointer}
+.caixa-sel input{flex:0 0 auto;width:22px;height:22px;margin:0;accent-color:var(--brasa)}
 .previa{border:1px solid var(--linha);border-radius:10px;overflow:hidden;margin-top:11px}
 .previa-cab{background:var(--papel);border-bottom:1px solid var(--linha);padding:9px 12px;
   font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tinta2)}
@@ -6174,60 +6177,57 @@ function abrirModal(titulo,corpoHTML,montar){
   if(montar)montar(m);
   return m;
 }
-// função abrirSiteDaCifra: recebe o endereço da cifra e abre o site. Em tela larga (a partir de 1100 px) tenta abrir
-// numa janela de meia tela, encostada à direita, para copiar com o app ao lado; devolve falso quando não abriu
-// (tela estreita ou navegador que não deixa), e aí quem chamou deixa o link abrir em aba nova. O navegador pode abrir
-// a janela como aba: não é falha.
-function abrirSiteDaCifra(url){
-  if(!LARGURA_LADO.matches)return false;
-  var tela=window.screen||{},largura=Math.round((tela.availWidth||1280)/2),altura=tela.availHeight||800;
-  var janela=null;
-  try{
-    janela=window.open(url,'cifra-site','width='+largura+',height='+altura+',left='+((tela.availLeft||0)+largura)+',top='+(tela.availTop||0));
-    // o site aberto não pode mexer na janela do app
-    if(janela)janela.opener=null;
-  }catch(e){janela=null;}
-  return !!janela;
-}
 // função restantesDaFila: recebe a fila "Falta cifra" ({idShow, puladas}) e devolve as músicas que ainda faltam nela.
 // A lista é calculada de novo a cada passo, com a árvore de agora: a música que ganhou cifra em outro aparelho sai sozinha.
 function restantesDaFila(arv,fila){
   return musicasSemCifra(arv,fila.idShow).filter(function(m){return !tem(fila.puladas,m.id);});
 }
 // função abrirFilaDeCifras: abre a fila "Falta cifra" da área: com idShow, as músicas do setlist sem cifra, na ordem;
-// sem ele, as do banco. A janela de colar abre na primeira e passa para a próxima a cada "Usar" ou "Pular".
+// sem ele, as do banco. A janela de importar abre na primeira e passa para a próxima a cada "Salvar" ou "Pular".
 function abrirFilaDeCifras(idShow){
   var fila={idShow:idShow||null,puladas:{},feitas:0};
   var faltam=restantesDaFila(arvore,fila);
   if(!faltam.length){aviso('Todas as músicas têm cifra.');return;}
   modalColar(faltam[0].id,fila);
 }
-// função modalColar: abre a janela "Colar cifra" da música idMusica (do banco). O texto é analisado assim que entra,
+// função outraMusicaDoPdf: recebe a árvore, o id da música da janela de importar e o PDF lido ({titulo, artista}) e
+// diz se o PDF parece ser de outra música: null quando não há PDF ou o título dele é o desta música; senão
+// {titulo, musicaId}: o título e o id da música do banco que tem esse título (musicaDoPdf), ou o título do PDF e null
+// quando nenhuma tem, ou quando mais de uma tem e o artista não desempata.
+function outraMusicaDoPdf(arv,idMusica,lido){
+  var mus=((arv&&arv.musicas)||{})[idMusica]||{};
+  if(!lido||musicaDoPdf(lido,[{musicaId:idMusica,titulo:mus.titulo||'',artista:mus.artista||''}]).item)return null;
+  var achada=musicaDoPdf(lido,musicasDaArea(arv,null)).item;
+  return achada?{titulo:achada.titulo,musicaId:achada.musicaId}:{titulo:String(lido.titulo||''),musicaId:null};
+}
+// função modalColar: abre a janela "Importar cifra" da música idMusica (do banco). O texto é analisado assim que entra,
 // sem botão de analisar, e a janela mostra o que o app leu, deixa corrigir o tom e o capotraste da cifra e mostra as
-// prévias. Com fila ({idShow, puladas, feitas}), é a fila "Falta cifra": mostra "<n> de <total>", e "Usar e ir para a
-// próxima" e "Pular" passam para a música seguinte. Em falha de gravação a janela continua aberta, com o texto.
-function modalColar(idMusica,fila){
+// prévias. Com fila ({idShow, puladas, feitas}), é a fila "Falta cifra": mostra "<n> de <total>", e "Salvar e ir para
+// a próxima" e "Pular" passam para a música seguinte. inicial ({texto, pdf}, opcional) é o texto que a janela já abre
+// lendo e o PDF de onde ele veio: serve ao PDF de outra música, que passa da janela de uma música para a da outra.
+// Em falha de gravação a janela continua aberta, com o texto.
+function modalColar(idMusica,fila,inicial){
   var mus=((arvore&&arvore.musicas)||{})[idMusica];
   if(!mus){aviso(TXT_NAO_GUARDOU);return;}
   var faltam=fila?restantesDaFila(arvore,fila).length:0;
-  var url=linkSeguro(mus.linkCifra)||buscaCifra(mus);
-  abrirModal('Colar cifra',
+  abrirModal('Importar cifra',
     '<p class="colar-musica"><strong>'+esc(mus.titulo||'Sem título')+'</strong>'+(mus.artista?' · '+esc(mus.artista):'')+
     (fila?'<span class="etq">'+(fila.feitas+1)+' de '+(fila.feitas+faltam)+'</span>':'')+'</p>'+
-    '<p class="ajuda" style="color:var(--tinta2);font-size:13px">Copie o <strong>texto</strong> da cifra no site e cole aqui. '+
-    'Colar o link não funciona — a página não consegue ler endereços de fora.</p>'+
+    // "Importar também como letra" fica no alto (pedido de Manoela, 23/12/2026); aparece depois que o texto é lido
+    '<div id="c-topo"></div>'+
     '<div class="colar-acoes"><button class="texto-btn" id="c-colar">Colar</button>'+
-    '<button class="texto-btn" type="button" id="c-importar">Importar PDF</button>'+
-    '<a class="texto-btn" id="c-site" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Abrir a cifra no site ↗</a></div>'+
+    '<button class="texto-btn" type="button" id="c-importar">Importar PDF</button></div>'+
     '<p class="campo-erro" id="c-dica" role="status" hidden>Toque e segure no campo para colar.</p>'+
     '<input type="file" id="c-arquivo" accept="application/pdf,.pdf" hidden><div id="c-pdf" aria-live="polite"></div>'+
+    // os alertas ficam antes do campo, para serem vistos antes de salvar (pedido de Manoela, 23/12/2026)
+    '<div id="c-alertas" aria-live="polite"></div>'+
     '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto copiado</label>'+
     '<textarea id="c-txt" placeholder="Cole aqui…" style="min-height:140px"></textarea></div>'+
     '<div id="c-previa" aria-live="polite"></div>'+
     '<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">'+(fila?'Pular':'Cancelar')+'</button>'+
-    '<button class="b-salvar" id="c-usar">'+(fila?'Usar e ir para a próxima':'Usar')+'</button></div>',
+    '<button class="b-salvar" id="c-usar">'+(fila?'Salvar e ir para a próxima':'Salvar')+'</button></div>',
   function(m){
-    var campo=el('c-txt'),previa=el('c-previa'),espera=null;
+    var campo=el('c-txt'),previa=el('c-previa'),alertas=el('c-alertas'),topo=el('c-topo'),espera=null;
     // r: a última leitura do texto. escolha: o que a pessoa corrigiu nos campos (null segue o que foi lido).
     var r=analisar(''),escolha={tomCifra:null,capo:null,trocar:null};
     // pdfLido: o PDF cujo texto está no campo ({titulo, artista, link}, de lerPdf); null quando o texto veio de "Colar"
@@ -6253,24 +6253,25 @@ function modalColar(idMusica,fila){
     }
     // função pintar: redesenha o que o app leu, os campos de correção, os avisos e as prévias.
     function pintar(){
-      var o=opcoesDaJanela(),temLetra=!!daMusica().letra,h='',usar=el('c-usar');
-      usar.disabled=false;
-      if(!campo.value.trim()){previa.innerHTML='';return;}
+      var o=opcoesDaJanela(),temLetra=!!daMusica().letra,h='',a='',usar=el('c-usar');
+      usar.disabled=false;topo.innerHTML='';
+      if(!campo.value.trim()){previa.innerHTML=alertas.innerHTML='';return;}
       if(r.grande){
-        previa.innerHTML='<div class="aviso cuidado">Texto grande demais para uma cifra.</div>';
+        alertas.innerHTML='<div class="aviso cuidado">Texto grande demais para uma cifra.</div>';previa.innerHTML='';
         usar.disabled=true;return;
       }
-      var marcador='<button class="marcador regra" type="button" id="c-trocar" aria-pressed="'+(o.trocarLetra?'true':'false')+'">'+
-        '<svg class="ic-linha" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9.5l3.5 3.5L14 5.5"/></svg>Trocar também a letra</button>';
-      // o título do PDF não é o desta música: o app avisa, sem impedir
-      var mus=daMusica();
-      if(pdfLido&&!musicaDoPdf(pdfLido,[{musicaId:idMusica,titulo:mus.titulo||'',artista:mus.artista||''}]).item)
-        h+='<div class="aviso cuidado">O PDF parece ser de outra música: '+esc(pdfLido.titulo)+'.</div>';
+      var caixa='<label class="caixa-sel"><input type="checkbox" id="c-trocar"'+(o.trocarLetra?' checked':'')+'>Importar também como letra</label>';
+      // o título do PDF não é o desta música: o app avisa, sem impedir, e leva o texto para a outra música, se ela está
+      // no banco
+      var outra=outraMusicaDoPdf(arvore,idMusica,pdfLido);
+      if(outra)a+='<div class="aviso cuidado">Outra música identificada: '+esc(outra.titulo)+'.'+
+        (outra.musicaId?' Deseja adicionar a ela?':'')+'</div>'+
+        (outra.musicaId?'<div class="colar-acoes"><button class="texto-btn" type="button" id="c-outra">Adicionar a '+esc(outra.titulo)+'</button></div>':'');
       if(!r.reconheceu){
-        h+='<div class="aviso cuidado">Não achei acordes neste texto. Guardar só como letra?</div>';
+        a+='<div class="aviso cuidado">Não achei acordes neste texto. Guardar só como letra?</div>';
         // a letra guardada pode ter as partes de cada cantor: só é trocada se a pessoa marcar
-        if(temLetra){h+='<div class="colar-acoes">'+marcador+'</div>';usar.disabled=!o.trocarLetra;}
-        h+='<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
+        if(temLetra){topo.innerHTML=caixa;usar.disabled=!o.trocarLetra;}
+        h+='<div class="previa"><div class="previa-cab">Nova Letra</div>'+
           '<pre class="previa-corpo fluido">'+esc(r.letra||'(vazio)')+'</pre></div>';
         previa.innerHTML=h;
       }else{
@@ -6288,12 +6289,12 @@ function modalColar(idMusica,fila){
             return '<button class="texto-btn" type="button" data-escolha="'+i+'" aria-pressed="'+(marcada?'true':'false')+'">'+esc(b.texto)+'</button>';
           }).join('')+'</div>':'')+
           (conferir?'<div class="aviso cuidado" style="margin-top:0">'+(conferir==='capo'||conferir==='afinacao'?'Confira o tom da cifra.':'Confira o tom e o capotraste.')+'</div>':'')+
-          '<div class="colar-acoes">'+marcador+'</div>'+
-          '<div class="previa"><div class="previa-cab">Vai pra aba Cifra</div>'+
+          '<div class="previa"><div class="previa-cab">Nova Cifra</div>'+
           '<pre class="previa-corpo">'+esc(r.cifra||'(vazio)')+'</pre></div>'+
-          (r.letra&&(!temLetra||o.trocarLetra)?'<div class="previa"><div class="previa-cab">Vai pra aba Letra</div>'+
-          '<pre class="previa-corpo fluido">'+esc(r.letra)+'</pre></div>':'')+
-          (daMusica().cifra?'<div class="aviso cuidado">Esta música já tem cifra. Usar vai trocar.</div>':'');
+          (r.letra&&(!temLetra||o.trocarLetra)?'<div class="previa"><div class="previa-cab">Nova Letra</div>'+
+          '<pre class="previa-corpo fluido">'+esc(r.letra)+'</pre></div>':'');
+        if(daMusica().cifra)a+='<div class="aviso cuidado">Esta música já tem cifra. Salvar vai trocar.</div>';
+        topo.innerHTML=caixa;
         previa.innerHTML=h;
         el('c-tomc').onchange=function(){escolha.tomCifra=el('c-tomc').value;pintar();el('c-tomc').focus();};
         el('c-capo').onchange=function(){escolha.capo=capoSeguro(el('c-capo').value);pintar();el('c-capo').focus();};
@@ -6306,7 +6307,14 @@ function modalColar(idMusica,fila){
           };
         });
       }
-      if(el('c-trocar'))el('c-trocar').onclick=function(){escolha.trocar=!o.trocarLetra;pintar();el('c-trocar').focus();};
+      alertas.innerHTML=a;
+      if(el('c-trocar'))el('c-trocar').onchange=function(){escolha.trocar=el('c-trocar').checked;pintar();el('c-trocar').focus();};
+      // "Adicionar a <música>": fecha esta janela e abre a da outra música, já com o texto e o PDF
+      if(el('c-outra'))el('c-outra').onclick=function(){
+        var texto=campo.value,pdf=pdfLido;
+        m.remove();
+        modalColar(outra.musicaId,null,{texto:texto,pdf:pdf});
+      };
     }
     // função ler: analisa o texto do campo agora e redesenha.
     function ler(){
@@ -6326,7 +6334,6 @@ function modalColar(idMusica,fila){
         },semColar);
       }catch(e){semColar();} // navegador sem a função de ler o que foi copiado, ou página sem https
     };
-    el('c-site').onclick=function(e){if(abrirSiteDaCifra(url))e.preventDefault();};
     // "Importar PDF": o texto montado do PDF entra no campo e é lido como se tivesse sido colado
     el('c-importar').onclick=function(){el('c-arquivo').click();};
     el('c-arquivo').onchange=function(){
@@ -6385,6 +6392,8 @@ function modalColar(idMusica,fila){
         aviso(o.soLetra?'1 letra colada.':'Cifra guardada.');
       });
     };
+    // aberta com um texto (o PDF que veio da janela de outra música): lê na hora, como se tivesse sido importado aqui
+    if(inicial&&inicial.texto){campo.value=inicial.texto;pdfLido=inicial.pdf||null;ler();}
   });
 }
 // função caminhosDeColarCifra: recebe a árvore, o id da música, o resultado de analisar() e as opções que a janela
@@ -8157,6 +8166,19 @@ function verificar(){
   a=textoDoPdf(cabPdf.concat([pd('G',40,140,'b'),pd('la la la la',40,160,'m'),pd('lá lá lê',40,180,'m')]));
   caso('PDF: título, artista e cabeçalho; "Composição de" não entra',a,
     {titulo:'Música Inventada',artista:'Banda Inventada',texto:'Tom: G\nAfinação: E A D G B E\n\nG\nla la la la\nlá lá lê'});
+  // PDF de outra música na janela de importar (pedido de Manoela, 23/12/2026): o aviso leva à música do banco com o título
+  (function(){
+    var e=exemplo();
+    caso('outra música do PDF: sem PDF ou com o título desta música, nada',
+      [outraMusicaDoPdf(e,'i05',null),outraMusicaDoPdf(e,'i05',{titulo:'INFIEL',artista:''})],[null,null]);
+    caso('outra música do PDF: título de outra música do banco, com o título e o id dela',
+      outraMusicaDoPdf(e,'i05',{titulo:'A hora e agora',artista:'Jorge & Mateus'}),{titulo:'A Hora É Agora',musicaId:'i01'});
+    caso('outra música do PDF: título que não está no banco, sem id',
+      outraMusicaDoPdf(e,'i05',{titulo:'Canção Nova',artista:'Banda X'}),{titulo:'Canção Nova',musicaId:null});
+    e.musicas.z1={titulo:'A Hora É Agora',artista:'Outra Banda',cantores:{leo:true}};
+    caso('outra música do PDF: título em duas músicas e artista que não desempata, sem id',
+      outraMusicaDoPdf(e,'i05',{titulo:'A Hora É Agora',artista:''}),{titulo:'A Hora É Agora',musicaId:null});
+  })();
   caso('PDF: o tom do cabeçalho é lido como no texto colado',[analisar(a.texto).tom,analisar(a.texto).cifra],['G','G\nla la la la\nlá lá lê']);
   caso('PDF: linhas em branco pela distância (2 passos dão uma; 5 passos dão no máximo duas)',
     textoDoPdf([pd('la',40,100,'m'),pd('lá',40,120,'m'),pd('lê',40,140,'m'),pd('li',40,180,'m'),pd('lo',40,280,'m')]).texto,
