@@ -1663,9 +1663,11 @@ function tokenAtual(){
 // função comToken: chama fazer(token) com um token que vale e devolve o que fazer devolver. Com o token em dia, chama na
 // hora, sem esperar uma promessa: quem grava continua mandando o pedido no mesmo instante, como antes do login.
 // Sem token (renovação recusada ou sem entrada), chama falhou(código).
+// Sem falhou, a recusa segue adiante na promessa devolvida.
 function comToken(fazer,falhou){
   var t=tokenNaHora();
   if(t)return fazer(t);
+  if(!falhou)return renovarToken().then(fazer);
   if(!entrada)return Promise.resolve(falhou('SEM_ENTRADA'));
   return renovarToken().then(fazer,falhou);
 }
@@ -1744,6 +1746,127 @@ function apagarDoAparelho(){
   modoAtual='lista';marcarModo();
   atualizarTela();
   mostrarEntrar();
+}
+// Quem tem acesso (sem tela; a janela "Quem tem acesso" é do [08] Front). acesso/<uid> fica na raiz do banco:
+// {pessoa, email, ativo, liberadoEm, liberadoPor, entrouEm}. Tirar o acesso grava ativo falso e guarda o registro.
+// CORES_DE_PESSOA: a paleta de Ajustes; o integrante novo criado ao liberar ganha a primeira que ninguém usa.
+var CORES_DE_PESSOA=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
+var TXT_JA_LIBERADO='Este e-mail já está liberado.';
+// função lerAcessos: lê o ramo acesso inteiro (só quando "Quem tem acesso" abre) e devolve uma promessa com o mapa
+// {uid: registro}; vazio se não houver nenhum. Recusa com o código se não der para ler.
+function lerAcessos(){
+  return comToken(function(token){return lerNoBanco('acesso',token);}).then(function(a){return ehMapa(a)?a:{};});
+}
+// função situacaoDoAcesso: recebe o registro de acesso de uma pessoa (ou undefined) e devolve 'com-acesso' (ativo e
+// já entrou), 'esperando' (ativo, ainda não criou a senha e entrou) ou 'sem-email' (sem registro ativo).
+function situacaoDoAcesso(reg){
+  if(!ehMapa(reg)||reg.ativo!==true)return 'sem-email';
+  return reg.entrouEm?'com-acesso':'esperando';
+}
+// função mesmoEmail: diz se dois e-mails são o mesmo, sem olhar maiúsculas nem espaços nas pontas (o Firebase guarda
+// o e-mail em minúsculas).
+function mesmoEmail(a,b){
+  return String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+}
+// função uidPeloEmail: recebe o mapa de acessos e um e-mail e devolve o uid do registro com esse e-mail, ou vazio.
+// Se houver mais de um, vale o ativo.
+function uidPeloEmail(acessos,email){
+  var achado='';
+  Object.keys(acessos||{}).forEach(function(uid){
+    var r=acessos[uid];
+    if(ehMapa(r)&&mesmoEmail(r.email,email)&&(!achado||r.ativo===true))achado=uid;
+  });
+  return achado;
+}
+// função senhaSorteada: devolve uma senha de 32 letras sorteadas pelo navegador. Ninguém a conhece: a pessoa liberada
+// cria a própria senha pelo e-mail.
+function senhaSorteada(){
+  var L='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',n=new Uint8Array(32),s='';
+  crypto.getRandomValues(n);
+  for(var i=0;i<n.length;i++)s+=L.charAt(n[i]%L.length);
+  return s;
+}
+// função corLivre: recebe a árvore e devolve a primeira cor da paleta de Ajustes que nenhuma pessoa usa; com todas em
+// uso, a que vem pela quantidade de pessoas (como o "+ Pessoa" de Ajustes).
+function corLivre(arv){
+  var pessoas=(arv&&arv.pessoas)||{},usadas={};
+  Object.keys(pessoas).forEach(function(k){usadas[String((pessoas[k]||{}).cor||'').toUpperCase()]=true;});
+  for(var i=0;i<CORES_DE_PESSOA.length;i++)if(!usadas[CORES_DE_PESSOA[i].toUpperCase()])return CORES_DE_PESSOA[i];
+  return CORES_DE_PESSOA[Object.keys(pessoas).length%CORES_DE_PESSOA.length];
+}
+// função caminhosDeLiberar: recebe o uid da conta, o e-mail, a pessoa ({id} de um integrante, ou {id, nome} de um
+// integrante novo, com o id já sorteado), a árvore, o id de quem libera e a hora, e devolve o que gravar num PATCH na
+// raiz do banco: acesso/<uid> e, para integrante novo, setlistApp/pessoas/<id> com o nome, uma cor livre e a ordem
+// depois da última.
+function caminhosDeLiberar(uid,email,pessoa,arv,meuId,agora){
+  var c={},pessoas=(arv&&arv.pessoas)||{};
+  c['acesso/'+uid]={pessoa:pessoa.id,email:String(email||'').trim().toLowerCase(),ativo:true,liberadoEm:agora,liberadoPor:meuId||''};
+  if(pessoa.nome&&!tem(pessoas,pessoa.id)){
+    var maior=0;
+    Object.keys(pessoas).forEach(function(k){maior=Math.max(maior,Number((pessoas[k]||{}).ordem)||0);});
+    c['setlistApp/pessoas/'+pessoa.id]={nome:String(pessoa.nome).trim(),cor:corLivre(arv),ordem:maior+1};
+  }
+  return c;
+}
+// função mandarEmailDeNovo: pede ao Firebase o e-mail de criar a senha (o mesmo de "Esqueci a senha"), em português.
+// Devolve uma promessa; recusa com o código.
+function mandarEmailDeNovo(email){
+  return pedirAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:String(email||'').trim()},{'X-Firebase-Locale':'pt-BR'});
+}
+// função liberar: recebe o e-mail e a pessoa ({id} ou {id, nome}; ver caminhosDeLiberar) e libera a entrada: cria a
+// conta com uma senha sorteada, descartando os tokens da conta nova (quem está usando continua com a própria
+// entrada). E-mail que já tem conta: se o registro dele em acesso está inativo, reativa o mesmo uid; ativo ou sem
+// registro, recusa com 'JA_LIBERADO'. Depois grava acesso (e o integrante novo) e manda o e-mail de criar a senha.
+// Devolve uma promessa com {uid, mandou}; mandou é falso se o e-mail não saiu (dá para mandar de novo).
+function liberar(email,pessoa){
+  email=String(email||'').trim();
+  return pedirAuth('signUp',{email:email,password:senhaSorteada(),returnSecureToken:true}).then(function(d){
+    return String(d.localId);
+  },function(codigo){
+    if(codigo!=='EMAIL_EXISTS')throw codigo;
+    return lerAcessos().then(function(acessos){
+      var uid=uidPeloEmail(acessos,email);
+      if(!uid||acessos[uid].ativo===true)throw 'JA_LIBERADO';
+      return uid;
+    });
+  }).then(function(uid){
+    var c=caminhosDeLiberar(uid,email,pessoa,arvore,entrada?entrada.pessoa:'',Date.now());
+    return comToken(function(token){return gravarNaRaiz(c,token);}).then(function(){
+      aplicarDaRaiz(c);
+      return mandarEmailDeNovo(email).then(function(){return {uid:uid,mandou:true};},function(){return {uid:uid,mandou:false};});
+    });
+  });
+}
+// função aplicarDaRaiz: recebe caminhos gravados na raiz e põe na árvore da tela os que são de setlistApp, como gravar
+// faz: quem liberou um integrante novo o vê na hora.
+function aplicarDaRaiz(caminhos){
+  var local={};
+  Object.keys(caminhos).forEach(function(k){if(k.indexOf('setlistApp/')===0)local[k.slice(11)]=caminhos[k];});
+  if(!Object.keys(local).length)return;
+  arvore=aplicarEvento(arvore,'patch','/',clonar(local));
+  guardarCopia();atualizarTela();
+}
+// função erroDeLiberar: recebe o código da recusa de liberar, mandar o e-mail ou tirar o acesso e devolve o aviso.
+function erroDeLiberar(codigo){
+  if(codigo==='JA_LIBERADO'||codigo==='EMAIL_EXISTS')return TXT_JA_LIBERADO;
+  if(codigo==='SEM_CONEXAO')return TXT_SEM_CONEXAO;
+  return TXT_NAO_GUARDOU_CURTO;
+}
+// função caminhosDeTirarAcesso: recebe o uid e devolve o que gravar na raiz para tirar o acesso: só ativo falso.
+function caminhosDeTirarAcesso(uid){
+  var c={};
+  c['acesso/'+uid+'/ativo']=false;
+  return c;
+}
+// função podeTirarAcesso: diz se quem usa o app (meuUid) pode tirar o acesso de uid: ninguém tira o próprio, e por
+// isso a banda nunca fica sem ninguém com acesso.
+function podeTirarAcesso(uid,meuUid){
+  return !!uid&&uid!==meuUid;
+}
+// função tirarAcesso: recebe o uid e grava ativo falso. Devolve uma promessa; recusa com 'PROPRIO' no próprio uid.
+function tirarAcesso(uid){
+  if(!podeTirarAcesso(uid,entrada?entrada.uid:''))return Promise.reject('PROPRIO');
+  return comToken(function(token){return gravarNaRaiz(caminhosDeTirarAcesso(uid),token);});
 }
 // soLeitura: o app mostra o espelho só para ler, sem entrada (estreia do login num aparelho sem internet).
 var soLeitura = false;
@@ -6705,7 +6828,7 @@ function modalAjustes(irParaCopias){
     '<div class="form-acoes"><button class="b-cancelar" id="a-copiar">Copiar lista</button>'+
     '<button class="b-salvar" id="a-salvar">Salvar</button></div>',
   function(m){
-    var PAL=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
+    var PAL=CORES_DE_PESSOA;
     var temp=clonar(estado.pessoas);
     function pint(){
       var c=el('a-pessoas');c.innerHTML='';
@@ -9934,6 +10057,52 @@ function verificar(){
         caso('sem o nome na banda, o treino não é gravado e o aviso diz o que fazer',[pedidos.length,el('toast').textContent],[0,TXT_SEM_NOME]);
         caso('o texto do nome fora da banda',TXT_SEM_NOME,'Seu nome não está mais na banda. Peça a alguém da banda para liberar você de novo.');
       }finally{arvore=gQ.arvore;estado=gQ.estado;idShowAberto=gQ.id;}
+      // quem tem acesso
+      caso('situação: ativo e já entrou',situacaoDoAcesso({ativo:true,entrouEm:1}),'com-acesso');
+      caso('situação: ativo sem entrouEm',situacaoDoAcesso({ativo:true}),'esperando');
+      caso('situação: inativo e sem registro',[situacaoDoAcesso({ativo:false}),situacaoDoAcesso(undefined)],['sem-email','sem-email']);
+      caso('ninguém tira o próprio acesso',podeTirarAcesso('a','a'),false);
+      caso('tira o acesso de outro',podeTirarAcesso('b','a'),true);
+      caso('tirar o acesso grava só ativo falso',caminhosDeTirarAcesso('u-bia'),{'acesso/u-bia/ativo':false});
+      caso('liberar integrante novo: acesso e a pessoa com cor livre e ordem depois da última',
+        caminhosDeLiberar('u-bia',' Bia@Banda.test ',{id:'p9',nome:'Bia'},exemplo(),'leo',5),
+        {'acesso/u-bia':{pessoa:'p9',email:'bia@banda.test',ativo:true,liberadoEm:5,liberadoPor:'leo'},
+         'setlistApp/pessoas/p9':{nome:'Bia',cor:'#E05A47',ordem:3}});
+      caso('liberar integrante que já existe: só o acesso',
+        caminhosDeLiberar('u-mano','mano@banda.test',{id:'mano'},exemplo(),'leo',5),
+        {'acesso/u-mano':{pessoa:'mano',email:'mano@banda.test',ativo:true,liberadoEm:5,liberadoPor:'leo'}});
+      caso('cor livre pula as que estão em uso',corLivre({pessoas:{a:{cor:'#e05a47'},b:{cor:'#2E8B8B'}}}),'#C9962A');
+      caso('senha sorteada: 32 letras',/^[a-zA-Z]{32}$/.test(senhaSorteada()),true);
+      var gLib={arvore:arvore,estado:estado,id:idShowAberto};
+      try{
+        arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'tok-l',renovacao:'r',venceEm:Date.now()+3600000};
+        // e-mail que já tem conta, com o registro inativo: reativa o mesmo uid e manda o e-mail
+        pedidos.length=0;
+        respostas={'signUp':[400,{error:{message:'EMAIL_EXISTS'}}],'acesso.json':[200,{'u-bia':{pessoa:'mano',email:'bia@banda.test',ativo:false}}],
+          '/.json':[200,{}],'sendOobCode':[200,{email:'bia@banda.test'}]};
+        var liberou=null;
+        liberar('Bia@banda.test',{id:'mano'}).then(function(r){liberou=r;});
+        var patch=pedidos.filter(function(x){return x.metodo==='PATCH';})[0],email=pedidos.filter(function(x){return x.url.indexOf('sendOobCode')>=0;})[0];
+        caso('liberar e-mail inativo reativa o mesmo uid',[liberou,patch&&patch.url,patch&&Object.keys(patch.corpo),patch&&patch.corpo['acesso/u-bia'].ativo,patch&&patch.corpo['acesso/u-bia'].pessoa],
+          [{uid:'u-bia',mandou:true},RAIZ_BANCO+'/.json?auth=tok-l',['acesso/u-bia'],true,'mano']);
+        caso('e manda o e-mail de criar a senha, em português',[email&&email.corpo,email&&email.cabecalhos['X-Firebase-Locale']],
+          [{requestType:'PASSWORD_RESET',email:'Bia@banda.test'},'pt-BR']);
+        caso('liberar não troca a entrada de quem está usando',entrada.uid,'u-leo');
+        // e-mail já liberado e ativo: recusa e não grava nada
+        pedidos.length=0;motivo=null;
+        respostas={'signUp':[400,{error:{message:'EMAIL_EXISTS'}}],'acesso.json':[200,{'u-bia':{pessoa:'mano',email:'bia@banda.test',ativo:true}}]};
+        liberar('bia@banda.test',{id:'mano'}).then(null,function(c){motivo=c;});
+        caso('e-mail ativo: já está liberado, sem gravar',[erroDeLiberar(motivo),pedidos.filter(function(x){return x.metodo==='PATCH';}).length],[TXT_JA_LIBERADO,0]);
+        // conta nova de um integrante novo: os tokens da conta nova são descartados e a pessoa entra na árvore
+        pedidos.length=0;
+        respostas={'signUp':[200,{idToken:'tok-novo',refreshToken:'ren-novo',localId:'u-bia',expiresIn:'3600'}],'/.json':[200,{}],'sendOobCode':[200,{}]};
+        liberar('bia@banda.test',{id:'p9',nome:'Bia'});
+        patch=pedidos.filter(function(x){return x.metodo==='PATCH';})[0];
+        caso('integrante novo: grava acesso e a pessoa com o token de quem libera',[patch&&patch.url,patch&&Object.keys(patch.corpo).sort()],
+          [RAIZ_BANCO+'/.json?auth=tok-l',['acesso/u-bia','setlistApp/pessoas/p9']]);
+        caso('a pessoa nova aparece na hora, e a entrada continua a de quem libera',[arvore.pessoas.p9&&arvore.pessoas.p9.nome,entrada.token],['Bia','tok-l']);
+      }finally{arvore=gLib.arvore;estado=gLib.estado;idShowAberto=gLib.id;}
       // comoAbrir
       caso('sem entrada, com espelho e sem internet: o espelho só para ler',comoAbrir(null,true,false),'espelho-so-ler');
       caso('sem entrada, com espelho e com internet: Entrar',comoAbrir(null,true,true),'entrar');
