@@ -1090,12 +1090,21 @@ function perderConexao(){
   // o navegador reconecta sozinho enquanto a conexão não estiver encerrada (estado 2)
   if(fonte&&fonte.readyState===2){clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);}
 }
-// função ouvirBanco: abre a conexão que recebe a árvore inteira e depois cada mudança.
+// função ouvirBanco: abre a conexão que recebe a árvore inteira e depois cada mudança. O banco só responde a quem
+// entrou: sem entrada não abre nada, e com ela a conexão leva o token (renovado antes, se estiver para vencer).
 function ouvirBanco(){
   clearTimeout(tReabrir);
   if(fonte)fonte.close();
-  if(!('EventSource' in window)){fonte=null;perderConexao();return;}
-  var f=new EventSource(BANCO+'.json');fonte=f;
+  fonte=null;
+  if(!entrada)return;
+  if(!('EventSource' in window)){perderConexao();return;}
+  comToken(abrirFonte,recusaDaEntrada);
+}
+// função abrirFonte: recebe o token e abre a conexão com o banco (EventSource). auth_revoked quer dizer que o token
+// venceu com a conexão aberta: renova e abre de novo. cancel quer dizer que as regras do banco recusaram: confere o acesso.
+function abrirFonte(token){
+  if(fonte)fonte.close();
+  var f=new EventSource(comAuth(BANCO+'.json',token));fonte=f;
   ['put','patch'].forEach(function(tipo){
     f.addEventListener(tipo,function(e){
       var d=JSON.parse(e.data);
@@ -1104,8 +1113,12 @@ function ouvirBanco(){
   });
   // o sinal do banco chega a cada 30 segundos: serve também para notar que o dia virou com a tela acesa
   f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();conferirDia();});
-  f.addEventListener('cancel',perderConexao);
-  f.addEventListener('auth_revoked',perderConexao);
+  // nos dois casos a conexão é fechada antes: o navegador tentaria de novo sozinho, com o mesmo token recusado
+  f.addEventListener('cancel',function(){f.close();conectado=false;conferirAcesso();});
+  f.addEventListener('auth_revoked',function(){
+    f.close();conectado=false;
+    renovarToken().then(function(){ouvirBanco();},recusaDaEntrada);
+  });
   f.onerror=perderConexao;
 }
 // função guardarCopia: guarda a árvore no aparelho, com espera de 1 segundo, para o app abrir sem internet.
@@ -1437,12 +1450,15 @@ function restaurar(rotuloOuCopia){
 function gravar(caminhos,txtFalha){
   if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve(false);}
   function falhou(){aviso(txtFalha||TXT_NAO_GUARDOU);return false;}
-  return fetch(BANCO+'.json',{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
-    if(!r.ok)return falhou();
-    // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
-    arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
-    guardarCopia();atualizarTela();
-    return true;
+  // o pedido leva o token; sem token que valha (renovação recusada), não envia e avisa como uma falha
+  return comToken(function(token){
+    return fetch(comAuth(BANCO+'.json',token),{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
+      if(!r.ok)return falhou();
+      // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
+      arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
+      guardarCopia();atualizarTela();
+      return true;
+    },falhou);
   },falhou);
 }
 // função gravarSeNaoExiste: grava um valor num caminho ("shows/2026-12-27") só se ainda não houver nada lá.
@@ -1459,13 +1475,15 @@ function gravarSeNaoExiste(caminho,valor){
     return 'ok';
   }
   // "null_etag" é a etiqueta que o banco dá a um lugar vazio: com ela no if-match, o PUT só grava se o lugar estiver vazio
-  return fetch(BANCO+'/'+caminho+'.json',{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
-    if(r.ok)return guardou();
-    if(r.status!==412)return falhou();
-    // a recusa traz o que está no banco naquele lugar
-    return r.json().then(function(noBanco){
-      return respostaDaRecusa(noBanco,valor)==='ok'?guardou():'existe';
-    },function(){return 'existe';});
+  return comToken(function(token){
+    return fetch(comAuth(BANCO+'/'+caminho+'.json',token),{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
+      if(r.ok)return guardou();
+      if(r.status!==412)return falhou();
+      // a recusa traz o que está no banco naquele lugar
+      return r.json().then(function(noBanco){
+        return respostaDaRecusa(noBanco,valor)==='ok'?guardou():'existe';
+      },function(){return 'existe';});
+    },falhou);
   },falhou);
 }
 // função mesmoValor: diz se dois valores do banco são iguais, sem olhar a ordem dos campos.
@@ -1657,6 +1675,80 @@ function erroDeEntrar(codigo){
   if(codigo==='TOO_MANY_ATTEMPTS_TRY_LATER')return TXT_MUITAS_TENTATIVAS;
   if(codigo==='SEM_CONEXAO')return TXT_SEM_CONEXAO_ENTRAR;
   return TXT_NAO_CONFEREM;
+}
+// entradaNaoConfirmada: a renovação do token foi recusada (senha trocada, conta desativada); o app continua com o último
+// repertório recebido e pede para entrar de novo pela faixa da Lista (tela no [08] Front). Nunca apaga nada.
+var entradaNaoConfirmada = false;
+// RECUSAS_DA_RENOVACAO: respostas da renovação que querem dizer que só entrando de novo o token volta a valer
+var RECUSAS_DA_RENOVACAO = ['TOKEN_EXPIRED','USER_DISABLED','USER_NOT_FOUND','INVALID_REFRESH_TOKEN'];
+// função oQueFazerNaRecusa: recebe o que se soube depois de o banco recusar ({registro} com acesso/<uid> lido de novo,
+// ou {erro} com o código da falha) e devolve o que fazer: 'apagar' (sem registro ou com ativo falso: o acesso foi
+// tirado), 'entrar-de-novo' (a renovação foi recusada), 'sem-conexao' (rede caída ou outra falha passageira) ou
+// 'reabrir' (o acesso está ativo: abre a conexão de novo).
+function oQueFazerNaRecusa(resposta){
+  if(resposta&&tem(resposta,'registro'))return ehMapa(resposta.registro)&&resposta.registro.ativo===true?'reabrir':'apagar';
+  return RECUSAS_DA_RENOVACAO.indexOf(resposta&&resposta.erro)>=0?'entrar-de-novo':'sem-conexao';
+}
+// função fazerNaRecusa: faz o que oQueFazerNaRecusa decidiu. Nada aqui abre janela por cima da música: o acesso tirado
+// apaga e vai para Entrar; a entrada não confirmada só marca a faixa da Lista; a falha passageira é a de sem conexão.
+function fazerNaRecusa(acao){
+  if(acao==='apagar'){apagarDoAparelho();return;}
+  if(acao==='entrar-de-novo'){conectado=false;entradaNaoConfirmada=true;mostrarConexao();return;}
+  if(acao==='reabrir'){conectado=false;clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);return;}
+  perderConexao();
+}
+// função recusaDaEntrada: recebe o código de uma renovação de token que falhou e faz o que ele pede.
+function recusaDaEntrada(codigo){
+  fazerNaRecusa(oQueFazerNaRecusa({erro:codigo}));
+}
+// função conferirAcesso: depois de o banco recusar a conexão, renova o token e lê acesso/<uid> de novo para saber se o
+// acesso foi tirado (o próprio registro a pessoa sempre pode ler).
+function conferirAcesso(){
+  if(!entrada)return;
+  var uid=entrada.uid;
+  renovarToken().then(function(token){return lerNoBanco('acesso/'+uid,token);}).then(function(reg){
+    fazerNaRecusa(oQueFazerNaRecusa({registro:reg}));
+  },recusaDaEntrada);
+}
+// função chavesDoRepertorio: devolve as chaves do aparelho que guardam o repertório ou a conta: o espelho, a hora dele,
+// as cópias de segurança, a entrada e a chave antiga de "Quem é você?". As preferências (aba, tamanho da letra,
+// larguras, menu) ficam de fora: não são da banda. Só devolve as que existem.
+function chavesDoRepertorio(){
+  var mem=memoriaDasCopias(),chaves=[];
+  if(!mem)return chaves;
+  try{
+    [CHAVE2,CHAVE_ESPELHO_EM,CHAVE_ENTRADA,CHAVE_QUEM].forEach(function(k){if(mem.getItem(k)!==null)chaves.push(k);});
+    for(var i=0;i<mem.length;i++){
+      var k=mem.key(i);
+      if(k&&k.indexOf(PREFIXO_COPIA)===0)chaves.push(k);
+    }
+  }catch(e){}
+  return chaves;
+}
+// função apagarDoAparelho: usada no "Sair" e quando o acesso foi tirado. Apaga do aparelho o repertório e a conta
+// (chavesDoRepertorio), fecha a conexão com o banco, fecha o que estiver aberto e mostra a tela Entrar.
+function apagarDoAparelho(){
+  var mem=memoriaDasCopias();
+  // a cópia que ainda ia ser guardada (guardarCopia espera 1 segundo) gravaria o espelho de novo depois de apagado
+  clearTimeout(tCopia);clearTimeout(tReabrir);
+  if(fonte){fonte.close();fonte=null;}
+  chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
+  entrada=null;renovando=null;entradaNaoConfirmada=false;
+  arvore=null;idShowAberto=null;showFixo=false;veioDoBanco=false;conectado=false;semConexao=false;ultimoAviso=0;
+  // fecha a música, o Palco, o Organizar, o seletor e as janelas, sem perguntar: o acesso já não existe
+  if(!el('tela-musica').hidden)esconderMusica();
+  noPalco=false;el('tela-palco').hidden=true;
+  if(noOrganizar)fecharOrganizar();
+  if(seletorAberto)fecharSeletor();
+  el('modais').innerHTML='';
+  modoAtual='lista';marcarModo();
+  atualizarTela();
+  mostrarEntrar();
+}
+// função mostrarEntrar: ponto de ligação da tela Entrar, que é feita na conversa "[08] Front". Por enquanto só marca
+// o corpo da página com sem-entrada; a tela e o CSS que esconde o resto do app vêm com ela.
+function mostrarEntrar(){
+  document.body.classList.add('sem-entrada');
 }
 
 /* ===== shows ===== */
@@ -9154,7 +9246,10 @@ function verificar(){
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
     filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
-    hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg};
+    hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg,entrada:entrada,renovando:renovando};
+  // as gravações dos casos levam um token: a entrada de mentira tem uma hora de folga, para nenhum caso renovar sem querer
+  entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'tok-verificacao',renovacao:'ren-verificacao',venceEm:Date.now()+3600000};
+  renovando=null;
   // os casos redesenham o Organizar com árvores de exemplo, e o redesenho limpa o filtro de um setlist que não existe
   // nelas: por isso trabalham numa cópia dos filtros e da ordem que o músico deixou
   filtrosOrg=clonar(filtrosOrg);ordemOrg=clonar(ordemOrg);
@@ -9829,11 +9924,69 @@ function verificar(){
       caso('token com 2 minutos renova uma vez e guarda o token novo',
         [pedidos.length,pedidos[0]&&pedidos[0].corpo,pedidos[0]&&pedidos[0].cabecalhos['Content-Type'],token,lerEntrada().token,lerEntrada().renovacao],
         [1,'grant_type=refresh_token&refresh_token=ren-1','application/x-www-form-urlencoded','tok-2','tok-2','ren-2']);
+      // banco com token: gravar leva ?auth=; com o token para vencer, renova antes e grava com o token novo
+      pedidos.length=0;conectado=true;
+      respostas={'securetoken':[200,{id_token:'tok-3',refresh_token:'ren-3',expires_in:'3600'}],'setlistApp.json':[200,{}],
+        'setlistApp/shows':[200,{}]};
+      gravar({'musicas/i05/tomShow':'Gm'});
+      caso('gravar leva o token no endereço',[pedidos.length,pedidos[0].metodo,pedidos[0].url],[1,'PATCH',BANCO+'.json?auth=tok-2']);
+      pedidos.length=0;entrada.venceEm=Date.now()+60000;
+      gravar({'musicas/i05/tomShow':'Gm'});
+      caso('gravar com o token para vencer renova antes',pedidos.map(function(x){return x.url;}),
+        [RENOVAR+encodeURIComponent(CHAVE_API),BANCO+'.json?auth=tok-3']);
+      pedidos.length=0;
+      gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
+      caso('gravar só se não existe leva o token',pedidos[0].url,BANCO+'/shows/2026-12-30.json?auth=tok-3');
+      // renovação recusada: gravar não envia nada ao banco
+      pedidos.length=0;entrada.venceEm=0;respostas={'securetoken':[400,{error:{message:'TOKEN_EXPIRED'}}]};
+      var resultado=null;
+      gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resultado=ok;});
+      caso('renovação recusada: gravar não chega ao banco',[pedidos.length,resultado],[1,false]);
+      // oQueFazerNaRecusa
+      caso('acesso sem registro: apagar',oQueFazerNaRecusa({registro:null}),'apagar');
+      caso('acesso com ativo falso: apagar',oQueFazerNaRecusa({registro:{ativo:false,pessoa:'leo',email:'x'}}),'apagar');
+      caso('renovação com TOKEN_EXPIRED: entrar de novo',oQueFazerNaRecusa({erro:'TOKEN_EXPIRED'}),'entrar-de-novo');
+      caso('renovação com USER_DISABLED, USER_NOT_FOUND e INVALID_REFRESH_TOKEN: entrar de novo',
+        ['USER_DISABLED','USER_NOT_FOUND','INVALID_REFRESH_TOKEN'].map(function(c){return oQueFazerNaRecusa({erro:c});}),
+        ['entrar-de-novo','entrar-de-novo','entrar-de-novo']);
+      caso('falha de rede: sem conexão',oQueFazerNaRecusa({erro:'SEM_CONEXAO'}),'sem-conexao');
+      caso('acesso ativo: abre a conexão de novo',oQueFazerNaRecusa({registro:{ativo:true,pessoa:'leo',email:'x'}}),'reabrir');
+      // chavesDoRepertorio: tudo do repertório e da conta, menos as preferências
+      memoriaDeTeste=memoriaDeMentira(0);
+      [CHAVE2,CHAVE_ESPELHO_EM,PREFIXO_COPIA+'2026-12-23',PREFIXO_COPIA+'antes-5',CHAVE_ENTRADA,CHAVE2+':quem',CHAVE2+':aba',CHAVE+':tam',
+       CHAVE2+':menu'].forEach(function(k){memoriaDeTeste.setItem(k,'{}');});
+      caso('chaves do repertório: todas menos aba, tamanho da letra e menu',chavesDoRepertorio().sort(),
+        [CHAVE2,CHAVE_ESPELHO_EM,PREFIXO_COPIA+'2026-12-23',PREFIXO_COPIA+'antes-5',CHAVE_ENTRADA,CHAVE2+':quem'].sort());
+      // apagarDoAparelho: apaga essas chaves, fecha a conexão, esvazia a árvore e vai para Entrar
+      var gAp={fonte:fonte,classes:document.body.className,janelas:Array.prototype.slice.call(el('modais').children),
+        modo:modoAtual,org:noOrganizar,musica:el('tela-musica').hidden,palco:el('tela-palco').hidden,id:idShowAberto,
+        fixo:showFixo,veio:veioDoBanco,ultimo:ultimoAviso,sem:semConexao,conectado:conectado,atual:atualId,seletor:seletorAberto};
+      try{
+        var fechou=false;
+        fonte={close:function(){fechou=true;},readyState:1};
+        guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000});
+        arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+        apagarDoAparelho();
+        caso('apagar do aparelho: sobram só as preferências',
+          [memoriaDeTeste.length,memoriaDeTeste.getItem(CHAVE2+':aba'),memoriaDeTeste.getItem(CHAVE+':tam'),memoriaDeTeste.getItem(CHAVE2+':menu')],
+          [3,'{}','{}','{}']);
+        caso('apagar do aparelho: conexão fechada, sem árvore, sem entrada, na tela Entrar',
+          [fechou,fonte,arvore,entrada,lerEntrada(),estado.itens.length,el('lista').querySelectorAll('.item-titulo').length,
+           document.body.classList.contains('sem-entrada')],[true,null,null,null,null,0,0,true]);
+      }finally{
+        fonte=gAp.fonte;document.body.className=gAp.classes;
+        gAp.janelas.forEach(function(j){el('modais').appendChild(j);});
+        modoAtual=gAp.modo;noOrganizar=gAp.org;el('tela-musica').hidden=gAp.musica;el('tela-palco').hidden=gAp.palco;
+        idShowAberto=gAp.id;showFixo=gAp.fixo;veioDoBanco=gAp.veio;ultimoAviso=gAp.ultimo;semConexao=gAp.sem;conectado=gAp.conectado;
+        atualId=gAp.atual;marcarModo();
+        if(!el('tela-organizar').hidden&&!noOrganizar)el('tela-organizar').hidden=true;
+        if(gAp.org)el('tela-organizar').hidden=false;
+      }
     }finally{
       entrada=gEnt.entrada;renovando=gEnt.renovando;memoriaDeTeste=gEnt.memoria;
     }
   }finally{
-    window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;
+    window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     perguntouQuem=g4.perguntouQuem;pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;quemGuardado=g4.quemGuardado;pintarQuem=g4.pintarQuem;
     arvore=g.arvore;estado=g.estado;idShowAberto=g.idShowAberto;showFixo=g.showFixo;veioDoBanco=g.veioDoBanco;filtro=g.filtro;
     noPalco=g.noPalco;temAtualizacao=g.tem;
