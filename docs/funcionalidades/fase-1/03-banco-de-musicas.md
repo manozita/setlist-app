@@ -74,7 +74,7 @@ Conferido em 22/12/2026 pelo music-expert.
 - Semitons entre tom original e tom do show: conta-se do original até o do show, pelo caminho mais curto. Exemplo: "Infiel", de Am para Fm, são −4 (Lá → Sol# → Sol → Fá# → Fá); os acordes Am, Dm, G e C viram Fm, Bbm, Eb e Ab. Premissas: o cálculo não muda nesta funcionalidade; é o que o app já faz hoje.
 
 ## O que cada tela precisa ter
-A tela do banco fica no documento do modo organização. O mockup "Mockup Nota 6 - Show, Fase 1" ainda diz "show": nos textos, vale o documento.
+A tela do banco fica no documento do modo organização. O mockup "Mockup Setlist App, Fase 1" ainda diz "show": nos textos, vale o documento.
 
 ### Formulário da música
 - Mostra: o erro abaixo de "Quem canta" quando ninguém está marcado.

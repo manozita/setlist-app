@@ -79,6 +79,6 @@ Valem para todo código do projeto. O `index.html` já tem um jeito próprio; si
 ## Git e GitHub
 
 - O projeto usa o GitHub (decisão de Manoela em 22/12/2026, no lugar do GitLab). Desde 23/12/2026 a pasta é um repositório Git ligado a `github.com/manozita/setlist-app`, com a branch principal `main`. O repositório se chama `setlist-app`; a pasta continua `nota-6-show`.
-- O repositório é público: nada de senha, chave ou dado pessoal nos arquivos. Os commits deste projeto usam o e-mail anônimo do GitHub (configuração local do repositório); não troque.
+- O repositório é público: nada de senha, chave ou dado pessoal nos arquivos. Exceção: a chave da web do Firebase, que não é segredo (decisão de Manoela em 24/12/2026). Os commits deste projeto usam o e-mail anônimo do GitHub (configuração local do repositório); não troque.
 - Nunca envie código direto para a branch principal; toda mudança entra por pull request. Criar branch, abrir pull request e fazer merge são de Manoela.
 - O merge na `main` publica o app: desde 23/12/2026 o Vercel está ligado ao repositório e publica sozinho quando o `index.html` muda na `main` (decisão de Manoela). Por isso o merge continua sendo só dela, e nada vai para a `main` sem estar pronto para a banda ver.
