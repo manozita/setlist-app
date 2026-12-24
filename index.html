@@ -1221,10 +1221,14 @@ function receberAviso(tipo,caminho,dados){
   conectado=true;semConexao=false;ultimoAviso=Date.now();
   guardarCopia();
   cuidarDasCopias(velha,resumoAntes,inteira,desde);
+  // a primeira árvore inteira desta abertura (antes dela, veioDoBanco é falso) abre o tutorial de quem já escolheu o
+  // nome e ainda não o viu (plano 12 da Fase 3); abrirTutorialSePrecisa confere a Lista na frente e a marca de visto
+  var primeira=inteira&&!veioDoBanco;
   veioDoBanco=true;
-  if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();return;}
+  if(noPalco){temAtualizacao=mudouNaTela();mostrarConexao();mostrarAvisoPalco();if(primeira)abrirTutorialSePrecisa();return;}
   fixarShow();
   atualizarTela();
+  if(primeira)abrirTutorialSePrecisa();
 }
 // função perderConexao: marca que o app está sem conexão e, se a conexão foi encerrada de vez, tenta abrir de novo.
 function perderConexao(){
@@ -2847,6 +2851,9 @@ function modalQuem(depois){
         renderChips();renderLista();
         if(pintarSituacao)pintarSituacao();
         if(depois)depois();
+        // escolhido o nome, o tutorial abre para quem ainda não o viu (plano 12 da Fase 3): na primeira vez, a ordem é
+        // "Quem é você?" e depois o tutorial; com outra janela ou a música na frente, ele espera a Lista voltar
+        abrirTutorialSePrecisa();
       };
     });
   }
@@ -7939,10 +7946,11 @@ el('btn-ajuda').onclick=abrirAjuda;
 el('sel-ajuda').onclick=function(){fecharSeletor();abrirAjuda();};
 
 /* ===== tutorial do primeiro acesso ===== */
-// Plano 10 da Fase 3: na primeira entrada da pessoa (login, plano 01), o app pergunta "Você canta, toca ou os dois?"
+// Plano 10 da Fase 3: no primeiro acesso da pessoa, o app pergunta "Você canta, toca ou os dois?"
 // (T10 do plano 01, o tipo do plano 07) e mostra os mesmos passos da Ajuda, um por tela, com "Pular". A marca de visto
-// fica na pessoa, no banco, e vale em todos os aparelhos dela. O login chama abrirTutorialSePrecisa no ponto em que
-// confirma a entrada (depoisDeEntrar, seção entrada).
+// fica na pessoa, no banco, e vale em todos os aparelhos dela. abrirTutorialSePrecisa é chamada logo depois de uma
+// escolha em "Quem é você?" (modalQuem) e na primeira árvore inteira de cada abertura (receberAviso), para quem já
+// tinha escolhido o nome e nunca viu o tutorial (plano 12 da Fase 3).
 
 // função caminhosDeTipos: recebe o id da pessoa e o que ela marcou ({cantor, musicista}) e devolve o que gravar: o
 // tipos inteiro, no formato de tiposParaGravar. Sem id, nada.
@@ -7981,7 +7989,7 @@ function caminhosDeTutorialVisto(id){
   var c={};c['pessoas/'+id+'/tutorialVisto']=true;
   return c;
 }
-// tutorialEsperando: o id da pessoa cuja entrada foi confirmada com o Palco, uma música, uma janela, o seletor, o
+// tutorialEsperando: o id da pessoa cujo tutorial ia abrir com o Palco, uma música, uma janela, o seletor, o
 // Organizar ou a busca na frente; o tutorial abre quando a Lista voltar à frente (decisão de Manoela, 24/12/2026).
 // Vazio: nada esperando. tutorialAberto: o tutorial está na tela. tutorialFeitoAqui: quem já pulou ou terminou neste
 // aparelho, para não abrir de novo antes de a marca de visto voltar do banco (ou sem conexão para gravá-la).
@@ -8001,11 +8009,11 @@ function retomarTutorial(){
   tutorialEsperando=v.esperando;
   if(v.abrir)abrirTutorial();
 }
-// tutorialNasVerificacoes: verdadeiro enquanto setlistVerificar roda. Os casos simulam entradas com dados de mentira, e
-// o tutorial de uma pessoa de mentira não pode abrir (nem gravar no banco de verdade).
+// tutorialNasVerificacoes: verdadeiro enquanto setlistVerificar roda. Os casos escolhem pessoas e mandam árvores de
+// mentira, e o tutorial de uma pessoa de mentira não pode abrir (nem gravar no banco de verdade).
 var tutorialNasVerificacoes=false;
-// função abrirTutorialSePrecisa: o login chama esta função quando confirma a entrada (depoisDeEntrar). Se a pessoa
-// ainda não viu o tutorial, ele abre agora, com a Lista na frente, ou espera a Lista voltar.
+// função abrirTutorialSePrecisa: chamada depois de uma escolha em "Quem é você?" e na primeira árvore inteira de cada
+// abertura. Se a pessoa ainda não viu o tutorial, ele abre agora, com a Lista na frente, ou espera a Lista voltar.
 function abrirTutorialSePrecisa(){
   if(tutorialNasVerificacoes)return;
   var eu=quemSou();
@@ -10307,7 +10315,7 @@ function verificar(){
       [mTut.querySelector('.ajuda-pos').textContent,!!mTut.querySelector('[data-pular]'),gravTut.length],['1 de 10',true,0]);
     mTut.querySelector('[data-pular]').click();
     caso('"Pular" fecha e grava só a marca de visto',[mTut.isConnected,gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
-    caso('nas verificações, a entrada de mentira não abre o tutorial',
+    caso('nas verificações, a pessoa de mentira não abre o tutorial',
       (abrirTutorialSePrecisa(),el('modais').querySelectorAll('.modal-tutorial').length),0);
   }finally{
     var aberto=el('modais').lastChild;if(aberto&&aberto.querySelector&&aberto.querySelector('.ajuda-corpo'))aberto.remove();
@@ -11090,6 +11098,42 @@ function verificar(){
       guardarQuem=gQuem.guardar;window.fetch=gQuem.fetch;modoAtual=gQuem.modo;window.scrollTo=gQuem.rolar;conectado=gQuem.con;
       filtrosOrg=gQuem.filtrosOrg;filtroSituacao='todas';quemGuardado='leo';renderChips();renderLista();
     }
+    // tutorial depois de "Quem é você?" e na primeira árvore inteira de cada abertura (plano 12 da Fase 3). abrirTutorial
+    // é de mentira (só conta), e a guarda das verificações fica desligada só aqui
+    var gTut12={abrir:abrirTutorial,nas:tutorialNasVerificacoes,esp:tutorialEsperando,feito:tutorialFeitoAqui,
+      aberto:tutorialAberto,guardar:guardarQuem,quem:quemGuardado,veio:veioDoBanco,arv:arvore,est:estado,id:idShowAberto,
+      fixo:showFixo,palco:noPalco,janelas:el('modais').children.length},abriuTutorial=0;
+    try{
+      abrirTutorial=function(){abriuTutorial++;};guardarQuem=function(id){quemGuardado=id;};
+      tutorialNasVerificacoes=false;tutorialEsperando='';tutorialFeitoAqui='';tutorialAberto=false;naFrente=true;
+      arvore=exemplo();arvore.pessoas.mano.tutorialVisto=true;idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
+      quemGuardado='';
+      modalQuem();escolherNaJanela('leo');
+      caso('primeira escolha em "Quem é você?", com a Lista na frente e sem a marca de visto: o tutorial abre',abriuTutorial,1);
+      quemGuardado='';abriuTutorial=0;
+      modalQuem();escolherNaJanela('mano');
+      caso('escolha de quem já viu o tutorial: não abre',abriuTutorial,0);
+      // primeira árvore inteira da abertura, com a pessoa já escolhida: abre uma vez
+      quemGuardado='leo';veioDoBanco=false;noPalco=false;
+      receberAviso('put','/',exemplo());
+      receberAviso('put','/',exemplo());
+      caso('primeira árvore inteira com a pessoa escolhida e sem a marca de visto: o tutorial abre uma vez',abriuTutorial,1);
+      // sem pessoa escolhida, a árvore não abre nada ("Quem é você?" vem antes)
+      quemGuardado='';veioDoBanco=false;abriuTutorial=0;
+      receberAviso('put','/',exemplo());
+      caso('primeira árvore inteira sem ninguém escolhido: não abre',abriuTutorial,0);
+      // com o Palco na frente, espera a Lista voltar
+      quemGuardado='leo';veioDoBanco=false;noPalco=true;naFrente=false;
+      receberAviso('put','/',exemplo());
+      caso('primeira árvore inteira com o Palco na frente: o tutorial espera a Lista',[abriuTutorial,tutorialEsperando],[0,'leo']);
+    }finally{
+      while(el('modais').children.length>gTut12.janelas)el('modais').lastChild.remove();
+      pintarQuem=null;
+      abrirTutorial=gTut12.abrir;tutorialNasVerificacoes=gTut12.nas;tutorialEsperando=gTut12.esp;tutorialFeitoAqui=gTut12.feito;
+      tutorialAberto=gTut12.aberto;guardarQuem=gTut12.guardar;quemGuardado=gTut12.quem;veioDoBanco=gTut12.veio;arvore=gTut12.arv;
+      estado=gTut12.est;idShowAberto=gTut12.id;showFixo=gTut12.fixo;noPalco=gTut12.palco;naFrente=true;
+      renderChips();renderLista();
+    }
     // no palco o botão da situação não aparece na tela da música
     var telaFechada=el('tela-musica').hidden,idAntes=atualId,copiaAntes=copiaAtual;
     // o Palco só mostra música pronta: "Infiel" fica pronta neste caso para poder estar aberta nele
@@ -11713,7 +11757,7 @@ window.setlistVerificar=function(){
   // os rascunhos de verdade (no aparelho ou só na memória do app) não entram nos casos, e nenhum caso mexe neles
   memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};
   // os casos trocam a árvore e a tela: o tutorial que estava esperando não pode abrir nem ser cancelado por eles, e as
-  // entradas de mentira dos casos não abrem o tutorial
+  // pessoas de mentira dos casos não abrem o tutorial
   tutorialEsperando='';tutorialNasVerificacoes=true;
   try{return verificar();}
   finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;
