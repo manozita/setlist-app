@@ -4,7 +4,7 @@ Só as decisões que valem hoje.
 
 ## Produto
 - O banco continua aberto com as cifras inteiras até entrar o login, depois do show de 27/12; o risco de direito autoral foi aceito por Manoela — o login fecha o banco só para a banda (23/12/2026)
-- Os textos novos que o músico vê ficam como foram escritos e são ajustados quando soarem estranhos no uso, sem revisão um a um antes de publicar (23/12/2026)
+- Os textos e telas novos seguem o padrão de Manoela (regras 10 a 12 da `frontend-developer`: direto, sucinto, rótulo de uma palavra, verbo no botão, sem texto de ajuda em cinza, mesmo dado com o mesmo desenho); são propostos no rascunho da tela e aprovados de uma vez, sem revisão um a um, e ajustados quando soarem estranhos no uso (23/12/2026)
 
 ## Palco e música
 - A tela da cifra segue o visual do PDF do Cifra Club: letra em fonte de largura fixa e acordes em negrito logo acima da sílaba (23/12/2026)
