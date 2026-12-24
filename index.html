@@ -1853,6 +1853,8 @@ function trocarShow(id){
   idShowAberto=id;showFixo=true;diaDaEscolha=hoje();
   el('busca').value='';
   atualizarTela();
+  // a música fechou e a busca foi limpa: o tutorial que esperava a Lista voltar abre agora
+  retomarTutorial();
   // no Palco, entra de novo com o setlist escolhido: a primeira música pronta dele, ou o aviso de nenhuma pronta
   if(modoAtual==='palco'){el('tela-palco').hidden=true;entrarNoPalco();}
   else if(modoAtual==='lista')window.scrollTo(0,0);
@@ -4222,6 +4224,7 @@ function pintarIndice(){
 function irParaBloco(id){
   if(!irParaALista())return;
   el('busca').value='';filtro=[];filtroSituacao='todas';
+  retomarTutorial();
   renderChips();renderLista();marcarModo();
   var li=null;
   Array.prototype.forEach.call(el('lista').children,function(x){if(x.dataset.id===String(id))li=x;});
@@ -7243,14 +7246,17 @@ function caminhosDeTutorialVisto(id){
   var c={};c['pessoas/'+id+'/tutorialVisto']=true;
   return c;
 }
-// tutorialEsperando: a entrada foi confirmada com o Palco, uma música, uma janela, o seletor, o Organizar ou a busca na
-// frente; o tutorial abre quando a Lista voltar à frente (decisão de Manoela, 24/12/2026).
-var tutorialEsperando=false;
-// função vezDoTutorial: recebe se o tutorial está esperando, a árvore, o id da pessoa e se a Lista está na frente e
-// devolve {abrir, esperando}. Se a pessoa viu o tutorial em outro aparelho enquanto este esperava, para de esperar.
+// tutorialEsperando: o id da pessoa cuja entrada foi confirmada com o Palco, uma música, uma janela, o seletor, o
+// Organizar ou a busca na frente; o tutorial abre quando a Lista voltar à frente (decisão de Manoela, 24/12/2026).
+// Vazio: nada esperando. tutorialAberto: o tutorial está na tela. tutorialFeitoAqui: quem já pulou ou terminou neste
+// aparelho, para não abrir de novo antes de a marca de visto voltar do banco (ou sem conexão para gravá-la).
+var tutorialEsperando='',tutorialAberto=false,tutorialFeitoAqui='';
+// função vezDoTutorial: recebe por quem o tutorial está esperando, a árvore, o id da pessoa de agora e se a Lista está
+// na frente e devolve {abrir, esperando}. Se a pessoa viu o tutorial em outro aparelho enquanto este esperava, ou se a
+// pessoa de agora não é a que esperava, para de esperar.
 function vezDoTutorial(esperando,arv,idPessoa,naFrente){
-  if(!esperando||!deveAbrirTutorial(arv,idPessoa,true))return {abrir:false,esperando:false};
-  return naFrente?{abrir:true,esperando:false}:{abrir:false,esperando:true};
+  if(!esperando||esperando!==idPessoa||!deveAbrirTutorial(arv,idPessoa,true))return {abrir:false,esperando:''};
+  return naFrente?{abrir:true,esperando:''}:{abrir:false,esperando:esperando};
 }
 // função retomarTutorial: abre o tutorial que estava esperando, se a Lista já está na frente. É chamada nos mesmos
 // pontos em que a Lista volta à frente e a escolha do show que esperava acontece (retomarEscolhaDoShow e
@@ -7263,7 +7269,10 @@ function retomarTutorial(){
 // função abrirTutorialSePrecisa: o login chama esta função quando confirma a entrada (depoisDeEntrar). Se a pessoa
 // ainda não viu o tutorial, ele abre agora, com a Lista na frente, ou espera a Lista voltar.
 function abrirTutorialSePrecisa(){
-  tutorialEsperando=deveAbrirTutorial(arvore,quemSou(),true);
+  var eu=quemSou();
+  // chamada de novo com o tutorial na tela, ou logo depois de pular (a marca de visto ainda não voltou): nada a fazer
+  if(tutorialAberto||(eu&&eu===tutorialFeitoAqui))return;
+  tutorialEsperando=deveAbrirTutorial(arvore,eu,true)?eu:'';
   retomarTutorial();
 }
 // função abrirTutorial: abre o tutorial. Com uma pessoa, começa por "Você canta, toca ou os dois?", que não tem
@@ -7271,12 +7280,14 @@ function abrirTutorialSePrecisa(){
 // fecha pelo ✕ nem tocando fora: só pelos botões do tutorial.
 function abrirTutorial(depois){
   var eu=quemSou();
+  tutorialAberto=true;
   abrirModal('Tutorial','<div class="ajuda-corpo"></div>',function(m){
     m.querySelector('[data-fechar]').hidden=true;m.onclick=null;
     var c=m.querySelector('.ajuda-corpo'),largo=LARGURA_MENU.matches,total=PASSOS_AJUDA.length;
     // função fim: grava a marca de visto (se houver pessoa) e fecha
     function fim(){
-      if(eu)gravar(caminhosDeTutorialVisto(eu),TXT_NAO_GUARDOU_CURTO);
+      tutorialAberto=false;
+      if(eu){tutorialFeitoAqui=eu;gravar(caminhosDeTutorialVisto(eu),TXT_NAO_GUARDOU_CURTO);}
       m.remove();
       if(depois)depois();
     }
@@ -9498,10 +9509,11 @@ function verificar(){
   // entrada confirmada com o Palco, uma música ou uma janela na frente: o tutorial espera a Lista voltar (decisão de
   // Manoela, 24/12/2026)
   var semVer={pessoas:{leo:{nome:'Leo'}}},jaViu={pessoas:{leo:{tutorialVisto:true}}};
-  caso('com a Lista fora da frente, o tutorial fica esperando',vezDoTutorial(true,semVer,'leo',false),{abrir:false,esperando:true});
-  caso('quando a Lista volta à frente, o tutorial abre e para de esperar',vezDoTutorial(true,semVer,'leo',true),{abrir:true,esperando:false});
-  caso('visto em outro aparelho enquanto esperava: para de esperar sem abrir',vezDoTutorial(true,jaViu,'leo',true),{abrir:false,esperando:false});
-  caso('sem nada esperando, nada acontece',vezDoTutorial(false,semVer,'leo',true),{abrir:false,esperando:false});
+  caso('com a Lista fora da frente, o tutorial fica esperando',vezDoTutorial('leo',semVer,'leo',false),{abrir:false,esperando:'leo'});
+  caso('quando a Lista volta à frente, o tutorial abre e para de esperar',vezDoTutorial('leo',semVer,'leo',true),{abrir:true,esperando:''});
+  caso('visto em outro aparelho enquanto esperava: para de esperar sem abrir',vezDoTutorial('leo',jaViu,'leo',true),{abrir:false,esperando:''});
+  caso('sem nada esperando, nada acontece',vezDoTutorial('',semVer,'leo',true),{abrir:false,esperando:''});
+  caso('esperava por outra pessoa: não abre para quem está agora',vezDoTutorial('mano',{pessoas:{leo:{},mano:{}}},'leo',true),{abrir:false,esperando:''});
   caso('pular ou chegar ao fim grava a marca de visto na pessoa',caminhosDeTutorialVisto('leo'),{'pessoas/leo/tutorialVisto':true});
   // roteiro do tutorial: Leo já tem tipo (só confirma, sem gravar); "Pular" grava a marca de visto e fecha. As gravações
   // são contadas e nunca respondem, para nada voltar a mexer na árvore depois que os casos terminam.
@@ -10286,10 +10298,14 @@ function verificar(){
 // os casos passam por receberAviso, que guarda cópias e marca o aviso de banco menor: enquanto eles rodam, as cópias
 // vão para uma memória de mentira, e o aviso marcado volta a ser o de antes
 window.setlistVerificar=function(){
-  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado};
+  var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado,tutorial:tutorialEsperando,
+    tutAberto:tutorialAberto,tutFeito:tutorialFeitoAqui};
   memoriaDeTeste=memoriaDeMentira(0);
+  // os casos trocam a árvore e a tela: o tutorial que estava esperando não pode abrir nem ser cancelado por eles
+  tutorialEsperando='';
   try{return verificar();}
-  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;}
+  finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tutorialEsperando=g.tutorial;
+    tutorialAberto=g.tutAberto;tutorialFeitoAqui=g.tutFeito;}
 };
 
 // abre com a cópia guardada no aparelho e depois mostra o que chegar do banco
