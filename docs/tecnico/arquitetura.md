@@ -61,7 +61,7 @@ Os dados saem do arquivo e vão para o Firebase Realtime Database (banco de dado
 
 ```
 setlistApp/
-  pessoas/<id>          { nome, cor, ordem }
+  pessoas/<id>          { nome, cor, ordem, tipos: { cantor: true, musicista: true } }   (tipos opcional; plano 07 da Fase 3)
   generos/<id>          "<nome do gênero>"
   musicas/<id>          { titulo, artista, genero, cantores: { <idPessoa>: true },
                           tomOriginal, tomShow, situacao, treino: { <idPessoa>: true }, relevancia,
@@ -78,6 +78,7 @@ setlistApp/
 - Toda música salva pelo formulário ou criada no Organizar tem pelo menos uma pessoa em `cantores` (decisão de Manoela em 23/12/2026). O banco não obriga: o código continua tratando `cantores` ausente como vazio.
 - `situacao` é `treino`, `ensaio` ou `pronta`; os nomes que o músico vê ("Treino individual", "Ensaio", "Pronta") ficam no código. `treino` guarda quem já marcou o treino individual.
 - `pessoas` são os integrantes da banda; "quem canta" é escolhido entre eles.
+- Tipo de integrante (plano 07 da Fase 3): `tipos` guarda só os tipos marcados (`cantor`, `musicista` ou os dois). Ausente, inválido ou vazio vale como Musicista, então os integrantes de antes não precisaram de conversão. Quem é só Cantor participa de uma música só quando está em `cantores` dela; o Musicista participa de todas. A contagem do treino, o "Falta X" ao passar para Ensaio e as pendências contam só quem participa. "Quem canta" oferece só os cantores (e quem já está marcado); enquanto ninguém da banda tem Cantor marcado, oferece todos.
 - Regras do setlist (plano 08, a partir da entrega 8): `shows/<id>/pessoas` diz quem participa e `shows/<id>/generos` diz quais gêneros valem; a chave de `generos` é o id do gênero, o mesmo de `generos/<id>`. Mapa ausente quer dizer "todos": o app só grava o mapa quando parte está desmarcada e o apaga quando tudo volta a ficar marcado. Os shows `2026-11-07` e `2026-12-27` não têm os campos e valem como todas as pessoas e todos os gêneros, sem nenhuma conversão. As pessoas continuam sendo da banda, em `pessoas/<id>`: o setlist só escolhe entre elas.
 - Uma música se encaixa num setlist quando o gênero dela vale nele e pelo menos um dos cantores participa; música sem gênero ou sem cantor se encaixa sempre. O banco não obriga a regra: ela só decide o que o app oferece ("Escolher músicas", filtros) e o que ele avisa. Música fora das regras num setlist é um estado válido.
 - `relevancia` é 1, 2 ou 3; sem valor, o campo não existe.

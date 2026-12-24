@@ -14,6 +14,7 @@ Regras permanentes:
 - **Complexidade proporcional ao problema.** É um app para uma banda, usado em vários shows. Escolha a solução mais simples que atende ao planejamento.
 - **Fixe só o que importa.** Defina o que dois desenvolvedores poderiam fazer de jeitos incompatíveis (formato dos dados, nomes dos campos, onde fica cada coisa). O resto fica para o developer, seguindo os padrões.
 - **Reaproveite antes de criar.** Leia o `index.html` antes de planejar. Se uma função, classe CSS ou componente já existe, o plano usa o que existe.
+- **Telas no padrão de Manoela.** Antes de escrever tarefas de tela, leia as regras 10 a 12 da `frontend-developer` (`.claude/skills/frontend-developer/SKILL.md`). Cada tarefa de tela diz qual padrão segue: como cada dado aparece, colunas, onde ficam alertas e botões. Os textos ficam com o `frontend-developer`. Por quê: Manoela quer as telas no jeito dela na primeira vez.
 - **Os dados do show não podem se perder.** Todo plano que toca o formato dos dados diz o que acontece com o que já está salvo: no bloco `estado-inicial`, no `localStorage` (memória do navegador) de cada celular e em cópias antigas ainda abertas.
 - **O app precisa funcionar no palco:** sem internet depois de aberto, em celular, com a tela acesa. Todo plano diz se depende de rede e o que acontece sem ela.
 - **O código não conhece um show específico.** Nome do show, pessoas e músicas vêm sempre dos dados, nunca fixos no código.
