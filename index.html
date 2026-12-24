@@ -2161,8 +2161,8 @@ function contagemDeMusicas(n){
 function resumoNoSeletor(data,n){
   return resumoShow(data,'',n);
 }
-// função pintarMenuSetlist: escreve no botão do menu o setlist aberto: o nome e, no computador, a data e o número de
-// músicas. O nome para o leitor de tela diz também o que o botão abre.
+// função pintarMenuSetlist: escreve no botão do menu o nome do setlist aberto. O nome para o leitor de tela diz também
+// o que o botão abre.
 // função medirNomeDoSetlist: no celular, põe no nome do setlist do menu a classe que o deixa em até duas linhas, em
 // letra menor, quando ele não cabe numa linha só. Mede sempre a partir de uma linha, para o nome que encurtou voltar
 // ao tamanho normal. Com o menu escondido (música aberta no celular) não há o que medir, e a classe fica como estava.
@@ -2176,7 +2176,6 @@ function pintarMenuSetlist(){
   var nome=idShowAberto?(estado.show.nome||'Setlist App'):'Nenhum';
   el('setlist-nome').textContent=nome;
   medirNomeDoSetlist();
-  el('setlist-resumo').textContent=idShowAberto?resumoNoSeletor(estado.show.data,contarMusicas(arvore,idShowAberto)):'';
   // no celular a folha traz também "Todas as músicas" e os Ajustes
   el('btn-setlist').setAttribute('aria-label','Setlist: '+nome+'. Trocar de setlist'+(LARGURA_MENU.matches?'':', todas as músicas e ajustes'));
 }
@@ -2681,7 +2680,7 @@ function modalApagarMusica(it){
 /* ===== situação ===== */
 // Cada música tem uma situação (treino, ensaio ou pronta) e um mapa treino com quem já marcou o treino individual.
 // Quem é a pessoa fica só no aparelho, sem senha.
-var NOME_SITUACAO={treino:'Treino individual',ensaio:'Ensaio',pronta:'Pronta'};
+var NOME_SITUACAO={treino:'Treino',ensaio:'Ensaio',pronta:'Pronta'};
 var CHAVE_QUEM=CHAVE2+':quem';
 // quemGuardado: o id escolhido em "Quem é você?".
 // perguntouQuem: a pergunta da primeira vez só aparece sozinha uma vez por uso do app.
@@ -2752,7 +2751,7 @@ function resumoTreino(musica,pessoas){
   });
   return {marcaram:marcaram,total:total,faltam:faltam};
 }
-// função rotuloSituacao: recebe uma música e as pessoas e devolve o texto do selo ("Treino individual · 2 de 5", "Ensaio").
+// função rotuloSituacao: recebe uma música e as pessoas e devolve o texto do selo ("Treino · 2 de 5", "Ensaio").
 function rotuloSituacao(musica,pessoas){
   var sit=situacaoDe(musica),r=resumoTreino(musica,pessoas);
   return NOME_SITUACAO[sit]+(sit==='treino'?' · '+r.marcaram+' de '+r.total:'');
@@ -5382,10 +5381,10 @@ function cantoresDaNovaOrg(){
   return lerMarcados(el('o-cantores'));
 }
 // função resumoDoOrganizar: recebe o nome do setlist, quantas músicas ele tem, as regras dele e a árvore e devolve a
-// linha de baixo do título do Organizar: "Setlist 27/12 · 45 músicas" e, quando só uma parte vale, as pessoas e os
+// linha de baixo do título do Organizar: "27/12 · 45 músicas" e, quando só uma parte vale, as pessoas e os
 // gêneros do setlist ("· Leo e Manô · Sertanejo e Rock").
 function resumoDoOrganizar(nome,n,regras,arv){
-  var p=['Setlist '+nome,contagemDeMusicas(n)],op=opcoesDeFiltro(arv,regras);
+  var p=[nome,contagemDeMusicas(n)],op=opcoesDeFiltro(arv,regras);
   if(regras&&regras.pessoas)p.push(juntarNomes(op.pessoas.map(function(q){return q.nome;})));
   if(regras&&regras.generos)p.push(juntarNomes(op.generos));
   return p.join(' · ');
@@ -5416,7 +5415,7 @@ function pintarOrganizar(){
   tela.classList.toggle('filtros-abertos',filtrosAbertosOrg);
   el('o-filtrar').setAttribute('aria-expanded',filtrosAbertosOrg?'true':'false');
   el('o-titulo').textContent=banco?'Todas as músicas':'Organizar';
-  el('o-resumo').textContent=banco?doBanco+(doBanco===1?' música · vale':' músicas · valem')+' para todos os setlists'
+  el('o-resumo').textContent=banco?contagemDeMusicas(doBanco)
     :(show?resumoDoOrganizar(estado.show.nome||'Setlist App',contarMusicas(arv,show),estado.show.regras,arv):'');
   el('o-editar').hidden=el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
   el('o-ir').hidden=!banco||!idShowAberto;
@@ -5439,10 +5438,11 @@ function pintarOrganizar(){
   el('o-fora').setAttribute('aria-pressed',filtrosOrg.soFora?'true':'false');
   el('o-nova').hidden=!banco;
   if(!banco)el('o-erro').hidden=true;
-  var linhas=!banco&&!show?[]:linhasDoOrganizar(),n=contar(linhas,banco?estado.pessoas:quemParticipa());
+  // a contagem é só de quem canta: as mesmas pessoas das opções do filtro de cantor (pintarFiltrosOrg)
+  var linhas=!banco&&!show?[]:linhasDoOrganizar(),n=contar(linhas,quemPodeCantar(banco?estado.pessoas:quemParticipa(),null));
   // "Sem cantor" só aparece quando há música sem cantor na tela (música antiga, de antes da regra do cantor)
   el('o-contagem').hidden=!banco&&!show;
-  el('o-contagem').innerHTML='<span>Músicas <strong>'+n.total+'</strong></span>'+n.porPessoa.map(function(p){
+  el('o-contagem').innerHTML=n.porPessoa.map(function(p){
     return '<span><span class="ponto" style="background:'+esc(p.cor)+'"></span>'+esc(p.nome)+' <strong>'+p.n+'</strong></span>';}).join('')+
     (n.semCantor?'<span>Sem cantor <strong>'+n.semCantor+'</strong></span>':'');
   // sem linhas, o aviso diz por quê e dá a saída
@@ -9759,7 +9759,7 @@ function verificar(){
   caso('resumo do Organizar: sem regras, e com pessoas e gêneros',
     [resumoDoOrganizar('27/12',45,{pessoas:null,generos:null},org()),resumoDoOrganizar('27/12',1,regraOrg,org()),
      resumoDoOrganizar('27/12',2,{pessoas:null,generos:{rock:true,sertanejo:true}},org())],
-    ['Setlist 27/12 · 45 músicas','Setlist 27/12 · 1 música · Leo · Sertanejo','Setlist 27/12 · 2 músicas · Rock e Sertanejo']);
+    ['27/12 · 45 músicas','27/12 · 1 música · Leo · Sertanejo','27/12 · 2 músicas · Rock e Sertanejo']);
   // escolher músicas: só o que se encaixa no setlist, com "já está" nas que estão nele
   (function(){
     var arv=org();arv.shows.S.pessoas={leo:true};arv.shows.S.generos={sertanejo:true};
@@ -9848,7 +9848,7 @@ function verificar(){
   var duas=[{id:'leo',nome:'Leo',cor:'#3E6FA8'},{id:'mano',nome:'Manô',cor:'#C4557F'}];
   caso('status curto no treino: quantos marcaram e um tracinho por pessoa',
     statusCurto({situacao:'treino',treino:{mano:true}},duas),
-    '<span class="st st-treino" title="Treino individual · 1 de 2"><span class="so-leitor">Treino individual, </span>1/2'+
+    '<span class="st st-treino" title="Treino · 1 de 2"><span class="so-leitor">Treino, </span>1/2'+
     '<span class="tracos" aria-hidden="true"><i class="feito"></i><i></i></span></span>');
   caso('status curto em Ensaio e Pronta: o nome, Pronta com ✓',
     [statusCurto({situacao:'ensaio'},duas),statusCurto({situacao:'pronta'},duas)],
@@ -10324,10 +10324,10 @@ function verificar(){
     resumoTreino({treino:{leo:true,saiu:true}},[{id:'leo',nome:'Leo'},{id:'novo',nome:'Bia'}]),
     {marcaram:1,total:2,faltam:['Bia']});
   caso('música sem treino marcado',resumoTreino({},cinco).marcaram,0);
-  caso('selo em treino mostra a contagem',rotuloSituacao({situacao:'treino',treino:{mano:true,leo:true}},cinco),'Treino individual · 2 de 5');
+  caso('selo em treino mostra a contagem',rotuloSituacao({situacao:'treino',treino:{mano:true,leo:true}},cinco),'Treino · 2 de 5');
   caso('selo em ensaio não mostra contagem',rotuloSituacao({situacao:'ensaio'},cinco),'Ensaio');
   caso('música gravada sem situação é treino, sem ninguém marcado',
-    [situacaoDe({titulo:'Antiga'}),rotuloSituacao({titulo:'Antiga'},cinco)],['treino','Treino individual · 0 de 5']);
+    [situacaoDe({titulo:'Antiga'}),rotuloSituacao({titulo:'Antiga'},cinco)],['treino','Treino · 0 de 5']);
   caso('situação desconhecida conta como treino',situacaoDe({situacao:''}),'treino');
   caso('marcar o treino grava só a entrada da própria pessoa',caminhosDeTreino('i05','leo',true),{'musicas/i05/treino/leo':true});
   caso('desmarcar apaga só a entrada da própria pessoa',caminhosDeTreino('i05','leo',false),{'musicas/i05/treino/leo':null});
@@ -10755,8 +10755,8 @@ function verificar(){
     caso('filtros de pessoa só com quem participa, e o filtro de quem não participa sai',
       [Array.prototype.map.call(el('chips').children,function(b){return b.textContent;}),filtrosLista.cantores],[['Leo'],['leo']]);
     caso('o menu mostra o setlist aberto e o subtítulo diz que é o próximo',
-      [el('setlist-nome').textContent,el('setlist-resumo').textContent,el('sub-show').textContent],
-      ['27/12','27/12/2026 · nenhuma música','27/12/2026 · nenhuma música · Próximo setlist']);
+      [el('setlist-nome').textContent,el('sub-show').textContent],
+      ['27/12','27/12/2026 · nenhuma música · Próximo setlist']);
     filtrosLista=filtrosVazios();
     arvore=exemplo();
 
@@ -11091,7 +11091,7 @@ function verificar(){
       caso('o Organizar não tem filtro de setlist, coluna Setlists nem linha Nova música',
         [!!el('o-f-show'),el('o-corpo').querySelectorAll('[data-campo="shows"]').length,el('o-nova').hidden,el('o-titulo').textContent,el('o-resumo').textContent,
          el('o-musicas').hidden,el('o-fora').hidden],
-        [false,0,true,'Organizar','Setlist 27/12 · 2 músicas',false,true]);
+        [false,0,true,'Organizar','27/12 · 2 músicas',false,true]);
       caso('tirar e apagar num toque, com o nome para o leitor de tela',
         Array.prototype.map.call(el('o-corpo').querySelectorAll('[data-tirar]'),function(b){return b.textContent+'|'+b.getAttribute('aria-label');}),
         // na tabela cada música tem o "Tirar"; no cartão do celular ele fica dentro de "Mais"
@@ -11122,7 +11122,7 @@ function verificar(){
         [el('o-resumo').textContent,!!el('o-f-genero'),
          Array.prototype.map.call(el('o-f-cantor').options,function(o){return o.textContent;}),el('o-contagem').textContent,
          el('o-fora').hidden,el('o-fora').textContent],
-        ['Setlist 27/12 · 2 músicas · Leo · Sertanejo',false,['Todos','Leo'],'Músicas 2Leo 1',false,'2 fora das regras']);
+        ['27/12 · 2 músicas · Leo · Sertanejo',false,['Todos','Leo'],'Leo 1',false,'2 fora das regras']);
       el('o-fora').click();
       caso('"fora das regras" mostra só elas e trava a ordem',
         [el('o-fora').getAttribute('aria-pressed'),el('o-corpo').querySelectorAll('[data-id]').length,el('o-corpo').querySelectorAll('.linha-bloco,.linha-pausa').length,ordemLivre()],
@@ -11144,7 +11144,7 @@ function verificar(){
          !!(el('o-nova').compareDocumentPosition(el('o-corpo'))&Node.DOCUMENT_POSITION_FOLLOWING),
          el('o-corpo').querySelectorAll('[data-tirar]').length,el('o-corpo').querySelectorAll('[data-id]').length,
          el('o-ir').hidden,el('o-ir').textContent,el('o-musicas').hidden],
-        ['Todas as músicas','4 músicas · valem para todos os setlists',false,false,true,0,4,false,'Organizar o setlist 27/12',true]);
+        ['Todas as músicas','4 músicas',false,false,true,0,4,false,'Organizar o setlist 27/12',true]);
       arvore.musicas={};arvore.itens={};filtrosOrg=filtrosVazios();atualizarTela();
       caso('Todas as músicas com o banco vazio',el('o-corpo').querySelector('.vazio p').textContent,'Definir a primeira música acima');
     }finally{
@@ -11341,9 +11341,9 @@ function verificar(){
       caso('mover no rascunho',[nomesOrg(linhasDoOrganizar()),montarEstado(arvore,'S').itens.map(function(it){return it.id;})],
         [['bloco','Alfa','Céu','pausa'],['x1','x2','x3','x4']]);
       el('o-corpo').innerHTML='';pintarOrganizar();
-      caso('o topo do Organizar conta com o rascunho',el('o-resumo').textContent,'Setlist 27/12 · 2 músicas');
+      caso('o topo do Organizar conta com o rascunho',el('o-resumo').textContent,'27/12 · 2 músicas');
       gravarDaTabela(caminhosDeTirar('S','x2'));pintarOrganizar();
-      caso('tirar no rascunho muda a contagem do topo',el('o-resumo').textContent,'Setlist 27/12 · 1 música');
+      caso('tirar no rascunho muda a contagem do topo',el('o-resumo').textContent,'27/12 · 1 música');
       // descartar o rascunho deixa a tabela igual ao banco
       apagarRascunho('S');
       caso('🎵 rascunho descartado: a tabela é o banco',mesmoValor(arvoreDaTabela(),arvore),true);
