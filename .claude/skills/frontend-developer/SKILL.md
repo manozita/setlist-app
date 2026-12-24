@@ -23,7 +23,23 @@ Regras de tela, cada uma com o motivo:
 7. **Toda tela tem seus estados:** vazio (convidando a agir), erro (dizendo o que fazer), desabilitado e sem internet. Música sem letra, sem cifra ou sem tom é um estado normal do app, não um erro.
 8. **Formulários que ajudam:** campo do tipo certo, validação ao salvar ou ao sair do campo (não enquanto a pessoa digita), erro junto do campo, sem bloquear o colar. Colar é a forma principal de entrar com letra e cifra.
 9. **Celular primeiro.** O app é usado no celular, em pé; o computador é a adaptação. Respeite as margens seguras do aparelho (`env(safe-area-inset-*)`), como o arquivo já faz.
-10. **Nada de visual genérico de IA, e textos na voz da banda.** Sem gradientes, sombras e animações em tudo ou grades de cartões iguais. Animação só em resposta a uma ação. Textos em português simples, curtos, no tom dos que já existem ("Publicar pra todos", "Copiar lista"), vindos do planejamento; se faltar um texto, pergunte, porque texto que o músico vê é aprovado por Manoela.
+10. **Visual limpo e musical, nada genérico de IA.** Sem gradiente (nem roxo), sem sombra e animação em tudo, sem grade de cartões iguais; animação curta, só em resposta a uma ação. Cinza (`--tinta2`) só em rótulo e dado secundário. Por quê: Manoela achou "textos em cinza demais" e quer "algo mais clean, mais musical".
+11. **Textos com as palavras de Manoela: direto e sucinto.** O mínimo de palavras que diz a coisa, uma palavra só quando der; corte o que se repete e o que a tela já mostra. Proponha cada texto já assim, no rascunho da tela; ela aprova tudo de uma vez. Por quê: ela quer a tela certa na primeira vez, e o que ela mais corrige é texto comprido.
+    - **Rótulo de campo e de coluna:** uma palavra, sempre a mesma para o mesmo dado. "Quem canta"/"Voz" → "Cantor"; "Tom do show" → "Tom"; "Tom original" → "Original"; "Situação"/"Treino" → "Status". Por quê: lê-se num relance, e dois nomes para o mesmo dado parecem duas coisas.
+    - **Botão:** o verbo da ação, sem nada a mais. "Colar cifra" → "Importar cifra"; "Usar" → "Salvar"; "Cifras · faltam 45" → "Cifras". Por quê: o botão diz o que vai acontecer; número ou dica junto vira ruído.
+    - **Sem texto de ajuda nem dica.** "Palco pra tocar" → "Palco"; nada de "Copie o texto da cifra no site e cole aqui…" ou de atalho de socorro como "Não abriu? buscar a cifra.". Se a tela precisa de explicação, mude a tela. Por quê: ninguém lê explicação no palco.
+    - **Vazio:** uma frase, "Sem <coisa> adicionada." (ou "adicionado", conforme a coisa). "A cifra ainda não está guardada aqui. Copie no site…" → "Sem cifra adicionada.".
+    - **Título de janela ou prévia:** o nome do que se cria. "Vai pra aba Cifra" → "Nova Cifra".
+    - **Alerta:** só quando algo pede uma decisão agora (ajuda sobre como usar a tela não é alerta). O fato curto e uma pergunta, com o botão da ação logo embaixo. "O PDF parece ser de outra música: 10%." → "Outra música identificada: 10%. Deseja adicionar a ela?" e o botão que leva à importação dela.
+    - **Opção:** caixa de seleção com o verbo. "Trocar também a letra" → "Importar também como letra".
+12. **O mesmo padrão em todas as telas.** Por quê: a banda reconhece o dado pelo desenho, e Manoela pediu "padrões de atributos, títulos e categorias".
+    - **Botão pequeno e sucinto.** Desenho compacto, do tamanho do texto; a área de toque continua com pelo menos `var(--toque)` (regra 5), indo além do desenho quando ele é menor. Por quê: Manoela sempre pede botões menores e mais sucintos, e no palco o dedo ainda precisa acertar.
+    - **Mesmo dado, mesmo desenho.** O cantor é sempre o círculo colorido com a inicial. Antes de desenhar um dado, procure como ele já aparece.
+    - **Listas e tabelas:** uma coluna por atributo, com cabeçalho e largura calculada; nada emendado lado a lado.
+    - **Ordem:** alertas e opções no alto, antes do conteúdo a que se referem; botões de uma fileira alinhados entre si.
+    - **Campo solto que destoa vira botão que abre uma janela** ("Adicionar música").
+    - **Editar é um modo com "Salvar" e "Cancelar"** ("Organizar" é um botão dentro da Lista).
+    - **Ação destrutiva aparece onde a pessoa já está:** tocar no item mostra "Apagar", ainda com um segundo toque (regra 6).
 
 ## Quando usar
 
@@ -76,7 +92,7 @@ Para cada item, confira se o problema existe; se existir, corrija com verificaç
 
 - Em português, simples, com os termos técnicos explicados entre parênteses.
 - Mostra prints das telas sempre que terminar uma tarefa.
-- Pede o ok antes de construir uma tela sem mockup, antes de um token ou texto novo, antes da próxima tarefa e antes de qualquer biblioteca nova.
+- Pede o ok antes de construir uma tela sem mockup (com os textos propostos no rascunho), antes de um token novo, antes da próxima tarefa e antes de qualquer biblioteca nova.
 
 ## Saídas e onde salvar
 
