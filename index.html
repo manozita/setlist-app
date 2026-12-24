@@ -403,6 +403,8 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 body.sem-entrada #rodape-lista,body.sem-entrada #seletor,body.sem-entrada #tela-lista,body.sem-entrada #alca-lista,
 body.sem-entrada #tela-musica,body.sem-entrada #tela-organizar,body.sem-entrada #tela-palco,
 body.sem-entrada #modais{display:none!important}
+/* sem o menu lateral, a tela Entrar não guarda o recuo dele no computador */
+body.sem-entrada{padding-left:0}
 body.sem-entrada #tela-entrar{display:flex;justify-content:center;flex:1 1 auto;width:100%;
   padding-block:48px calc(24px + env(safe-area-inset-bottom,0px))}
 /* sem o menu de baixo, o aviso fica perto da borda */
@@ -1954,6 +1956,8 @@ function apagarDoAparelho(){
   if(noOrganizar)fecharOrganizar();
   if(seletorAberto)fecharSeletor();
   el('modais').innerHTML='';
+  // os filtros e a busca de quem saiu não passam para a próxima pessoa que entrar neste aparelho
+  filtroSituacao='todas';filtro=[];filtrosOrg=filtrosVazios();el('busca').value='';
   modoAtual='lista';marcarModo();
   atualizarTela();
   mostrarEntrar();
@@ -3139,6 +3143,11 @@ var NOME_SITUACAO={treino:'Treino individual',ensaio:'Ensaio',pronta:'Pronta'};
 var CHAVE_QUEM=CHAVE2+':quem';
 // TXT_SEM_NOME: para a conta cujo nome foi tirado de Ajustes (a pessoa entrou, mas não está mais na banda).
 var TXT_SEM_NOME='Seu nome não está mais na banda. Peça a alguém da banda para liberar você de novo.';
+// função avisoSemQuem: avisa por que não há pessoa da conta. Sem entrada (o espelho só para ler, na estreia sem
+// internet), o nome não saiu da banda: a pessoa só não entrou, e o aviso é o da tela Entrar sem conexão.
+function avisoSemQuem(){
+  aviso(entrada?TXT_SEM_NOME:TXT_SEM_CONEXAO_ENTRAR);
+}
 // filtroSituacao: 'todas', uma situação ou 'pend' (minhas pendências).
 // pintarSituacao: redesenha a janela de situação quando ela está aberta e chega mudança.
 var filtroSituacao='todas', pintarSituacao=null;
@@ -3215,7 +3224,7 @@ function caminhosDeTreino(idMusica,quem,marcado){
 // banda, não grava e avisa. Devolve uma promessa com verdadeiro se guardou.
 function marcarTreino(idMusica,marcado){
   var quem=quemSou();
-  if(!quem){aviso(TXT_SEM_NOME);return Promise.resolve(false);}
+  if(!quem){avisoSemQuem();return Promise.resolve(false);}
   if(!musicaExiste(arvore,idMusica))return Promise.resolve(false);
   return gravar(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
 }
@@ -3305,7 +3314,7 @@ function modalSituacao(idMusica){
       if(focoSit?b.dataset.sit===focoSit:b.dataset.id===focoId)b.focus();});
     Array.prototype.forEach.call(m.querySelectorAll('button.treino-linha'),function(b){
       b.onclick=function(){
-        if(!eu){aviso(TXT_SEM_NOME);return;}
+        if(!eu){avisoSemQuem();return;}
         marcarTreino(idMusica,b.getAttribute('aria-pressed')!=='true');
       };
     });
@@ -3353,7 +3362,7 @@ function renderFiltrosDeSituacao(){
     b.setAttribute('aria-pressed',filtroSituacao===f[0]?'true':'false');
     b.onclick=function(){
       // "minhas pendências" precisa da pessoa da conta na banda
-      if(f[0]==='pend'&&!quemSou()){aviso(TXT_SEM_NOME);return;}
+      if(f[0]==='pend'&&!quemSou()){avisoSemQuem();return;}
       filtroSituacao=f[0];renderChips();renderLista();
     };
     c.appendChild(b);
@@ -4927,15 +4936,15 @@ function irParaALista(){
   if(modoAtual!=='lista')trocarModo('lista');
   return modoAtual==='lista';
 }
-// função abrirPendencias: leva à Lista com o filtro de pendências. A pessoa vem da conta (login); se o nome dela saiu
-// da banda, avisa, como o filtro da Lista.
+// função abrirPendencias: leva à Lista com o filtro de pendências. A pessoa vem da conta (login); sem ela, avisa
+// (avisoSemQuem), como o filtro da Lista.
 function abrirPendencias(){
   // função ir: vai para a Lista e liga o filtro de pendências
   function ir(){
     if(!irParaALista())return;
     filtroSituacao='pend';renderChips();renderLista();marcarModo();window.scrollTo(0,0);
   }
-  if(!quemSou()){aviso(TXT_SEM_NOME);return;}
+  if(!quemSou()){avisoSemQuem();return;}
   ir();
 }
 el('btn-pendencias').onclick=abrirPendencias;
@@ -6252,7 +6261,7 @@ el('o-filtros').onchange=function(e){
   // "minhas pendências" precisa da pessoa da conta na banda: sem ela, o filtro volta ao que era e o aviso aparece
   if(f==='situacao'&&e.target.value==='pend'&&!quemSou()){
     pintadoFiltrosOrg='';
-    aviso(TXT_SEM_NOME);
+    avisoSemQuem();
     pintarOrganizar();return;
   }
   filtrosOrg[f]=e.target.value;
@@ -11037,6 +11046,12 @@ function verificar(){
           el('toast').textContent='';filtroSituacao='todas';
           abrirPendencias();
           caso('Pendências sem o nome na banda: avisa e não liga o filtro',[el('toast').textContent,filtroSituacao],[TXT_SEM_NOME,'todas']);
+          // sem entrada (espelho só para ler, sem internet): o nome não saiu da banda, a pessoa só não entrou
+          var gEntP=entrada;entrada=null;el('toast').textContent='';
+          abrirPendencias();
+          caso('Pendências sem entrada: o aviso é o de entrar, e não o de nome fora da banda',[el('toast').textContent,filtroSituacao],
+            [TXT_SEM_CONEXAO_ENTRAR,'todas']);
+          entrada=gEntP;
         }finally{filtroSituacao=gPend;}
       }finally{arvore=gQ.arvore;estado=gQ.estado;idShowAberto=gQ.id;}
       // quem tem acesso
@@ -11321,7 +11336,11 @@ function verificar(){
         guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000});
         arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
         var gConfAp=entradaConfirmada;entradaConfirmada=true;acessoTiradoEsperando=true;
+        var gFiltros={sit:filtroSituacao,f:filtro,org:filtrosOrg,busca:el('busca').value};
+        filtroSituacao='pend';filtro=['leo'];filtrosOrg=filtrosVazios();filtrosOrg.cantor='leo';el('busca').value='abc';
         apagarDoAparelho();
+        caso('apagar do aparelho zera os filtros e a busca de quem saiu',[filtroSituacao,filtro,filtrosOrg.cantor,el('busca').value],['todas',[],'','']);
+        filtroSituacao=gFiltros.sit;filtro=gFiltros.f;filtrosOrg=gFiltros.org;el('busca').value=gFiltros.busca;
         caso('apagar do aparelho zera a entrada confirmada e a espera do acesso tirado',[entradaConfirmada,acessoTiradoEsperando],[false,false]);
         entradaConfirmada=gConfAp;
         caso('apagar do aparelho: sobram só as preferências',
