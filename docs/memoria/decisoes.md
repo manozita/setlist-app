@@ -5,6 +5,7 @@ Só as decisões que valem hoje.
 ## Produto
 - O banco continua aberto com as cifras inteiras até entrar o login, depois do show de 27/12; o risco de direito autoral foi aceito por Manoela — o login fecha o banco só para a banda (23/12/2026)
 - Os textos novos que o músico vê ficam como foram escritos e são ajustados quando soarem estranhos no uso, sem revisão um a um antes de publicar (23/12/2026)
+- O tutorial abre uma vez por pessoa no primeiro acesso e começa por "Você canta, toca ou os dois?", sem "Pular". Com o Palco ou uma música aberta, ele espera a pessoa voltar para a Lista (24/12/2026)
 
 ## Palco e música
 - A tela da cifra segue o visual do PDF do Cifra Club: letra em fonte de largura fixa e acordes em negrito logo acima da sílaba (23/12/2026)
