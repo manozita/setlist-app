@@ -995,6 +995,8 @@ function clonar(o){return JSON.parse(JSON.stringify(o));}
 function tem(mapa,chave){
   return !!mapa&&Object.prototype.hasOwnProperty.call(mapa,chave);
 }
+// função doisDigitos: recebe um número e devolve o texto com dois dígitos ("7" vira "07"), para dia, mês, hora e minuto.
+function doisDigitos(n){return (n<10?'0':'')+n;}
 function novoId(){try{return crypto.randomUUID().slice(0,8);}catch(e){return String(Math.random()).slice(2,10);}}
 // função porOrdem: compara dois registros pela ordem; no empate decide pelo id, para a lista sair igual em todos os aparelhos.
 function porOrdem(a,b){return (a.ordem-b.ordem)||(a.id<b.id?-1:a.id>b.id?1:0);}
@@ -1593,9 +1595,11 @@ function silencioDemais(agora,ultimo,aberta,respondeu){
 }
 // função conexaoEmSilencio: diz se o silêncio do banco pede uma conexão nova. Com uma nova tentativa já marcada
 // (tReabrir: a espera crescente depois de uma recusa, ou os 5 segundos depois de uma conexão encerrada), espera por
-// ela, para não haver dois relógios reabrindo a conexão.
+// ela, para não haver dois relógios reabrindo a conexão. Com a entrada não confirmada (renovação recusada), o silêncio
+// é esperado: tentar de novo seria um pedido de renovação recusado a cada 15 segundos, e a faixa trocaria "Entre de
+// novo" por "Sem conexão".
 function conexaoEmSilencio(){
-  return !tReabrir&&silencioDemais(Date.now(),ultimoAviso,abertaEm,respondeuEm);
+  return !tReabrir&&!entradaNaoConfirmada&&silencioDemais(Date.now(),ultimoAviso,abertaEm,respondeuEm);
 }
 // ao voltar do segundo plano a conexão pode ter morrido sem avisar: o silêncio do banco pede uma conexão nova.
 document.addEventListener('visibilitychange',function(){
@@ -2224,8 +2228,7 @@ var pedidoDeInstalar = null;
 function textoDaFaixa(quandoMs){
   if(!quandoMs)return TXT_SEM_CONEXAO_LISTA;
   var d=new Date(quandoMs);
-  function dois(n){return (n<10?'0':'')+n;}
-  return 'Sem conexão. Lista recebida em '+dois(d.getDate())+'/'+dois(d.getMonth()+1)+', '+dois(d.getHours())+':'+dois(d.getMinutes())+'.';
+  return 'Sem conexão. Lista recebida em '+doisDigitos(d.getDate())+'/'+doisDigitos(d.getMonth()+1)+', '+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes())+'.';
 }
 // função estaInstalado: diz se o app foi aberto pelo ícone da tela inicial. No iPhone o display-mode pode dar falso no
 // app instalado (bug 264218 do WebKit), por isso vale também o navigator.standalone, que só o Safari tem.
@@ -2430,8 +2433,7 @@ function hoje(){
 }
 // função diaEmTexto: recebe uma data (Date) e devolve o dia dela como texto aaaa-mm-dd, no fuso do aparelho.
 function diaEmTexto(d){
-  function dois(n){return (n<10?'0':'')+n;}
-  return d.getFullYear()+'-'+dois(d.getMonth()+1)+'-'+dois(d.getDate());
+  return d.getFullYear()+'-'+doisDigitos(d.getMonth()+1)+'-'+doisDigitos(d.getDate());
 }
 // função antesDe: diz se o show de id a vem antes do de id b na ordem de data (sem data no fim);
 // na mesma data vem antes o criado primeiro e, no empate, o de menor id, para dar igual em todos os aparelhos.
@@ -7412,8 +7414,7 @@ function dataDaCopia(quando,comHora){
   // hora 0: cópia do espelho da versão anterior do app, que não guardava a hora
   if(!quando)return 'data desconhecida';
   var d=new Date(quando);
-  function dois(n){return (n<10?'0':'')+n;}
-  return dois(d.getDate())+'/'+dois(d.getMonth()+1)+'/'+d.getFullYear()+(comHora?' '+dois(d.getHours())+':'+dois(d.getMinutes()):'');
+  return doisDigitos(d.getDate())+'/'+doisDigitos(d.getMonth()+1)+'/'+d.getFullYear()+(comHora?' '+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes()):'');
 }
 // função textoDoResumo: recebe um resumo da árvore e devolve "<n> músicas (<c> com cifra) · <s> setlists".
 function textoDoResumo(r){
@@ -10777,13 +10778,16 @@ function verificar(){
     caso('último aviso há 30 s: conectado',silencioDemais(T,T-30000,T-100000,T-99000),false);
     caso('aviso só da conexão anterior, a nova aberta há 10 s sem resposta: ainda espera',silencioDemais(T,T-60000,T-10000,0),false);
     // conexaoEmSilencio: com uma nova tentativa já marcada (espera crescente do login), o silêncio não reabre de novo
-    var gSil={t:tReabrir,u:ultimoAviso,a:abertaEm,r:respondeuEm};
+    var gSil={t:tReabrir,u:ultimoAviso,a:abertaEm,r:respondeuEm,nc:entradaNaoConfirmada};
     try{
       ultimoAviso=0;abertaEm=Date.now()-20000;respondeuEm=0;tReabrir=null;
       caso('silêncio sem nova tentativa marcada: conexão nova',conexaoEmSilencio(),true);
       tReabrir=-1;
       caso('silêncio com nova tentativa já marcada: espera por ela',conexaoEmSilencio(),false);
-    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;}
+      // renovação recusada (entrada não confirmada): o silêncio não tenta de novo nem vira "Sem conexão"
+      tReabrir=null;entradaNaoConfirmada=true;
+      caso('silêncio com a entrada não confirmada: não reabre',conexaoEmSilencio(),false);
+    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;entradaNaoConfirmada=gSil.nc;}
     // textoDaFaixa e qualCelular: regras das telas da T7
     caso('faixa sem a hora do espelho',textoDaFaixa(0),'Sem conexão. Mostrando a última lista vista.');
     caso('faixa com a hora do espelho (23/12 às 14:32, hora local)',textoDaFaixa(new Date(2026,11,23,14,32).getTime()),
