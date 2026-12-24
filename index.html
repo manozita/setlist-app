@@ -7718,78 +7718,7 @@ function fecharAvisoComAcao(){
 // demonstração daquele passo na tela de verdade. Por estar dentro do index.html, a Ajuda abre sem internet.
 // PASSOS_AJUDA é a fonte única dos passos, para a Ajuda e o tutorial do primeiro acesso (plano 10) não se desencontrarem.
 // Quem muda uma tela que aparece aqui revisa o passo dela na mesma entrega.
-// As miniaturas (AJUDA_EXEMPLO, miniMenu, miniLista, miniMusica, miniDoPasso) não aparecem mais na tela; ficam só porque
-// quatro verificações do plano 09 ainda as conferem. Pendente de validação (Manoela): tirar essas verificações e as
-// miniaturas juntas.
 
-// AJUDA_EXEMPLO: o setlist de mentira das miniaturas.
-var AJUDA_EXEMPLO={
-  setlist:'Show de exemplo',resumo:'3 músicas',
-  pessoas:[{id:'ana',nome:'Ana',cor:'#C4557F',tipos:{cantor:true}},{id:'beto',nome:'Beto',cor:'#3E6FA8',tipos:{musicista:true}}],
-  itens:[
-    {id:'b1',tipo:'bloco',titulo:'Abertura'},
-    {id:'m1',tipo:'musica',titulo:'Canção de exemplo',artista:'Banda de exemplo',tom:'G',cantores:['ana'],situacao:'treino',treino:{ana:true}},
-    {id:'m2',tipo:'musica',titulo:'Outra canção',artista:'Banda de exemplo',tom:'Am→C',cantores:['ana'],situacao:'ensaio',treino:{}},
-    {id:'b2',tipo:'bloco',titulo:'Final'},
-    {id:'m3',tipo:'musica',titulo:'Terceira canção',artista:'Banda de exemplo',tom:'D',cantores:['ana'],situacao:'pronta',treino:{}}]
-};
-// função alvoAjuda: devolve a classe do destaque quando a peça da miniatura é o ponto de toque do passo.
-function alvoAjuda(alvo,peca){
-  return alvo===peca?' ajuda-alvo':'';
-}
-// função miniMenu: devolve o menu da miniatura (embaixo no celular, na lateral no computador, pelo próprio CSS do menu).
-function miniMenu(alvo,largo){
-  // função bt: devolve um botão do menu da miniatura, com o destaque quando é o ponto de toque
-  function bt(peca,rot,extra,classe){
-    return '<button class="'+(classe||'')+alvoAjuda(alvo,peca)+'"'+(extra||'')+'><span class="rot">'+rot+'</span></button>';
-  }
-  var blocos=largo?'<div class="ajuda-blocos'+alvoAjuda(alvo,'blocos')+'">'+blocosDoSetlist(AJUDA_EXEMPLO.itens).map(function(b){
-    return '<span class="bloco-ir"><span class="bloco-ir-nome">'+esc(b.titulo)+'</span><span class="bloco-ir-n">'+b.n+'</span></span>';}).join('')+'</div>':'';
-  return '<nav class="rodape">'+
-    '<div class="menu-setlist"><span class="ajuda-setlist'+alvoAjuda(alvo,'setlist')+'"><span class="set-rot">Setlist</span>'+
-      '<span class="set-nome">'+esc(AJUDA_EXEMPLO.setlist)+'</span></span></div>'+
-    bt('palco','Palco','','forte')+bt('lista','Lista',' aria-current="page"')+blocos+
-    '<button class="ajuda-pend'+alvoAjuda(alvo,'pendencias')+'"><span class="rot">Pendências</span><span class="contador">1</span></button>'+
-    (largo?bt('','Todas as músicas','','ajuda-so-largo')+bt('','Ajuda','','ajuda-so-largo')+bt('','Ajustes','','ajuda-so-largo'):'')+
-  '</nav>';
-}
-// função miniLista: devolve o topo e a Lista da miniatura, com as músicas de exemplo. "Organizar" fica no alto da Lista,
-// como na tela de verdade (documento 11), e não no menu.
-function miniLista(alvo,largo){
-  var n=0;
-  var linhas=AJUDA_EXEMPLO.itens.map(function(it){
-    if(it.tipo==='bloco')return '<li><div class="bloco"><span class="bloco-txt">'+esc(it.titulo)+'</span></div></li>';
-    n++;
-    var circ=it.cantores.map(function(id){var p=AJUDA_EXEMPLO.pessoas.filter(function(q){return q.id===id;})[0];
-      return '<span class="circ" style="--cor:'+esc(p.cor)+'">'+esc(p.nome.charAt(0))+'</span>';}).join('');
-    return '<li><span class="item'+(n===1?alvoAjuda(alvo,'linha'):'')+'"><span class="item-n"><span class="num">'+n+'</span></span>'+
-      '<span class="item-corpo"><span class="item-titulo">'+esc(it.titulo)+'</span><span class="item-sub">'+esc(it.artista)+'</span></span>'+
-      '<span class="item-artista">'+esc(it.artista)+'</span><span class="item-tom"><span class="tom">'+esc(it.tom)+'</span></span>'+
-      '<span class="item-cantor">'+circ+'</span><span class="item-status">'+statusCurto(it,AJUDA_EXEMPLO.pessoas)+'</span>'+
-      '<span class="item-notas"></span></span></li>';
-  }).join('');
-  return '<div class="ajuda-lista"><div class="topo gutter"><div class="topo-linha"><div><h1 class="titulo-show">'+esc(AJUDA_EXEMPLO.setlist)+'</h1>'+
-    '<p class="sub-show">'+esc(AJUDA_EXEMPLO.resumo)+'</p></div>'+
-    '<span class="texto-btn'+alvoAjuda(alvo,'organizar')+'">Organizar</span></div>'+
-    '<div class="busca-caixa"><span class="ajuda-busca">Buscar música ou artista</span>'+
-    (largo?'':'<span class="texto-btn">Filtrar</span><span class="texto-btn'+alvoAjuda(alvo,'irpara')+'">Ir para</span>')+'</div></div>'+
-    '<ol class="lista gutter">'+linhas+'</ol></div>';
-}
-// função miniMusica: devolve a tela de uma música da miniatura: título, situação, tom, abas, letra e o rodapé.
-function miniMusica(alvo){
-  var it=AJUDA_EXEMPLO.itens[1],r=resumoTreino(it,AJUDA_EXEMPLO.pessoas);
-  return '<div class="ajuda-musica"><div class="m-rolagem gutter"><div class="m-cabeca">'+
-    '<h2 class="m-titulo">'+esc(it.titulo)+'</h2>'+
-    '<div class="m-artista-linha"><p class="m-artista">'+esc(it.artista)+'</p>'+
-      '<span class="m-sit'+alvoAjuda(alvo,'situacao')+'"><span class="sit sit-treino">Treino '+r.marcaram+'/'+r.total+'</span></span></div>'+
-    '<div class="m-dados"><dl class="m-faixa"><div><dt>Tom</dt><dd><span class="m-tom'+alvoAjuda(alvo,'tom')+'">'+esc(it.tom)+'</span></dd></div>'+
-      '<div><dt>Cantor</dt><dd><span class="m-quem">Ana</span></dd></div></dl>'+
-      '<span class="m-btn m-importar'+alvoAjuda(alvo,'importar')+'">Importar cifra</span></div></div>'+
-    '<div class="abas"><span class="aba" aria-selected="true">Letra</span><span class="aba">Cifra</span><span class="aba">Notas</span></div>'+
-    '<p class="letra-txt" style="--tam:16px">lá lá lá, lá lá lá\nlá lá lá, lá lá</p></div>'+
-    '<div class="m-rodape"><span class="nav">◀ Anterior</span><span class="tam">A−</span><span class="tam'+alvoAjuda(alvo,'amais')+'">A+</span>'+
-    '<span class="nav ajuda-proxima'+alvoAjuda(alvo,'proxima')+'">Próxima ▶</span></div></div>';
-}
 // PASSOS_AJUDA: os temas da Ajuda, na ordem do tutorial. tela diz o que o passo precisa na frente ('lista' ou
 // 'musica') e qual miniatura desenhar; alvo, onde tocar na miniatura (no computador, alvoLargo quando muda). Para a
 // demonstração na tela de verdade (plano 13 da Fase 3): curto é o texto do balão (no computador, curtoLargo quando
@@ -7837,14 +7766,6 @@ var ICONES_AJUDA={
   tamanho:'<path d="M2.5 14L6 4l3.5 10M3.8 10.5h4.4"/><path d="M12 7v6M9 10h6"/>'
 };
 PASSOS_AJUDA.forEach(function(p){p.icone=ICONES_AJUDA[p.id];});
-// função miniDoPasso: recebe um passo e se a tela é larga (computador) e devolve a moldura com a miniatura. A tela da
-// miniatura é desenhada no tamanho de verdade (390 px no celular, 1000 px no computador).
-function miniDoPasso(passo,largo){
-  var alvo=largo&&passo.alvoLargo?passo.alvoLargo:passo.alvo;
-  var corpo=passo.tela==='musica'?miniMusica(alvo):miniLista(alvo,largo)+miniMenu(alvo,largo);
-  return '<div class="ajuda-mini'+(largo?' larga':'')+'" role="img" aria-label="'+esc('Exemplo da tela: '+passo.titulo)+'">'+
-    '<div class="ajuda-tela'+(passo.tela==='musica'?' so-musica':'')+'" inert aria-hidden="true">'+corpo+'</div></div>';
-}
 // função abrirAjuda: abre a Ajuda, uma grade de cartões, um por passo (plano 13). Tocar num cartão fecha a Ajuda, leva à
 // Lista e mostra a demonstração só daquele passo na tela de verdade (abrirDemo com soEste), sem gravar a marca de visto.
 function abrirAjuda(){
@@ -10302,24 +10223,13 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
-  // Ajuda (plano 09 da Fase 3): 10 passos completos; as miniaturas só têm dados de exemplo, nunca o banco aberto
+  // Ajuda (plano 09 da Fase 3): 10 passos completos
   caso('a Ajuda tem 10 passos, cada um com título, frase e tela',
     PASSOS_AJUDA.filter(function(p){return p.titulo&&p.frase&&(p.tela==='lista'||p.tela==='musica')&&p.alvo;}).length,10);
-  caso('cada passo tem o destaque na miniatura, no celular e no computador',
-    PASSOS_AJUDA.filter(function(p){return miniDoPasso(p,false).indexOf('ajuda-alvo')>=0&&miniDoPasso(p,true).indexOf('ajuda-alvo')>=0;}).length,10);
   // documento 11: o Organizar saiu do menu e é um botão no alto da Lista; o passo dele diz isso (texto do plano 09)
   var pOrg=PASSOS_AJUDA.filter(function(p){return p.id==='organizar';})[0];
-  caso('Ajuda: o menu da miniatura não tem Organizar, no celular e no computador',
-    [miniMenu('organizar',false).indexOf('Organizar'),miniMenu('organizar',true).indexOf('Organizar')],[-1,-1]);
-  caso('Ajuda: o passo Organizar destaca o botão no alto da Lista, no celular e no computador',
-    [miniDoPasso(pOrg,false).indexOf('ajuda-alvo">Organizar<')>=0,miniDoPasso(pOrg,true).indexOf('ajuda-alvo">Organizar<')>=0],[true,true]);
   caso('Ajuda: a frase do passo Organizar',pOrg.frase,
     'Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar.');
-  var doBanco=Object.keys((arvore&&arvore.musicas)||{}).map(function(k){return arvore.musicas[k].titulo;})
-    .concat(estado.pessoas.map(function(p){return p.nome;})).filter(function(t){return t&&t.length>2;});
-  caso('nenhuma miniatura mostra música ou integrante do banco',PASSOS_AJUDA.filter(function(p){
-    var h=miniDoPasso(p,false)+miniDoPasso(p,true);
-    return doBanco.some(function(t){return h.indexOf(esc(t))>=0;});}).map(function(p){return p.id;}),[]);
   // demonstração do tutorial (plano 13 da Fase 3): cada passo tem o texto do balão e o ponto a tocar na tela de verdade,
   // no celular e no computador; o toque conta dentro do retângulo do ponto, bordas incluídas
   caso('a demonstração tem 10 passos, cada um com o texto do balão e o ponto a tocar',
