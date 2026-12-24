@@ -640,7 +640,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .faixa-acao{padding-block:0}
 .faixa-acao button{display:flex;align-items:center;width:100%;min-height:var(--toque);padding:0;text-align:left;
   color:inherit;font-size:12px;font-weight:700;text-decoration:underline}
-.faixa-acao button:focus-visible{outline-color:var(--papel);outline-offset:-2px}
+.faixa-acao button:focus-visible,.faixa-versao button:focus-visible{outline-color:var(--papel);outline-offset:-2px}
 /* no Palco sem música o aviso fica entre o topo e o texto */
 #tela-palco .aviso-palco{margin-top:12px}
 /* o aviso do palco fica dentro do topo, no lugar do contador e com a altura dos botões, para a letra não sair do lugar */
@@ -650,7 +650,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .aviso-palco button,.faixa-versao button{flex:0 0 auto;min-height:var(--toque);padding:0 12px;border-radius:10px;
   background:var(--papel);color:var(--tinta);font-size:14px;font-weight:700;border:2px solid var(--tinta)}
 /* duas faixas ao mesmo tempo (sem conexão e versão nova, por exemplo): uma linha fina separa uma da outra */
-.faixa~.faixa{border-top:1px solid var(--tinta2)}
+.faixa:not([hidden])~.faixa:not([hidden]){border-top:1px solid var(--tinta2)}
 /* aviso de versão nova na Lista: a faixa escura com o texto e "Atualizar" (o botão é o do aviso do palco) */
 .faixa-versao{display:flex;align-items:center;gap:8px;padding-block:0}
 .faixa-versao p{margin:0;flex:1;min-width:0}
@@ -961,7 +961,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
         <h2 class="titulo-show">Palco</h2>
         <p class="sub-show" id="p-resumo"></p>
       </div>
+      <span class="sinal-conexao" id="p-sem-conexao" role="status" hidden>Sem conexão</span>
     </header>
+    <!-- o mesmo aviso do Palco com música (#aviso-palco): aqui fica fora do topo, que é outro -->
     <div class="aviso-palco" id="p-atualizado" role="status" hidden>
       <p>A lista foi atualizada.</p>
       <button id="p-atualizar">Atualizar</button>
@@ -1598,15 +1600,19 @@ function tentarAteGravar(gravarUm,teto){
   }
   return tentar(1);
 }
-// função mostrarConexao: mostra na Lista a faixa de sem conexão ou a de "Entre de novo…" (faixaDaLista), ou nenhuma.
+// função mostrarConexao: mostra na Lista a faixa de sem conexão (com a hora) ou a de "Entre de novo…" (faixaDaLista),
+// ou nenhuma; no Palco, o sinal "Sem conexão".
 function mostrarConexao(){
   var f=faixaDaLista({temArvore:!!arvore,semConexao:semConexao,naoConfirmada:entradaNaoConfirmada,soLeitura:soLeitura,
     online:navigator.onLine!==false});
   el('faixa-conexao').hidden=f!=='conexao';
-  // a faixa diz desde quando a lista é a guardada (plano 02 da Fase 3)
-  if(f==='conexao')el('faixa-conexao').textContent=textoDaFaixa(quandoDoEspelho());
-  // no Palco a faixa da Lista não aparece: o sinal pequeno no topo da música avisa
+  // a faixa diz desde quando a lista é a guardada (plano 02 da Fase 3). Só é escrita quando muda: reescrever o mesmo
+  // texto numa região role="status" faz o leitor de tela repetir a faixa
+  var txt=textoDaFaixa(quandoDoEspelho());
+  if(f==='conexao'&&el('faixa-conexao').textContent!==txt)el('faixa-conexao').textContent=txt;
+  // no Palco a faixa da Lista não aparece: o sinal pequeno avisa, no topo da música ou da tela do Palco sem música
   el('m-sem-conexao').hidden=!(semConexao&&noPalco);
+  el('p-sem-conexao').hidden=!(semConexao&&arvore&&modoAtual==='palco'&&!noPalco);
   el('faixa-entrar').hidden=f!=='entrar';
 }
 window.addEventListener('offline',perderConexao);
@@ -2232,7 +2238,7 @@ function faixaDaLista(s){
 /* ===== sem internet e instalar ===== */
 // O service worker (sw.js, plano 02 da Fase 3) guarda a página para ela abrir sem rede e, quando o app publicado
 // muda, guarda a versão nova para a próxima abertura e avisa a página. O repertório continua no espelho do aparelho.
-// versaoNova: a versão nova do app já chegou e entra na próxima abertura (o aviso "Versão nova do app." é tela, T7).
+// versaoNova: a versão nova do app já chegou e entra na próxima abertura (o aviso "Versão nova do app.": pintarVersaoNova).
 var versaoNova = false;
 
 // função registrarServiceWorker: registra o sw.js e ouve o aviso de versão nova. Só em https ou no localhost: no
@@ -2299,12 +2305,12 @@ function voltarAoLugar(l){
   if(l.aba==='letra'||l.aba==='cifra'||l.aba==='notas'){abaAtual=l.aba;renderMusica();}
 }
 // função atualizarApp: guarda o lugar e recarrega a página, que abre com a versão nova guardada pelo service worker.
-// É o "Atualizar" do aviso de versão nova (tela no [08] Front).
+// É o "Atualizar" do aviso de versão nova.
 function atualizarApp(){
   guardarLugar();
   location.reload();
 }
-// Regras das telas da T7 (a faixa com a hora e "Instalar no celular" em Ajustes), ainda sem tela.
+// Regras das telas da T7: a faixa com a hora e "Instalar no celular" em Ajustes.
 var TXT_SEM_CONEXAO_LISTA = 'Sem conexão. Mostrando a última lista vista.';
 // pedidoDeInstalar: o convite de instalar que o navegador oferece (Chrome do Android), guardado para o botão
 // "Instalar" de Ajustes; null quando o navegador não oferece.
@@ -2339,24 +2345,26 @@ window.addEventListener('beforeinstallprompt',function(e){
   pintarInstalar();
 });
 // instalado pelo convite ou pelo menu do navegador: o convite não vale mais
-window.addEventListener('appinstalled',function(){pedidoDeInstalar=null;pintarInstalar();});
-// Seção "Instalar no celular" de Ajustes. Textos do documento 02, mais curtos (o passo do iPhone segue a página da
-// Apple em português, lida pelo architect em 24/12/2026).
+// instaladoAgora: o app acabou de ser instalado nesta aba, que continua no navegador (estaInstalado ainda dá falso nela)
+var instaladoAgora=false;
+window.addEventListener('appinstalled',function(){pedidoDeInstalar=null;instaladoAgora=true;pintarInstalar();});
+// Seção "Instalar no celular" de Ajustes. Textos adaptados do documento 02 (o passo do iPhone segue a página da Apple
+// em português, lida pelo architect em 24/12/2026, como o plano T7 propõe; Manoela valida).
 var TXT_INSTALAR_IPHONE='No iPhone: abra no Safari e toque em Compartilhar → Adicionar à Tela de Início → Abrir como App da Web → Adicionar. Abra o app pelo ícone uma vez com internet.';
 var TXT_INSTALAR_ANDROID='No Android: no menu do Chrome, toque em Instalar app.';
 // função comoInstalar: recebe se o app já está instalado, qual é o celular (qualCelular) e se o navegador ofereceu o
-// convite de instalar, e devolve o que a seção mostra: 'botao' ("Instalar", que abre o convite), 'iphone' ou 'android'
-// (o passo a passo) ou vazio (a seção some: já instalado, ou computador sem convite).
+// convite de instalar, e devolve o que a seção mostra: 'botao' ("Instalar", que abre o convite; só no Android),
+// 'iphone' ou 'android' (o passo a passo) ou vazio (a seção some: já instalado, ou computador).
 function comoInstalar(instalado,celular,temConvite){
   if(instalado)return '';
-  if(temConvite)return 'botao';
+  if(temConvite&&celular==='android')return 'botao';
   return celular==='iphone'||celular==='android'?celular:'';
 }
 // função pintarInstalar: desenha a seção "Instalar no celular" de Ajustes, se a janela estiver aberta.
 function pintarInstalar(){
   var secao=el('a-instalar');
   if(!secao)return;
-  var como=comoInstalar(estaInstalado(),qualCelular(navigator.userAgent,navigator.maxTouchPoints),!!pedidoDeInstalar),
+  var como=comoInstalar(estaInstalado()||instaladoAgora,qualCelular(navigator.userAgent,navigator.maxTouchPoints),!!pedidoDeInstalar),
     corpo=el('a-instalar-corpo');
   secao.hidden=!como;
   if(como==='botao'){
@@ -2364,10 +2372,10 @@ function pintarInstalar(){
     el('a-instalar-btn').onclick=function(){
       var p=pedidoDeInstalar;
       if(!p)return;
-      // o convite só pode ser usado uma vez: aceito ou recusado, a seção volta ao passo a passo (ou some, se instalou)
+      // o convite só pode ser usado uma vez: recusado, a seção volta ao passo a passo; aceito, some
       pedidoDeInstalar=null;
-      p.prompt();
-      p.userChoice.then(pintarInstalar,pintarInstalar);
+      try{p.prompt();}catch(e){pintarInstalar();aviso(TXT_INSTALAR_ANDROID);return;}
+      p.userChoice.then(function(r){if(r&&r.outcome==='accepted')instaladoAgora=true;pintarInstalar();},pintarInstalar);
     };
   }else corpo.innerHTML=como?'<p class="conta-txt">'+esc(como==='iphone'?TXT_INSTALAR_IPHONE:TXT_INSTALAR_ANDROID)+'</p>':'';
 }
@@ -4973,7 +4981,11 @@ function pintarPalco(){
   var t=textosDoPalcoVazio();
   if(t.aviso!==el('p-aviso').textContent||t.resumo!==el('p-resumo').textContent)el('p-atualizado').hidden=false;
 }
-el('p-atualizar').onclick=mostrarPalcoVazio;
+// "Atualizar" escreve a tela de novo; se agora há música pronta, já abre o Palco nela, como o "Palco" do menu
+el('p-atualizar').onclick=function(){
+  if(contarProntas(estado.itens).prontas)trocarModo('palco');
+  else mostrarPalcoVazio();
+};
 // função entrarNoPalco: abre a primeira música pronta e diz quantas estão prontas. Sem nenhuma pronta, mostra o aviso
 // no lugar da música, sem abrir a tela dela vazia.
 function entrarNoPalco(){
@@ -10105,16 +10117,20 @@ function verificar(){
       idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
       trocarModo('palco');
       var avisoAoEntrar=el('p-aviso').textContent;
+      // mudança que não muda o que a tela escreve: nem aviso
+      receberAviso('patch','/musicas/i05',{notas:'outra nota'});
+      caso('o Palco sem prontas não avisa mudança que não muda a contagem',el('p-atualizado').hidden,true);
+      receberAviso('patch','/musicas/i05',{notas:'nota'});
       receberAviso('patch','/musicas/i05',{situacao:'pronta'});
       caso('a tela do Palco sem prontas não muda sozinha',[avisoAoEntrar,el('p-aviso').textContent],
         ['Nenhuma música pronta neste setlist. Marque as prontas no Organizar.',
          'Nenhuma música pronta neste setlist. Marque as prontas no Organizar.']);
-      // mas avisa, como o Palco com música: "A lista foi atualizada." com "Atualizar", que escreve a contagem nova
+      // mas avisa, como o Palco com música: "A lista foi atualizada." com "Atualizar", que, com uma pronta, abre o Palco nela
       caso('o Palco sem prontas avisa que a lista foi atualizada',el('p-atualizado').hidden,false);
       el('p-atualizar').click();
-      caso('"Atualizar" no Palco sem prontas escreve a contagem nova e tira o aviso',
-        [el('p-aviso').textContent,el('p-resumo').textContent,el('p-atualizado').hidden],
-        ['1 de 2 prontas. As outras não aparecem.','Setlist Niver Jonas · 1 de 2 prontas',true]);
+      caso('"Atualizar" no Palco sem prontas, agora com uma pronta, abre o Palco nela',
+        [noPalco,atualId,el('tela-musica').hidden,el('tela-palco').hidden],[true,'i05',false,true]);
+      esconderMusica();noPalco=false;trocarModo('lista');
       // "Atualizar" no Palco com a música aberta que deixou de estar pronta: passa para a pronta mais próxima
       arvore.musicas.i01.situacao='pronta';estado=montarEstado(arvore,idShowAberto);
       trocarModo('palco');
@@ -11033,6 +11049,7 @@ function verificar(){
     // telas da T7: "Instalar no celular", a faixa com a hora, o sinal do Palco e o aviso de versão nova
     caso('instalar: já instalado, a seção some',comoInstalar(true,'android',true),'');
     caso('instalar: com o convite do navegador, o botão',comoInstalar(false,'android',true),'botao');
+    caso('instalar: computador com o convite, a seção some',comoInstalar(false,'outro',true),'');
     caso('instalar: iPhone, o passo a passo',comoInstalar(false,'iphone',false),'iphone');
     caso('instalar: Android sem o convite, o menu do Chrome',comoInstalar(false,'android',false),'android');
     caso('instalar: computador sem convite, a seção some',comoInstalar(false,'outro',false),'');
@@ -11054,6 +11071,14 @@ function verificar(){
       caso('versão nova na Lista: o aviso aparece',el('faixa-versao').hidden,false);
       noPalco=true;pintarVersaoNova();
       caso('versão nova no Palco: o aviso some',el('faixa-versao').hidden,true);
+      noPalco=false;modoAtual='palco';pintarVersaoNova();
+      caso('versão nova no Palco sem música: o aviso some',el('faixa-versao').hidden,true);
+      modoAtual='lista';
+      // com uma janela aberta o aviso some, e volta quando ela fecha
+      var jan=document.createElement('div');el('modais').appendChild(jan);pintarVersaoNova();
+      caso('versão nova com janela aberta: o aviso some',el('faixa-versao').hidden,true);
+      jan.remove();pintarVersaoNova();
+      caso('versão nova, janela fechada: o aviso volta',el('faixa-versao').hidden,false);
     }finally{
       versaoNova=gT7.versao;soLeitura=gT7.leitura;modoAtual=gT7.modo;memoriaDeTeste=gT7.memoria;noPalco=g.noPalco;
       gT7.janelas.forEach(function(j){el('modais').appendChild(j);});
