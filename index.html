@@ -1062,7 +1062,7 @@ function atualizarTela(){
   pintarOrganizar();
   pintarPalco();
   mostrarAvisoDeEncolher();
-  conferirSaidaDaLeitura();
+  conferirTirarDaTela();
 }
 
 /* ===== banco ===== */
@@ -1140,10 +1140,12 @@ function ouvirBanco(){
   clearTimeout(tReabrir);
   if(fonte)fonte.close();
   fonte=null;
+  // acesso tirado esperando a Lista voltar à frente para apagar: não abre conexão nem grava mais nada
+  if(acessoTiradoEsperando)return;
   // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
-  // vai para Entrar; com o Palco, uma música ou uma janela na frente, a saída espera a Lista voltar (conferirSaidaDaLeitura)
+  // vai para Entrar; com o Palco, uma música ou uma janela na frente, a saída espera a Lista voltar (conferirTirarDaTela)
   if(!entrada){
-    if(soLeitura&&navigator.onLine!==false){redeVoltouNaLeitura=true;conferirSaidaDaLeitura();}
+    if(soLeitura&&navigator.onLine!==false){redeVoltouNaLeitura=true;conferirTirarDaTela();}
     return;
   }
   if(!('EventSource' in window)){perderConexao();return;}
@@ -1152,6 +1154,8 @@ function ouvirBanco(){
 // função abrirFonte: recebe o token e abre a conexão com o banco (EventSource). auth_revoked quer dizer que o token
 // venceu com a conexão aberta: renova e abre de novo. cancel quer dizer que as regras do banco recusaram: confere o acesso.
 function abrirFonte(token){
+  // a renovação do token pode terminar depois de o acesso tirado fechar a conexão: não abre outra
+  if(acessoTiradoEsperando)return;
   if(fonte)fonte.close();
   var f=new EventSource(comAuth(BANCO+'.json',token));fonte=f;
   ['put','patch'].forEach(function(tipo){
@@ -1708,6 +1712,7 @@ function renovarToken(){
 // função gravarNaRaiz: recebe caminhos a partir da raiz do banco ({"acesso/<uid>/ativo":false}) e o token e envia num
 // PATCH só. Devolve uma promessa com verdadeiro, ou recusada com 'RECUSADO' ou 'SEM_CONEXAO'. Não mexe na árvore da tela.
 function gravarNaRaiz(caminhos,token){
+  if(acessoTiradoEsperando)return Promise.reject('RECUSADO');
   return fetch(comAuth(RAIZ_BANCO+'/.json',token),{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
     if(!r.ok)throw 'RECUSADO';
     return true;
@@ -1754,9 +1759,9 @@ function oQueFazerNaRecusa(resposta){
   return RECUSAS_DA_RENOVACAO.indexOf(resposta&&resposta.erro)>=0?'entrar-de-novo':'sem-conexao';
 }
 // função fazerNaRecusa: faz o que oQueFazerNaRecusa decidiu. Nada aqui abre janela por cima da música: o acesso tirado
-// apaga e vai para Entrar; a entrada não confirmada só marca a faixa da Lista; a falha passageira é a de sem conexão.
+// apaga e vai para Entrar (com o Palco, uma música ou uma janela na frente, espera a Lista voltar: apagarQuandoPuder); a entrada não confirmada só marca a faixa da Lista; a falha passageira é a de sem conexão.
 function fazerNaRecusa(acao){
-  if(acao==='apagar'){apagarDoAparelho();return;}
+  if(acao==='apagar'){apagarQuandoPuder();return;}
   if(acao==='entrar-de-novo'){conectado=false;entradaNaoConfirmada=true;mostrarConexao();return;}
   if(acao==='reabrir'){reabrirDepois();return;}
   perderConexao();
@@ -1800,7 +1805,7 @@ function conferirAcesso(){
   },function(codigo){if(entrada&&entrada.uid===uid)recusaDaEntrada(codigo);});
 }
 // função conferirAcessoAoConectar: com a conexão aberta, lê acesso/<uid> e, se o acesso foi tirado (sem registro ou
-// ativo falso), apaga do aparelho, como depois de uma recusa do banco. Acesso ativo não muda nada, e uma falha (rede,
+// ativo falso), apaga do aparelho (apagarQuandoPuder), como depois de uma recusa do banco. Acesso ativo não muda nada, e uma falha (rede,
 // renovação) também não: a conexão aberta continua, e as recusas de verdade chegam pelo cancel e pelo auth_revoked.
 function conferirAcessoAoConectar(){
   if(!entrada)return;
@@ -1808,7 +1813,7 @@ function conferirAcessoAoConectar(){
   comToken(function(token){return lerNoBanco('acesso/'+uid,token);}).then(function(reg){
     // a resposta chegou depois do "Sair" ou de outra entrada: não é mais deste aparelho
     if(!entrada||entrada.uid!==uid)return;
-    if(oQueFazerNaRecusa({registro:reg})==='apagar')apagarDoAparelho();
+    if(oQueFazerNaRecusa({registro:reg})==='apagar')apagarQuandoPuder();
   },function(){});
 }
 // entradaConfirmada: a primeira árvore inteira desta abertura já chegou (depoisDeEntrar já foi chamada).
@@ -1817,6 +1822,19 @@ var entradaConfirmada = false;
 // abertura com entrada (e depois de entrar), também com o Palco na frente. O tutorial do primeiro acesso (plano 10, T3)
 // abre aqui, conferindo ele mesmo a Lista na frente e a marca de visto da pessoa.
 function depoisDeEntrar(){
+}
+// acessoTiradoEsperando: o acesso foi tirado com o Palco, uma música ou uma janela na frente; o aparelho é apagado quando
+// a Lista voltar à frente (conferirTirarDaTela). Até lá, a conexão fica fechada e nada é gravado.
+var acessoTiradoEsperando = false;
+// função apagarQuandoPuder: o acesso foi tirado. Com a Lista na frente, apaga do aparelho na hora; com o Palco, uma
+// música ou uma janela na frente, fecha a conexão e espera a Lista voltar: no Palco nada muda sozinho (decisão de
+// Manoela, 24/12/2026). O "Sair" que a pessoa toca não passa por aqui: apaga na hora.
+function apagarQuandoPuder(){
+  if(podeTirarDaTela(true,listaNaFrente())){apagarDoAparelho();return;}
+  acessoTiradoEsperando=true;
+  clearTimeout(tReabrir);
+  if(fonte){fonte.close();fonte=null;}
+  conectado=false;
 }
 // função chavesDoRepertorio: devolve as chaves do aparelho que guardam o repertório ou a conta: o espelho, a hora dele,
 // as cópias de segurança, a entrada e a chave antiga de "Quem é você?". As preferências (aba, tamanho da letra,
@@ -1841,7 +1859,7 @@ function apagarDoAparelho(){
   clearTimeout(tCopia);clearTimeout(tReabrir);tentativasDeReabrir=0;
   if(fonte){fonte.close();fonte=null;}
   chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
-  entrada=null;renovando=null;entradaNaoConfirmada=false;entradaConfirmada=false;
+  entrada=null;renovando=null;entradaNaoConfirmada=false;entradaConfirmada=false;acessoTiradoEsperando=false;
   arvore=null;idShowAberto=null;showFixo=false;veioDoBanco=false;conectado=false;semConexao=false;ultimoAviso=0;
   // fecha a música, o Palco, o Organizar, o seletor e as janelas, sem perguntar: o acesso já não existe
   if(!el('tela-musica').hidden)esconderMusica();
@@ -2034,16 +2052,23 @@ function abrirSoParaLer(){
 }
 // redeVoltouNaLeitura: a rede voltou com o espelho só para ler na tela; a saída para Entrar espera a Lista na frente.
 var redeVoltouNaLeitura = false;
-// função podeSairDaLeitura: recebe se a rede voltou durante o modo só para ler, se há internet agora e se a Lista está
-// na frente, e diz se o app já pode tirar o espelho e ir para Entrar. Nunca com o Palco, a música ou uma janela
-// abertos: a estreia não pode tirar a cifra de quem está tocando.
-function podeSairDaLeitura(redeVoltou,online,naLista){
-  return !!redeVoltou&&online&&!!naLista;
+// função podeTirarDaTela: recebe se há um pedido para tirar o repertório da tela e ir para Entrar (a rede voltou no
+// modo só para ler, ou o acesso foi tirado) e se a Lista está na frente, e diz se já pode. Nunca com o Palco, a música
+// ou uma janela abertos: o app não tira a cifra de quem está tocando.
+function podeTirarDaTela(pedido,naLista){
+  return !!pedido&&!!naLista;
 }
-// função conferirSaidaDaLeitura: no modo só para ler, sai para Entrar quando podeSairDaLeitura deixa. É chamada quando a
-// rede volta e sempre que a Lista pode ter voltado à frente (atualizarTela, retomarEscolhaDoShow).
-function conferirSaidaDaLeitura(){
-  if(soLeitura&&podeSairDaLeitura(redeVoltouNaLeitura,navigator.onLine!==false,listaNaFrente()))sairDaLeitura();
+// função conferirTirarDaTela: faz o que esperava a Lista voltar à frente: o acesso tirado apaga do aparelho; no modo só
+// para ler com a rede de volta, sai para Entrar. É chamada quando a rede volta e sempre que a Lista pode ter voltado à
+// frente (atualizarTela, retomarEscolhaDoShow, "Voltar" da tela Entrar).
+function conferirTirarDaTela(){
+  if(acessoTiradoEsperando){if(podeTirarDaTela(true,listaNaFrente()))apagarDoAparelho();return;}
+  if(soLeitura&&podeTirarDaTela(pedidoDaLeitura(redeVoltouNaLeitura,navigator.onLine!==false),listaNaFrente()))sairDaLeitura();
+}
+// função pedidoDaLeitura: recebe se a rede voltou durante o modo só para ler e se há internet agora, e diz se há pedido
+// para sair para Entrar. Se a rede caiu de novo antes de a Lista voltar, não há: quem só queria ler fica com a cifra.
+function pedidoDaLeitura(redeVoltou,online){
+  return !!redeVoltou&&!!online;
 }
 // função sairDaLeitura: tira da tela o espelho mostrado só para ler e vai para Entrar. O espelho continua guardado:
 // depois de entrar, ele é o que abre até o banco responder.
@@ -2148,7 +2173,7 @@ el('en-esqueci').onclick=function(){
 // "Voltar": só existe quando a tela Entrar abriu por cima do repertório (faixa "Entre de novo…")
 el('en-voltar').onclick=function(){
   document.body.classList.remove('sem-entrada');
-  conferirSaidaDaLeitura();
+  conferirTirarDaTela();
   // o foco volta para a faixa de onde a pessoa veio, se ela ainda está na tela
   if(!el('faixa-entrar').hidden)el('btn-entrar-de-novo').focus();
 };
@@ -2336,7 +2361,7 @@ function fixarShow(){
 // e redesenha a lista com ele.
 function retomarEscolhaDoShow(){
   if(fixarShow())atualizarTela();
-  conferirSaidaDaLeitura();
+  conferirTirarDaTela();
 }
 // função conferirDia: se o dia virou desde a escolha do show, passa a mostrar o próximo show do dia novo.
 // É chamada quando a página volta a ficar visível e a cada sinal do banco; fechar a música, sair do palco e
@@ -10585,8 +10610,9 @@ function verificar(){
             [{uid:'u-bia',mandou:true},['acesso/u-bia'],{}]);
         }finally{contasSemRegistro=gSem;window.fetch=fetchDeMentira(responderPor,pedidos);}
         // conferir o acesso a cada conexão aberta: com as regras abertas, o cancel nunca chega
-        var gApaga=apagarDoAparelho,apagou=0;
+        var gApaga=apagarDoAparelho,apagou=0,gLista=listaNaFrente;
         apagarDoAparelho=function(){apagou++;};
+        listaNaFrente=function(){return true;};
         try{
           respostas={'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:true}]};
           conferirAcessoAoConectar();
@@ -10610,7 +10636,36 @@ function verificar(){
           });
           window.fetch=gF;entrada=gE;
           caso('a leitura que volta depois do "Sair" ou de outra entrada não apaga nada',apagou,0);
-        }finally{apagarDoAparelho=gApaga;}
+          // acesso tirado com o Palco, uma música ou uma janela na frente: espera a Lista voltar (decisão de Manoela, 24/12/2026)
+          var gEsp={fonte:fonte,con:conectado,es:window.EventSource},abriu=0,fechouF=false;
+          window.EventSource=function(){abriu++;this.addEventListener=function(){};this.close=function(){};};
+          try{
+            listaNaFrente=function(){return false;};
+            fonte={close:function(){fechouF=true;},readyState:1};conectado=true;
+            respostas={'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:false}]};
+            conferirAcessoAoConectar();
+            caso('acesso tirado com o Palco na frente: não apaga, fecha a conexão e espera',[apagou,acessoTiradoEsperando,fechouF,fonte,conectado],
+              [0,true,true,null,false]);
+            pedidos.length=0;
+            // gravar e gravarNaRaiz recusam com promessas de verdade (respondem depois): aqui conta o que saiu para o banco
+            el('toast').textContent='';
+            gravar({'musicas/i05/tomShow':'Gm'});
+            gravarNaRaiz({'acesso/u-bia/ativo':false},'t').then(null,function(){});
+            ouvirBanco();
+            // a renovação do token que termina durante a espera também não abre conexão
+            abrirFonte('t');
+            caso('enquanto espera, nada é gravado e a conexão não reabre',[el('toast').textContent,pedidos.length,abriu,fonte],[TXT_SEM_CONEXAO,0,0,null]);
+            conferirTirarDaTela();
+            caso('ainda com o Palco na frente, continua esperando',apagou,0);
+            listaNaFrente=function(){return true;};
+            conferirTirarDaTela();
+            caso('com a Lista de volta à frente, apaga do aparelho',apagou,1);
+            // o cancel do banco (fazerNaRecusa) espera do mesmo jeito
+            acessoTiradoEsperando=false;apagou=0;listaNaFrente=function(){return false;};
+            fazerNaRecusa('apagar');
+            caso('recusa do banco com o acesso tirado e o Palco na frente: espera',[apagou,acessoTiradoEsperando],[0,true]);
+          }finally{acessoTiradoEsperando=false;fonte=gEsp.fonte;conectado=gEsp.con;window.EventSource=gEsp.es;clearTimeout(tToast);}
+        }finally{apagarDoAparelho=gApaga;listaNaFrente=gLista;}
         // depoisDeEntrar: uma vez por abertura, na primeira árvore inteira
         var gDepois=depoisDeEntrar,gConf=entradaConfirmada,gPalcoD=noPalco,depois=0;
         depoisDeEntrar=function(){depois++;};
@@ -10640,10 +10695,12 @@ function verificar(){
         }finally{depoisDeEntrar=gDepois;entradaConfirmada=gConf;noPalco=gPalcoD;}
       }finally{arvore=gLib.arvore;estado=gLib.estado;idShowAberto=gLib.id;}
       // modo só para ler: sai para Entrar só com a Lista na frente, depois de a rede voltar
-      caso('só para ler: rede voltou com a Lista na frente, sai',podeSairDaLeitura(true,true,true),true);
-      caso('só para ler: rede voltou com Palco, música ou janela na frente, espera',podeSairDaLeitura(true,true,false),false);
-      caso('só para ler: rede caiu de novo antes de a Lista voltar, espera',podeSairDaLeitura(true,false,true),false);
-      caso('só para ler: a rede não voltou, fica',podeSairDaLeitura(false,true,true),false);
+      caso('tirar da tela: com o pedido e a Lista na frente, tira',podeTirarDaTela(true,true),true);
+      caso('tirar da tela: com Palco, música ou janela na frente, espera',podeTirarDaTela(true,false),false);
+      caso('tirar da tela: sem pedido (a rede não voltou, ou caiu de novo), fica',podeTirarDaTela(false,true),false);
+      caso('só para ler: a rede voltou e continua, há pedido',pedidoDaLeitura(true,true),true);
+      caso('só para ler: a rede caiu de novo antes de a Lista voltar, não há pedido',pedidoDaLeitura(true,false),false);
+      caso('só para ler: a rede não voltou, não há pedido',pedidoDaLeitura(false,true),false);
       // espera para reabrir depois de recusas com o acesso ativo
       caso('espera crescente para reabrir, com teto de 60 segundos',[0,1,2,3,4,5,10].map(esperaParaReabrir),
         [5000,10000,20000,40000,60000,60000,60000]);
@@ -10740,9 +10797,9 @@ function verificar(){
         fonte={close:function(){fechou=true;},readyState:1};
         guardarEntrada({uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000});
         arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);
-        var gConfAp=entradaConfirmada;entradaConfirmada=true;
+        var gConfAp=entradaConfirmada;entradaConfirmada=true;acessoTiradoEsperando=true;
         apagarDoAparelho();
-        caso('apagar do aparelho zera a entrada confirmada',entradaConfirmada,false);
+        caso('apagar do aparelho zera a entrada confirmada e a espera do acesso tirado',[entradaConfirmada,acessoTiradoEsperando],[false,false]);
         entradaConfirmada=gConfAp;
         caso('apagar do aparelho: sobram só as preferências',
           [memoriaDeTeste.length,memoriaDeTeste.getItem(CHAVE2+':aba'),memoriaDeTeste.getItem(CHAVE+':tam'),memoriaDeTeste.getItem(CHAVE2+':menu')],
