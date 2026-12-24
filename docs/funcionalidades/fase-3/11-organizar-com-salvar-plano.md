@@ -1,5 +1,5 @@
 # Plano técnico: Organizar com Salvar e Cancelar
-Planejamento: [11-organizar-com-salvar.md](11-organizar-com-salvar.md) · Entrega: Fase 3, depois dos documentos 06 e 07 (menu) · Atualizado em 23/12/2026
+Planejamento: [11-organizar-com-salvar.md](11-organizar-com-salvar.md) · Entrega: Fase 3, depois dos documentos 06 e 07 (menu) · Atualizado em 24/12/2026
 
 ## Resumo da solução
 O rascunho é a lista dos caminhos que o Organizar gravaria (`{"itens/<show>/<item>/ordem": 3, "musicas/<id>/tomShow": "G"}`), guardada no aparelho, uma por setlist.
@@ -78,3 +78,12 @@ Chave `setlist-app:v2:rascunho:<idShow>` no `localStorage`, com o valor:
 ## Decisões deste plano
 - A tabela lê o banco com o rascunho por cima (`arvoreDaTabela()`), e `arvore` continua sendo só o banco. Alternativa: trocar a `arvore` global pelo rascunho enquanto se organiza. Descartada porque o espelho, as cópias de segurança e o aviso de "banco encolheu" passariam a guardar um rascunho que ninguém salvou.
 - O rascunho guarda caminhos, e não a árvore inteira. Por quê: é pequeno, cabe na regra de que toda gravação passa por `caminhosDe…` e deixa conferir o conflito caminho por caminho.
+- Setlist do rascunho apagado com o Organizar aberto (24/12/2026, revisão; escolhida pela recomendação, pendente de validação: Manoela): quando `atualizarTela` percebe que o setlist do Organizar sumiu, o app avisa "Este setlist foi apagado.", apaga o rascunho dele e volta para a Lista. Alternativa descartada: trocar sozinho para organizar outro setlist.
+- Gravação pela tela da música aberta pelo Organizar num lugar que está no rascunho (24/12/2026, revisão; escolhida pela recomendação, pendente de validação: Manoela): os caminhos do rascunho que batem com o que foi gravado (o mesmo, um de dentro ou um de fora) saem do rascunho (`gravouForaDoRascunho`). Vale a escolha mais recente, e o "Salvar" não acusa a própria pessoa de ter mudado o setlist.
+
+## Correções da revisão (24/12/2026)
+- Sair do Organizar pergunta também com a tela da música aberta por cima (`noOrganizarDeSetlist`, separada de `noRascunho`).
+- A tabela aplica por cima só `caminhosParaSalvar`: o que outra pessoa apagou não aparece pela metade.
+- Durante o "Salvar" (`salvandoRascunho`), a tabela não grava e a saída fica parada, sem aviso novo; no fim, sai do rascunho só o que foi gravado e continua igual, e `depois` só roda se a pessoa ainda está no Organizar daquele setlist (`aindaNoOrganizarDe`).
+- Os casos do "Salvar" cancelam o espelho marcado para depois (`clearTimeout(tCopia)`).
+- Abrir uma música pelo Organizar fecha o aviso com "Desfazer".
