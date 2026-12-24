@@ -6,7 +6,7 @@ Os dados saem do bloco `estado-inicial` e vão para o Firebase Realtime Database
 
 ## Antes de começar
 - Manoela cria o projeto no Firebase e passa o endereço do banco.
-- Manoela cola as regras do banco (leitura e escrita abertas em `setlistApp`, no banco `setlist-app-db`; feito em 23/12/2026). O "modo de teste" do Firebase costuma expirar em 30 dias: não conferido hoje; o developer confere na tela de regras.
+- Manoela cola as regras do banco (leitura e escrita abertas em `setlistApp`, no banco `setlist-app-db`; feito em 23/12/2026). Conferido em 23/12/2026 na tela de regras, por Manoela: as regras não têm data de vencimento (`".read": true` e `".write": true` em `setlistApp`, sem `now <`), então o banco não expira; leitura e gravação seguem abertas a quem tiver o endereço até entrar o login (Fase 3).
 - Leo e Daniel não têm alterações só no celular (Manoela, 22/12/2026).
 
 ## Tarefas

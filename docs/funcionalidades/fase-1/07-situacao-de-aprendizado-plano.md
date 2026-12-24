@@ -43,4 +43,4 @@ Cada música guarda `situacao` (`treino`, `ensaio` ou `pronta`) e um mapa `trein
 - Esta é a entrega 4: vem antes do Organizar (plano 04, entrega 5) e do menu (plano 06, entrega 6), porque os dois dependem da situação.
 - PH e Jonas (T1) entram como integrantes e passam a poder ser escolhidos em "quem canta"; isso não muda o cantor de nenhuma música. A regra de pelo menos um cantor por música é do plano 03 (T12 a T15).
 - O filtro de situação no Organizar é a tarefa T17 do plano 04.
-- As telas seguem o mockup "Mockup Nota 6 - Show, Fase 1". O mockup ainda diz "show": nos textos que falam da lista, vale "setlist" (documento 02).
+- As telas seguem o mockup "Mockup Setlist App, Fase 1". O mockup ainda diz "show": nos textos que falam da lista, vale "setlist" (documento 02).
