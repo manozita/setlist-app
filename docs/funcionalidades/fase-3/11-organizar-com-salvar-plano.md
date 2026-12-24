@@ -12,29 +12,29 @@ Chave `setlist-app:v2:rascunho:<idShow>` no `localStorage`, com o valor:
 `{"comecou": <ms>, "itensNoInicio": <itens/<idShow> do banco ao começar, ou null>, "caminhos": {<caminho>: <valor>}, "antes": {<caminho>: <valor do banco quando o caminho entrou no rascunho>}}`
 
 ## Tarefas
-- [ ] T1 (developer) Seção nova `/* ===== rascunho do organizar ===== */`. `juntarCaminhos(caminhos, novos)` junta os caminhos novos aos que já estão no rascunho sem deixar um caminho e outro dentro dele, porque o banco recusa os dois no mesmo `PATCH`:
+- [x] T1 (developer) Seção nova `/* ===== rascunho do organizar ===== */`. `juntarCaminhos(caminhos, novos)` junta os caminhos novos aos que já estão no rascunho sem deixar um caminho e outro dentro dele, porque o banco recusa os dois no mesmo `PATCH`:
   - um caminho novo apaga os de dentro dele;
   - um caminho dentro de outro que já está no rascunho entra no valor desse outro (`porNoCaminho`).
   — Onde: seção nova — Depende de: —
-- [ ] T2 (developer) `valorNoCaminho(arv, caminho)` e `rascunhoCom(rascunho, arv, novos)`, que devolve o rascunho novo e guarda em `antes` o valor do banco só na primeira vez que cada caminho entra. — Onde: rascunho do organizar — Depende de: T1
-- [ ] T3 (developer) `conflitoDoRascunho(arv, rascunho, idShow)` → `{apagado, mudou}`:
+- [x] T2 (developer) `valorNoCaminho(arv, caminho)` e `rascunhoCom(rascunho, arv, novos)`, que devolve o rascunho novo e guarda em `antes` o valor do banco só na primeira vez que cada caminho entra. — Onde: rascunho do organizar — Depende de: T1
+- [x] T3 (developer) `conflitoDoRascunho(arv, rascunho, idShow)` → `{apagado, mudou}`:
   - `apagado` quando o setlist não existe mais;
   - `mudou` quando `itens/<idShow>` está diferente de `itensNoInicio` (`mesmoValor`), ou quando algum caminho do rascunho tem no banco um valor diferente do que está em `antes`.
   — Onde: rascunho do organizar — Depende de: T2
-- [ ] T4 (developer) `caminhosParaSalvar(arv, rascunho, idShow)`: tira os caminhos de campo de uma música que não existe mais (`musicas/<id>/<campo>`) e de campo de um item que não existe mais (`itens/<show>/<item>/<campo>`). Mantém o item inteiro novo e os `null`. Setlist apagado → vazio. — Onde: rascunho do organizar — Depende de: T1
-- [ ] T5 (developer) Guardar, ler e apagar o rascunho no aparelho (`try`/`catch`, como `CHAVE_MENU`), e o evento `storage`, que redesenha o Organizar quando outra aba muda o rascunho. Se o aparelho não deixa guardar, o rascunho fica só enquanto o app está aberto, com o aviso "Não deu pra guardar o rascunho neste aparelho." (texto escolhido pela recomendação em 23/12/2026, com a aprovação geral de Manoela; ajustável no uso). — Onde: rascunho do organizar — Depende de: T2
-- [ ] T6 (developer) `noRascunho()`, `arvoreDaTabela()` e `gravarDaTabela(caminhos, txtFalha)`. `noRascunho()` é verdadeiro com o Organizar de um setlist na frente e a tela da música fechada. `gravarDaTabela` devolve uma promessa, como `gravar`.
+- [x] T4 (developer) `caminhosParaSalvar(arv, rascunho, idShow)`: tira os caminhos de campo de uma música que não existe mais (`musicas/<id>/<campo>`) e de campo de um item que não existe mais (`itens/<show>/<item>/<campo>`). Mantém o item inteiro novo e os `null`. Setlist apagado → vazio. — Onde: rascunho do organizar — Depende de: T1
+- [x] T5 (developer) Guardar, ler e apagar o rascunho no aparelho (`try`/`catch`, como `CHAVE_MENU`), e o evento `storage`, que redesenha o Organizar quando outra aba muda o rascunho. Se o aparelho não deixa guardar, o rascunho fica só enquanto o app está aberto, com o aviso "Não deu pra guardar o rascunho neste aparelho." (texto escolhido pela recomendação em 23/12/2026, com a aprovação geral de Manoela; ajustável no uso). — Onde: rascunho do organizar — Depende de: T2
+- [x] T6 (developer) `noRascunho()`, `arvoreDaTabela()` e `gravarDaTabela(caminhos, txtFalha)`. `noRascunho()` é verdadeiro com o Organizar de um setlist na frente e a tela da música fechada. `gravarDaTabela` devolve uma promessa, como `gravar`.
   - Trocam `gravar` por `gravarDaTabela`: célula (`editarNaCelula`, `gravarCampo`), "+ Pausa" e "+ Bloco", `tirarComDesfazer` e o "Desfazer", "Escolher músicas", mover (botões e arrastar), `marcarTreino` e `mudarSituacao` quando `noRascunho()`.
   - Trocam `arvore` por `arvoreDaTabela()`: as leituras dessas funções e de `linhasDoOrganizar`, `caminhosDoCampo`, `modalMais`, `modalSituacao` e `modalEscolherMusicas`.
   - Sem conexão, a edição e o arrastar ficam liberados quando `noRascunho()`.
   — Onde: `modo organização`, `situação`, `banco de músicas` — Depende de: T2, T5
-- [ ] T7 (developer) `salvarRascunho()`:
+- [x] T7 (developer) `salvarRascunho()`:
   - sem conexão → "Sem conexão. O rascunho continua neste aparelho.";
   - `apagado` → "Este setlist foi apagado." e apaga o rascunho;
   - `mudou` → a pergunta da T9;
   - depois, `gravar(caminhosParaSalvar(...))`. Se gravou: apaga o rascunho, avisa "Salvo." e chama `trocarModo('lista')`. Se falhou: o rascunho continua. "Salvar" fica parado enquanto grava.
   — Onde: rascunho do organizar — Depende de: T3, T4, T6
-- [ ] T8 (developer) `podeSairDoOrganizar(depois)`, no começo de `trocarModo` e `trocarShow`, como `podeSairDoForm`. Sem mudanças, deixa sair. Com mudanças, abre "Sair sem salvar?" e roda `depois` só em "Descartar" ou depois de salvar. O índice dos blocos (documento 06) não passa por aqui. — Onde: `modos`, `shows` — Depende de: T7
+- [x] T8 (developer) `podeSairDoOrganizar(depois)`, no começo de `trocarModo` e `trocarShow`, como `podeSairDoForm`. Sem mudanças, deixa sair. Com mudanças, abre "Sair sem salvar?" e roda `depois` só em "Descartar" ou depois de salvar. O índice dos blocos (documento 06) não passa por aqui. — Onde: `modos`, `shows` — Depende de: T7
 - [ ] T9 (frontend-developer) Telas:
   - botão "Organizar" no alto da Lista, com a marca de rascunho;
   - `#btn-organizar` sai do menu;
