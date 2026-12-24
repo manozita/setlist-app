@@ -321,8 +321,8 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .m-tom small{font-size:12px;font-weight:600}
 .m-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
 .m-links .m-link{justify-content:center;min-height:var(--toque);border-color:transparent;background:var(--papel);font-size:14px}
-/* "Importar cifra" fica logo abaixo dos links, com a largura inteira (pedido de Manoela, 23/12/2026) */
-.m-importar{width:100%;margin-top:8px}
+/* "Adicionar cifra + letra" fica na fileira dos links, do mesmo tamanho (plano 13) */
+.m-importar{justify-content:center;min-height:var(--toque);font-size:14px}
 .m-link{min-height:38px;padding:0 12px;border-radius:10px;border:1px solid var(--palco-linha);
   color:var(--palco-tinta);font-size:12px;font-weight:600;display:inline-flex;align-items:center;
   gap:5px;text-decoration:none}
@@ -6560,17 +6560,18 @@ function renderMusica(manter){
     var faixa=document.createElement('dl');faixa.className='m-faixa';
     faixa.innerHTML='<div><dt>Tom</dt><dd>'+tomHtml+'</dd></div><div><dt>Cantor</dt><dd>'+(quem||'<span class="tom-sem">—</span>')+'</dd></div>';
     d.appendChild(faixa);
+    // os links guardados e "Adicionar cifra + letra" numa fileira só (plano 13); "CifraClub" só com o link guardado
     var links=document.createElement('div');links.className='m-links';
-    links.appendChild(linkExterno(buscaCifra(it),'Buscar cifra ↗'));
     if(linkSeguro(it.linkCifra))links.appendChild(linkExterno(linkSeguro(it.linkCifra),'CifraClub ↗'));
     if(linkSeguro(it.linkVideo))links.appendChild(linkExterno(linkSeguro(it.linkVideo),'Ver vídeo ↗'));
-    d.appendChild(links);
-    // no Palco não se importa; a música precisa estar no banco para a cifra ser guardada nela
+    // no Palco não se adiciona; a música precisa estar no banco para a cifra ser guardada nela. Aparece mesmo com cifra
+    // ou letra guardada
     if(!noPalco&&it.musicaId){
-      var imp=document.createElement('button');imp.type='button';imp.className='m-btn m-importar';imp.textContent='Importar cifra';
+      var imp=document.createElement('button');imp.type='button';imp.className='m-btn m-importar';imp.textContent='Adicionar cifra + letra';
       imp.onclick=function(){modalColar(it.musicaId);};
-      d.appendChild(imp);
+      links.appendChild(imp);
     }
+    if(links.children.length)d.appendChild(links);
   }
   el('m-abas').hidden=it.tipo!=='musica';
   renderAbas();renderConteudo();
@@ -6610,9 +6611,6 @@ function renderAbas(){
     b.setAttribute('aria-selected',b.dataset.aba===abaAtual?'true':'false');
     // a posição da aba escolhida leva o fundo escuro até ela (CSS .abas::after)
     if(b.dataset.aba===abaAtual)el('m-abas').style.setProperty('--aba-i',i);});
-}
-function buscaCifra(it){
-  return 'https://www.google.com/search?q='+encodeURIComponent('cifra '+(it.titulo||'')+' '+(it.artista||''));
 }
 // função textoSemCifra: recebe a música e se a tela é o Palco e devolve o texto (em HTML) da aba Cifra quando a música
 // ainda não tem cifra guardada: "Sem cifra adicionada." (pedido de Manoela, 23/12/2026). No Palco, quem toca vai ler a
@@ -6874,9 +6872,9 @@ function abrirForm(){
       '<button class="m-btn" id="f-colar" style="width:100%;margin-bottom:7px">📋 Colar cifra de um site</button>'+
       '<textarea id="f-cifra">'+esc(it.cifra||'')+'</textarea>'+
       '<p class="ajuda">Acordes acima da letra. A transposição usa isto.</p></div>'+
-      '<div class="dois"><div class="campo"><label for="f-tomc">A cifra está escrita em</label>'+
+      '<div class="dois"><div class="campo"><label for="f-tomc">Tom da cifra</label>'+
       htmlDoSelectDeTom('f-tomc',it.tomCifra,true)+'</div>'+
-      '<div class="campo"><label for="f-capo">Capotraste da cifra</label>'+
+      '<div class="campo"><label for="f-capo">Capotraste</label>'+
       htmlDoSelectDeCapo('f-capo',it.capoCifra)+'</div></div>'+
       '<div class="campo"><label for="f-letra">Letra</label>'+
       '<textarea id="f-letra" class="letra">'+esc(it.letra||'')+'</textarea>'+
@@ -7121,7 +7119,7 @@ function outraMusicaDoPdf(arv,idMusica,lido){
   var achada=musicaDoPdf(lido,musicasDaArea(arv,null)).item;
   return achada?{titulo:achada.titulo,musicaId:achada.musicaId}:{titulo:String(lido.titulo||''),musicaId:null};
 }
-// função modalColar: abre a janela "Importar cifra" da música idMusica (do banco). O texto é analisado assim que entra,
+// função modalColar: abre a janela "Adicionar cifra + letra" da música idMusica (do banco). O texto é analisado assim que entra,
 // sem botão de analisar, e a janela mostra o que o app leu, deixa corrigir o tom e o capotraste da cifra e mostra as
 // prévias. Com fila ({idShow, puladas, feitas}), é a fila "Falta cifra": mostra "<n> de <total>", e "Salvar e ir para
 // a próxima" e "Pular" passam para a música seguinte. inicial ({texto, pdf}, opcional) é o texto que a janela já abre
@@ -7131,7 +7129,7 @@ function modalColar(idMusica,fila,inicial){
   var mus=((arvore&&arvore.musicas)||{})[idMusica];
   if(!mus){aviso(TXT_NAO_GUARDOU);return;}
   var faltam=fila?restantesDaFila(arvore,fila).length:0;
-  abrirModal('Importar cifra',
+  abrirModal('Adicionar cifra + letra',
     '<p class="colar-musica"><strong>'+esc(mus.titulo||'Sem título')+'</strong>'+(mus.artista?' · '+esc(mus.artista):'')+
     (fila?'<span class="etq">'+(fila.feitas+1)+' de '+(fila.feitas+faltam)+'</span>':'')+'</p>'+
     // "Importar também como letra" fica no alto (pedido de Manoela, 23/12/2026); aparece depois que o texto é lido
@@ -7142,7 +7140,7 @@ function modalColar(idMusica,fila,inicial){
     '<input type="file" id="c-arquivo" accept="application/pdf,.pdf" hidden><div id="c-pdf" aria-live="polite"></div>'+
     // os alertas ficam antes do campo, para serem vistos antes de salvar (pedido de Manoela, 23/12/2026)
     '<div id="c-alertas" aria-live="polite"></div>'+
-    '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto copiado</label>'+
+    '<div class="campo" style="margin-top:11px"><label for="c-txt">Texto</label>'+
     '<textarea id="c-txt" placeholder="Cole aqui…" style="min-height:140px"></textarea></div>'+
     '<div id="c-previa" aria-live="polite"></div>'+
     '<div class="form-acoes"><button class="b-cancelar" id="c-cancelar">'+(fila?'Pular':'Cancelar')+'</button>'+
@@ -7197,13 +7195,10 @@ function modalColar(idMusica,fila,inicial){
         previa.innerHTML=h;
       }else{
         var conferir=oQueConferir(o),escolhas=escolhasDoTomDaCifra(r);
-        h+='<div class="aviso">'+(r.tom?'Tom lido: <strong>'+esc(r.tom)+'</strong>':'Não achei o tom no texto.')+
-          '<br>Achei <strong>'+r.linhasAcorde+'</strong> linha'+(r.linhasAcorde===1?'':'s')+' de acordes.'+
-          (r.temTab?'<br>Tem tablatura: fica na cifra, no tom em que foi colada.':'')+'</div>'+
-          // a lista é a "da cifra": com o tom não informado ela mostra "Tom não informado", e não "Sem tom"
-          '<div class="dois" style="margin-top:11px"><div class="campo"><label for="c-tomc">A cifra está escrita em</label>'+
+        // a lista é a "da cifra": com o tom não informado ela mostra "Tom não informado", e não "Sem tom"
+        h+='<div class="dois" style="margin-top:11px"><div class="campo"><label for="c-tomc">Tom da cifra</label>'+
           htmlDoSelectDeTom('c-tomc',o.tomCifra,true)+'</div>'+
-          '<div class="campo"><label for="c-capo">Capotraste da cifra</label>'+htmlDoSelectDeCapo('c-capo',o.capo)+'</div></div>'+
+          '<div class="campo"><label for="c-capo">Capotraste</label>'+htmlDoSelectDeCapo('c-capo',o.capo)+'</div></div>'+
           // capotraste ou afinação sem a forma dos acordes: o app não adivinha, e oferece as leituras de um toque
           (escolhas.length?'<div class="colar-acoes">'+escolhas.map(function(b,i){
             var marcada=o.tomCifra===b.tomCifra&&capoSeguro(o.capo)===b.capo;
@@ -11232,14 +11227,14 @@ function verificar(){
     caso('no palco o contador conta só as prontas',el('m-contador').textContent,'1 / 1');
     // antes dela só há o bloco em que ela está, que aparece por ter música pronta; depois dela, nada
     caso('no palco a navegação anda só no que o palco mostra',[el('m-anterior').disabled,el('m-proxima').disabled],[false,true]);
-    caso('no palco não há "Importar cifra"',el('m-dados').querySelectorAll('.m-importar').length,0);
+    caso('no palco não há "Adicionar cifra + letra"',el('m-dados').querySelectorAll('.m-importar').length,0);
     noPalco=false;renderMusica(true);
     caso('fora do palco a situação está na linha do artista, em rótulo curto',
       [el('m-sit').hidden,el('m-sit').parentNode.id,el('m-sit').textContent,el('m-artista').textContent],[false,'m-artista-linha','Pronta','Marília Mendonça']);
-    // o único botão da fileira dos dados é o "Importar cifra" (pedido de Manoela, 23/12/2026), logo depois dos links
-    caso('a fileira dos dados não tem mais o botão da situação, só o "Importar cifra" depois dos links',
-      [el('m-dados').querySelectorAll('button').length,el('m-dados').lastChild.textContent,el('m-dados').lastChild.previousSibling.className],
-      [1,'Importar cifra','m-links']);
+    // o único botão da fileira dos dados é o "Adicionar cifra + letra", na fileira dos links (plano 13)
+    caso('a fileira dos links tem "CifraClub" e "Adicionar cifra + letra"',
+      (function(b){return [el('m-dados').querySelectorAll('button').length,b&&b.textContent,b&&b.parentNode.className];})(el('m-dados').querySelector('button')),
+      [1,'Adicionar cifra + letra','m-links']);
     caso('fora do palco há o botão de editar',el('m-editar').hidden,false);
     el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
     // Organizar desenhado com um item de tipo malicioso, só na página: o tipo não vira atributo nem classe nova
