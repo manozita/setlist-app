@@ -1637,9 +1637,10 @@ function silencioDemais(agora,ultimo,aberta,respondeu){
 // (tReabrir: a espera crescente depois de uma recusa, ou os 5 segundos depois de uma conexão encerrada), espera por
 // ela, para não haver dois relógios reabrindo a conexão. Com a entrada não confirmada (renovação recusada), o silêncio
 // é esperado: tentar de novo seria um pedido de renovação recusado a cada 15 segundos, e a faixa trocaria "Entre de
-// novo" por "Sem conexão".
+// novo" por "Sem conexão". Com o acesso tirado esperando a Lista voltar (apagarQuandoPuder), a conexão foi fechada de
+// propósito: marcar "Sem conexão" mudaria o Palco sozinho.
 function conexaoEmSilencio(){
-  return !tReabrir&&!entradaNaoConfirmada&&silencioDemais(Date.now(),ultimoAviso,abertaEm,respondeuEm);
+  return !tReabrir&&!entradaNaoConfirmada&&!acessoTiradoEsperando&&silencioDemais(Date.now(),ultimoAviso,abertaEm,respondeuEm);
 }
 // ao voltar do segundo plano a conexão pode ter morrido sem avisar: o silêncio do banco pede uma conexão nova.
 document.addEventListener('visibilitychange',function(){
@@ -11094,7 +11095,10 @@ function verificar(){
       // renovação recusada (entrada não confirmada): o silêncio não tenta de novo nem vira "Sem conexão"
       tReabrir=null;entradaNaoConfirmada=true;
       caso('silêncio com a entrada não confirmada: não reabre',conexaoEmSilencio(),false);
-    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;entradaNaoConfirmada=gSil.nc;}
+      // acesso tirado esperando a Lista voltar: a conexão foi fechada de propósito; o silêncio não vira "Sem conexão" no Palco
+      entradaNaoConfirmada=false;acessoTiradoEsperando=true;
+      caso('silêncio com o acesso tirado esperando a Lista: não reabre',conexaoEmSilencio(),false);
+    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;entradaNaoConfirmada=gSil.nc;acessoTiradoEsperando=false;}
     // textoDaFaixa e qualCelular: regras das telas da T7
     caso('faixa sem a hora do espelho',textoDaFaixa(0),'Sem conexão. Mostrando a última lista vista.');
     caso('faixa com a hora do espelho (23/12 às 14:32, hora local)',textoDaFaixa(new Date(2026,11,23,14,32).getTime()),
