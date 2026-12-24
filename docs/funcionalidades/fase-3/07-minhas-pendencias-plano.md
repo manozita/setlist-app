@@ -30,7 +30,7 @@ Cada pessoa ganha no banco um campo opcional `tipos`. Uma função pura, `partic
   3. Ajustes: marcar Leo como só Cantor, salvar: pendências de Leo e contagem "0/4" nas músicas em que ele não canta.
   4. Ajustes: desmarcar os dois tipos e salvar: erro, nada gravado.
   5. Formulário de uma música: em "Quem canta" só os cantores; um Musicista que já estava marcado aparece marcado e some depois de desmarcado e salvo.
-  6. Sem pessoa escolhida: botão sem número; tocar pergunta "Quem é você?" e depois filtra.
+  6. Sem pessoa da conta: botão sem número; tocar não filtra e avisa (com o login: "Seu nome não está mais na banda…" para a conta cujo nome saiu da banda; "Sem conexão. Para entrar pela primeira vez, conecte à internet." no espelho só para ler, sem entrada).
   7. Abrir com dados salvos da versão anterior (pessoas sem `tipos`): tudo igual a hoje.
 - Não precisa de verificação: o número mudando quando outro aparelho marca o treino (vem do `renderLista` existente).
 
@@ -44,7 +44,7 @@ Cada pessoa ganha no banco um campo opcional `tipos`. Uma função pura, `partic
 ## Como ficou na entrega (PR #10)
 - No celular, para caber o 4º botão enquanto o Organizar ainda está no menu de baixo, os botões passaram a ter a largura do próprio nome, com menos folga, e o número virou um selo no canto. Em 360 px o nome do setlist quebra em duas linhas até o Organizar sair do menu (documento 11).
 - A janela de situação mostra só quem participa da música.
-- Sem pessoa escolhida, tocar em "Pendências" pergunta "Quem é você?"; com o login (PR #8), passa a usar o aviso dele.
+- Sem pessoa escolhida, tocar em "Pendências" perguntava "Quem é você?"; com o login (PR #8), avisa (`avisoSemQuem`) e não filtra.
 
 ## Decisões deste plano
 - `tipos` como mapa (`{cantor, musicista}`), e não um texto ("cantor"/"musicista"/"os dois"), porque cada tipo é marcado à parte e o formato segue o dos outros mapas do banco (`treino`, `shows/<id>/pessoas`).
