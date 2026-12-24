@@ -1734,7 +1734,7 @@ function erroDeEntrar(codigo){
   return TXT_NAO_CONFEREM;
 }
 // entradaNaoConfirmada: a renovação do token foi recusada (senha trocada, conta desativada); o app continua com o último
-// repertório recebido e pede para entrar de novo pela faixa da Lista (tela no [08] Front). Nunca apaga nada.
+// repertório recebido e pede para entrar de novo pela faixa da Lista (faixaDaLista). Nunca apaga nada.
 var entradaNaoConfirmada = false;
 // RECUSAS_DA_RENOVACAO: respostas da renovação que querem dizer que só entrando de novo o token volta a valer
 var RECUSAS_DA_RENOVACAO = ['TOKEN_EXPIRED','USER_DISABLED','USER_NOT_FOUND','INVALID_REFRESH_TOKEN'];
@@ -1825,7 +1825,7 @@ function apagarDoAparelho(){
   atualizarTela();
   mostrarEntrar();
 }
-// Quem tem acesso (sem tela; a janela "Quem tem acesso" é do [08] Front). acesso/<uid> fica na raiz do banco:
+// Quem tem acesso (a janela "Quem tem acesso" fica em modais: modalAcessos). acesso/<uid> fica na raiz do banco:
 // {pessoa, email, ativo, liberadoEm, liberadoPor, entrouEm}. Tirar o acesso grava ativo falso e guarda o registro.
 // CORES_DE_PESSOA: a paleta de Ajustes; o integrante novo criado ao liberar ganha a primeira que ninguém usa.
 var CORES_DE_PESSOA=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
@@ -1958,7 +1958,7 @@ function comoAbrir(ent,temEspelho,online){
   return temEspelho&&online===false?'espelho-so-ler':'entrar';
 }
 // função abrirApp: abre o app de quem entrou: com o espelho do aparelho e depois o que chegar do banco. Serve à
-// abertura e à tela Entrar ([08] Front), que a chama depois de entrar() dar certo.
+// abertura e à tela Entrar, que a chama depois de entrar() dar certo.
 function abrirApp(){
   document.body.classList.remove('sem-entrada');
   soLeitura=false;entradaNaoConfirmada=false;tentativasDeReabrir=0;
@@ -1969,8 +1969,8 @@ function abrirApp(){
   ouvirBanco();
   if(navigator.onLine===false)perderConexao();
 }
-// função abrirSoParaLer: mostra o espelho sem entrada e sem conexão com o banco. A faixa "Entre de novo para ver as
-// mudanças." vem com a tela, no [08] Front (soLeitura diz quando ela aparece).
+// função abrirSoParaLer: mostra o espelho sem entrada e sem conexão com o banco, com a faixa "Entre de novo para ver as
+// mudanças." (faixaDaLista olha soLeitura).
 function abrirSoParaLer(){
   soLeitura=true;
   arvore=lerCopia();
@@ -2008,6 +2008,8 @@ var avisoSemConexaoNoEntrar=false;
 // "Voltar" volta para ele sem apagar nada; sem repertório, não há para onde voltar.
 function mostrarEntrar(){
   document.body.classList.add('sem-entrada');
+  // um aviso de baixo que ficou na tela pode ter o nome de uma música: some junto com o repertório
+  clearTimeout(tToast);el('toast').hidden=true;avisoComAcao=false;
   el('en-voltar').hidden=!arvore;
   el('en-senha').value='';
   errosDeEntrar({});
@@ -2025,23 +2027,33 @@ function faltaParaEntrar(email,senha,comSenha){
   if(comSenha&&!senha)f.senha=TXT_PREENCHA_SENHA;
   return f;
 }
-// função errosDeEntrar: mostra embaixo de cada campo da tela Entrar o erro dele ({email, senha}) e põe o foco no
-// primeiro campo com erro; sem erro, esconde.
-function errosDeEntrar(f){
+// função errosDosCampos: recebe onde procurar (a página ou uma janela), os campos ([chave, id do campo, id do erro]) e
+// os erros ({chave: texto}); mostra embaixo de cada campo o erro dele, marca o campo para o leitor de tela e põe o foco
+// no primeiro com erro. Campo sem erro fica limpo. Serve à tela Entrar e à janela "Liberar pessoa".
+function errosDosCampos(onde,campos,f){
   var primeiro=null;
-  [['email','en-email','en-erro-email'],['senha','en-senha','en-erro-senha']].forEach(function(c){
-    var p=el(c[2]);p.textContent=f[c[0]]||'';p.hidden=!f[c[0]];
-    el(c[1]).setAttribute('aria-invalid',f[c[0]]?'true':'false');
-    if(f[c[0]]){el(c[1]).setAttribute('aria-describedby',c[2]);if(!primeiro)primeiro=el(c[1]);}
-    else el(c[1]).removeAttribute('aria-describedby');
+  campos.forEach(function(c){
+    var p=onde.querySelector('#'+c[2]),campo=onde.querySelector('#'+c[1]);
+    p.textContent=f[c[0]]||'';p.hidden=!f[c[0]];
+    campo.setAttribute('aria-invalid',f[c[0]]?'true':'false');
+    if(f[c[0]]){campo.setAttribute('aria-describedby',c[2]);if(!primeiro)primeiro=campo;}
+    else campo.removeAttribute('aria-describedby');
   });
   if(primeiro)primeiro.focus();
+}
+// função mostrarAviso: recebe um aviso do alto de uma tela ou janela (um <p class="aviso">) e o texto; vazio esconde.
+function mostrarAviso(p,txt){
+  p.textContent=txt||'';p.hidden=!txt;
+}
+// função errosDeEntrar: mostra os erros dos campos da tela Entrar ({email, senha}).
+function errosDeEntrar(f){
+  errosDosCampos(document,[['email','en-email','en-erro-email'],['senha','en-senha','en-erro-senha']],f);
 }
 // função avisoDeEntrar: mostra no alto da tela Entrar o texto (vazio esconde). semConexao marca que é o aviso de sem
 // conexão, que some quando a rede volta; erro (e o sem conexão) ganha a borda de alerta, e o e-mail mandado fica neutro.
 function avisoDeEntrar(txt,semConexao,erro){
   var p=el('en-aviso');
-  p.textContent=txt||'';p.hidden=!txt;
+  mostrarAviso(p,txt);
   p.classList.toggle('cuidado',!!(txt&&(semConexao||erro)));
   avisoSemConexaoNoEntrar=!!(txt&&semConexao);
 }
@@ -2071,6 +2083,8 @@ el('en-esqueci').onclick=function(){
   b.disabled=true;
   // função mandou: mostra o aviso de e-mail mandado.
   function mandou(){b.disabled=false;avisoDeEntrar(textoDeEmailMandado(email));}
+  // de propósito, qualquer recusa que não seja a falta de rede dá o mesmo aviso: e-mail sem conta, e-mail com erro de
+  // digitação e o limite diário de e-mails do Firebase não podem dizer quem é da banda
   mandarEmailDeNovo(email).then(mandou,function(codigo){
     if(codigo==='SEM_CONEXAO'){b.disabled=false;avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);return;}
     mandou();
@@ -2080,9 +2094,11 @@ el('en-esqueci').onclick=function(){
 el('en-voltar').onclick=function(){
   document.body.classList.remove('sem-entrada');
   conferirSaidaDaLeitura();
+  // o foco volta para a faixa de onde a pessoa veio, se ela ainda está na tela
+  if(!el('faixa-entrar').hidden)el('btn-entrar-de-novo').focus();
 };
-// a faixa da Lista leva à tela Entrar sem apagar nada
-el('btn-entrar-de-novo').onclick=mostrarEntrar;
+// a faixa da Lista leva à tela Entrar sem apagar nada; o foco vai para o e-mail
+el('btn-entrar-de-novo').onclick=function(){mostrarEntrar();el('en-email').focus();};
 // o aviso de sem conexão da tela Entrar segue a rede
 window.addEventListener('offline',function(){
   if(document.body.classList.contains('sem-entrada'))avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);
@@ -7131,7 +7147,7 @@ function modalAcessos(){
   function(m){
     var linhas=[];
     // função avisar: mostra no alto da janela o texto (vazio esconde).
-    function avisar(txt){var p=m.querySelector('#ac-aviso');p.textContent=txt||'';p.hidden=!txt;}
+    function avisar(txt){mostrarAviso(m.querySelector('#ac-aviso'),txt);}
     // função pintar: desenha uma linha por integrante, com os botões de cada situação.
     function pintar(){
       var lista=m.querySelector('#ac-lista'),meu=entrada?entrada.uid:'';
@@ -7150,8 +7166,8 @@ function modalAcessos(){
         b.onclick=function(){
           var l=linhas[+b.dataset.deNovo];
           b.disabled=true;
-          mandarEmailDeNovo(l.email).then(function(){b.disabled=false;aviso(textoDeEmailMandado(l.email));},
-            function(codigo){b.disabled=false;aviso(erroDeLiberar(codigo));});
+          mandarEmailDeNovo(l.email).then(function(){b.disabled=false;avisar(textoDeEmailMandado(l.email));},
+            function(codigo){b.disabled=false;avisar(erroDeLiberar(codigo));});
         };
       });
       Array.prototype.forEach.call(lista.querySelectorAll('[data-tirar]'),function(b){
@@ -7165,13 +7181,14 @@ function modalAcessos(){
     }
     // função carregar: lê os acessos de novo e redesenha (ao abrir, depois de liberar e de tirar um acesso).
     function carregar(){
+      var lista=m.querySelector('#ac-lista');
       if(!conectado||navigator.onLine===false){avisar(TXT_SEM_CONEXAO);m.querySelector('#ac-liberar').hidden=true;
-        m.querySelector('#ac-lista').innerHTML='';return;}
+        lista.innerHTML='';lista.setAttribute('aria-busy','false');return;}
       lerAcessos().then(function(acessos){
         // a janela pode ter fechado (ou o app saído) enquanto o pedido ia e voltava
         if(!m.isConnected)return;
         avisar('');linhas=linhasDeAcesso(estado.pessoas,acessos);pintar();
-      },function(codigo){if(m.isConnected)avisar(erroDeLiberar(codigo));});
+      },function(codigo){if(m.isConnected){avisar(erroDeLiberar(codigo));lista.setAttribute('aria-busy','false');}});
     }
     carregar();
   });
@@ -7179,6 +7196,7 @@ function modalAcessos(){
 // função modalTirarAcesso: pede a confirmação e tira o acesso da linha ({nome, uid}); depois chama depois().
 function modalTirarAcesso(linha,depois){
   abrirModal('Tirar acesso',
+    '<p class="aviso" data-aviso role="alert" hidden></p>'+
     '<p class="confirma-txt">'+esc('Tirar o acesso de '+linha.nome+'? '+linha.nome+' deixa de abrir o app em todos os aparelhos.')+'</p>'+
     '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
     '<button class="b-excluir confirma" data-tirar>Tirar acesso</button></div>',
@@ -7188,7 +7206,9 @@ function modalTirarAcesso(linha,depois){
     b.onclick=function(){
       // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
       b.disabled=true;
-      tirarAcesso(linha.uid).then(function(){m.remove();depois();},function(codigo){b.disabled=false;aviso(erroDeLiberar(codigo));});
+      tirarAcesso(linha.uid).then(function(){m.remove();depois();},function(codigo){
+        b.disabled=false;mostrarAviso(m.querySelector('[data-aviso]'),erroDeLiberar(codigo));
+      });
     };
   });
 }
@@ -7227,20 +7247,10 @@ function modalLiberar(semEmail,depois){
     // função mostrarNome: o campo do nome só existe para "Integrante novo".
     function mostrarNome(){m.querySelector('#lb-campo-nome').hidden=escolha.value!==NOVO_INTEGRANTE;}
     escolha.onchange=mostrarNome;mostrarNome();
-    // função erros: mostra embaixo de cada campo o erro dele e põe o foco no primeiro.
-    function erros(f){
-      var primeiro=null;
-      [['email','lb-email','lb-erro-email'],['nome','lb-nome','lb-erro-nome']].forEach(function(c){
-        var p=m.querySelector('#'+c[2]),campo=m.querySelector('#'+c[1]);
-        p.textContent=f[c[0]]||'';p.hidden=!f[c[0]];
-        campo.setAttribute('aria-invalid',f[c[0]]?'true':'false');
-        if(f[c[0]]){campo.setAttribute('aria-describedby',c[2]);if(!primeiro)primeiro=campo;}
-        else campo.removeAttribute('aria-describedby');
-      });
-      if(primeiro)primeiro.focus();
-    }
+    // função erros: mostra os erros dos campos da janela ({email, nome}).
+    function erros(f){errosDosCampos(m,[['email','lb-email','lb-erro-email'],['nome','lb-nome','lb-erro-nome']],f);}
     // função avisar: mostra no alto da janela o texto (vazio esconde).
-    function avisar(txt){var p=m.querySelector('#lb-aviso');p.textContent=txt||'';p.hidden=!txt;}
+    function avisar(txt){mostrarAviso(m.querySelector('#lb-aviso'),txt);}
     b.onclick=function(){
       var email=m.querySelector('#lb-email').value.trim(),nome=m.querySelector('#lb-nome').value.trim(),
         f=faltaParaLiberar(email,escolha.value,nome);
@@ -10546,13 +10556,26 @@ function verificar(){
       caso('Liberar: e-mail vazio e nome novo vazio',faltaParaLiberar('',NOVO_INTEGRANTE,' '),{email:TXT_PREENCHA_EMAIL,nome:TXT_PREENCHA_NOME});
       caso('Liberar: e-mail sem @',faltaParaLiberar('leo.banda.test','leo',''),{email:TXT_CONFIRA_EMAIL});
       caso('Liberar: integrante que já existe não pede nome',faltaParaLiberar('leo@banda.test','leo',''),{});
+      caso('Liberar: e-mail sem ponto depois do @',faltaParaLiberar('leo@banda','leo',''),{email:TXT_CONFIRA_EMAIL});
+      caso('Liberar: integrante novo com nome',faltaParaLiberar('bia@banda.test',NOVO_INTEGRANTE,'Bia'),{});
+      caso('faixa: espelho só para ler com a conexão caída continua pedindo para entrar',
+        faixaDaLista({temArvore:true,soLeitura:true,semConexao:true,naoConfirmada:false,online:false}),'entrar');
+      caso('linhas de acesso: o registro ativo vence o inativo que vem antes',
+        linhasDeAcesso([{id:'leo',nome:'Leo'}],{u5:{pessoa:'leo',email:'leo.velho@banda.test',ativo:false},
+          u2:{pessoa:'leo',email:'leo@banda.test',ativo:true,entrouEm:1}}),
+        [{id:'leo',nome:'Leo',uid:'u2',email:'leo@banda.test',situacao:'com-acesso'}]);
+      // "Quem tem acesso" não abre no Palco
+      var gPalco={modo:modoAtual,janelas:el('modais').children.length};
+      try{modoAtual='palco';modalAcessos();caso('Quem tem acesso não abre no Palco',el('modais').children.length,gPalco.janelas);}
+      finally{modoAtual=gPalco.modo;}
       caso('linhas de acesso: com acesso, esperando, sem e-mail, inativo e quem saiu da banda',
         linhasDeAcesso([{id:'mano',nome:'Manô'},{id:'leo',nome:'Leo'},{id:'ph',nome:'PH'},{id:'jo',nome:'Jonas'}],{
           u1:{pessoa:'mano',email:'mano@banda.test',ativo:true,entrouEm:1},
           u2:{pessoa:'leo',email:'leo@banda.test',ativo:true},
           u3:{pessoa:'jo',email:'jo@banda.test',ativo:false},
           u4:{pessoa:'saiu',email:'saiu@banda.test',ativo:true,entrouEm:2},
-          u5:{pessoa:'leo',email:'leo.velho@banda.test',ativo:false}}),
+          u5:{pessoa:'leo',email:'leo.velho@banda.test',ativo:false},
+          u6:{pessoa:'saiu2',email:'saiu2@banda.test',ativo:false}}),
         [{id:'mano',nome:'Manô',uid:'u1',email:'mano@banda.test',situacao:'com-acesso'},
          {id:'leo',nome:'Leo',uid:'u2',email:'leo@banda.test',situacao:'esperando'},
          {id:'ph',nome:'PH',uid:'',email:'',situacao:'sem-email'},
