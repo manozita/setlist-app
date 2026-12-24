@@ -1,4 +1,6 @@
 # Plano técnico: Ajuda
+
+> Mudado em 24/12/2026 pelo plano 13 (front mais direto): a Ajuda virou uma grade de cartões com ícone, sem "Ver o tutorial" e sem miniaturas; o cartão abre a demonstração daquele passo na tela de verdade. Ver [13-front-mais-direto-plano.md](13-front-mais-direto-plano.md).
 Planejamento: [09-ajuda.md](09-ajuda.md) · Entrega: Fase 3 · Ajuda (09; o 10 entra depois, com o login), PR #10 · Atualizado em 24/12/2026
 
 Plano escrito em 24/12/2026 com a aprovação geral de Manoela relatada pela sessão "Orquestrar chats e subchats [08] e [09]": pendente de validação (Manoela). Os textos abaixo são proposta; Manoela aprova.

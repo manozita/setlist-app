@@ -1,4 +1,6 @@
 # Plano técnico: Minhas pendências e tipo de integrante
+
+> Desfeito em parte em 24/12/2026 pelo plano 13 (front mais direto): saíram o botão Pendências, o contador e o filtro Minhas pendências. O tipo Cantor/Musicista e a regra de quem participa do treino continuam. Ver [13-front-mais-direto-plano.md](13-front-mais-direto-plano.md).
 Planejamento: [07-minhas-pendencias.md](07-minhas-pendencias.md) · Entrega: Fase 3 · Menu (06 e 07), PR #10 · Atualizado em 24/12/2026
 
 Plano escrito em 24/12/2026 com a aprovação geral de Manoela relatada pela sessão "Orquestrar chats e subchats [08] e [09]": pendente de validação (Manoela).

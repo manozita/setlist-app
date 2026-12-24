@@ -1,5 +1,7 @@
 # Plano técnico: Tutorial do primeiro acesso
 
+> Mudado em 24/12/2026 pelo plano 13 (front mais direto): depois de "Você canta, toca ou os dois?", os passos deixam as miniaturas e viram uma demonstração na tela de verdade, em modo de teste (nada é gravado, o passo avança com o toque no ponto destacado). Gatilho e marca `tutorialVisto` não mudaram. Ver [13-front-mais-direto-plano.md](13-front-mais-direto-plano.md).
+
 > Com a saída do login (plano 12, decisão de Manoela em 24/12/2026), o tutorial abre depois da primeira escolha de "Quem é você?" e na primeira árvore inteira de cada abertura, para quem tem nome e ainda não viu; não depende mais de entrar com e-mail e senha. O que este plano diz sobre a entrada vale para essa escolha.
 Planejamento: [10-tutorial-do-primeiro-acesso.md](10-tutorial-do-primeiro-acesso.md) · Entrega: com o login (documento 01), PR #11 (rascunho, sobre o #10) · Atualizado em 24/12/2026
 

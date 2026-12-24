@@ -6,14 +6,16 @@ Só as decisões que valem hoje.
 - O banco fica aberto, sem login: cada aparelho escolhe "Quem é você?" uma vez e fica com esse nome; o risco de direito autoral foi aceito por Manoela (24/12/2026; antes era login por e-mail e senha, mudou porque Manoela não quer e-mail nem senha para a banda)
 - Os textos e telas novos seguem o padrão de Manoela (regras 10 a 12 da `frontend-developer`: direto, sucinto, rótulo de uma palavra, verbo no botão, sem texto de ajuda em cinza, mesmo dado com o mesmo desenho); são propostos no rascunho da tela e aprovados de uma vez, sem revisão um a um, e ajustados quando soarem estranhos no uso (23/12/2026)
 - Sem internet o app só mostra o repertório guardado: nada se altera e nada fica guardado para enviar depois (23/12/2026)
-- O tutorial abre uma vez por pessoa no primeiro acesso e começa por "Você canta, toca ou os dois?", sem "Pular". Com o Palco ou uma música aberta, ele espera a pessoa voltar para a Lista (24/12/2026)
+- O tutorial abre uma vez por pessoa no primeiro acesso e começa por "Você canta, toca ou os dois?", sem "Pular". Depois mostra os 10 passos na tela de verdade, em modo de teste: nada é gravado e o passo avança quando a pessoa toca no ponto destacado; o balão tem "Pular". Com o Palco ou uma música aberta, ele espera a pessoa voltar para a Lista (24/12/2026; antes os passos eram miniaturas da tela numa janela, mudou porque Manoela aprovou o mockup do front mais direto)
+- Sem "Pendências" e sem "Minhas pendências": o menu tem Setlist, Palco e Lista (24/12/2026; antes havia o botão Pendências com o contador e o filtro Minhas pendências, do plano 07, mudou porque Manoela quis o app mais direto, com menos botões)
+- Os filtros são os mesmos na Lista, no Organizar e em Todas as músicas: Cantor, Status e Cifra e letra, cada um com várias opções; entre filtros vale "e", dentro de um filtro vale "ou" (24/12/2026; antes cada tela tinha os seus, com gênero e setlist no Organizar e em Todas as músicas e "Minhas pendências", mudou porque Manoela aprovou o mockup do front mais direto)
 
 ## Palco e música
 - A tela da cifra segue o visual do PDF do Cifra Club: letra em fonte de largura fixa e acordes em negrito logo acima da sílaba (23/12/2026)
 - A marca "!" de tom que não existe aparece só onde se edita (Organizar e Todas as músicas); a lista de leitura fica sem marca (23/12/2026)
 - "Próxima" abre a música seguinte na aba lembrada (Letra ou Cifra), nunca em Notas (23/12/2026)
 - Cifra sem tom do show aparece como foi colada, sem aviso: o cabeçalho já mostra que falta o tom (23/12/2026)
-- "Colar várias de uma vez" pode trocar letra já guardada, sempre com aviso antes (23/12/2026)
+- "Colar várias de uma vez" pode trocar letra já guardada, sempre com aviso antes (23/12/2026). Fica em Todas as músicas, em "Adicionar cifras + letras" (24/12/2026)
 
 ## Técnica
 - Ao lado do `index.html` só entram os arquivos que o app sem internet e instalável precisa: `sw.js`, `manifest.webmanifest` e os ícones (23/12/2026)
