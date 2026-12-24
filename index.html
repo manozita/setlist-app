@@ -1705,19 +1705,22 @@ function oQueFazerNaRecusa(resposta){
 function fazerNaRecusa(acao){
   if(acao==='apagar'){apagarDoAparelho();return;}
   if(acao==='entrar-de-novo'){conectado=false;entradaNaoConfirmada=true;mostrarConexao();return;}
-  if(acao==='reabrir'){
-    // o acesso está ativo mas o banco recusou: tenta de novo com espera crescente, mostrando a faixa de sem conexão
-    conectado=false;semConexao=true;mostrarConexao();
-    clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,esperaParaReabrir(tentativasDeReabrir));
-    tentativasDeReabrir++;
-    return;
-  }
+  if(acao==='reabrir'){reabrirDepois();return;}
   perderConexao();
   // a renovação falhou antes de a conexão abrir (fonte nula): perderConexao não tem conexão encerrada para reabrir,
   // então a nova tentativa é marcada aqui, como a de readyState 2
   if(entrada&&!fonte){clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);}
 }
-// tentativasDeReabrir: quantas vezes seguidas o banco recusou com o acesso ativo; volta a 0 a cada aviso do banco.
+// função reabrirDepois: o banco ou o login recusaram sem que a rede tenha caído (acesso ativo recusado, chave da web
+// errada, servidor com erro): tenta de novo com espera crescente, mostrando a faixa de sem conexão. Só a rede caída
+// tenta de novo a cada 5 segundos, porque ali a nova tentativa não chega a ninguém.
+function reabrirDepois(){
+  conectado=false;semConexao=true;mostrarConexao();
+  clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,esperaParaReabrir(tentativasDeReabrir));
+  tentativasDeReabrir++;
+}
+// tentativasDeReabrir: quantas vezes seguidas houve recusa sem rede caída; volta a 0 a cada aviso do banco, ao entrar
+// e ao apagar do aparelho.
 var tentativasDeReabrir = 0;
 // função esperaParaReabrir: recebe quantas tentativas seguidas já houve e devolve a espera até a próxima, em
 // milissegundos: 5, 10, 20 e 40 segundos, e depois sempre 60. Uma recusa que se repete não vira um pedido a cada 5 segundos.
@@ -1726,7 +1729,11 @@ function esperaParaReabrir(tentativas){
 }
 // função recusaDaEntrada: recebe o código de uma renovação de token que falhou e faz o que ele pede.
 function recusaDaEntrada(codigo){
-  fazerNaRecusa(oQueFazerNaRecusa({erro:codigo}));
+  var acao=oQueFazerNaRecusa({erro:codigo});
+  // recusa que não é rede caída nem renovação recusada (banco recusando a leitura do acesso, chave errada, erro do
+  // servidor) espera cada vez mais: com 5 segundos fixos viraria um pedido a cada 5 segundos para sempre
+  if(acao==='sem-conexao'&&codigo!=='SEM_CONEXAO'&&entrada){reabrirDepois();return;}
+  fazerNaRecusa(acao);
 }
 // função conferirAcesso: depois de o banco recusar a conexão, renova o token e lê acesso/<uid> de novo para saber se o
 // acesso foi tirado (o próprio registro a pessoa sempre pode ler).
@@ -1757,7 +1764,7 @@ function chavesDoRepertorio(){
 function apagarDoAparelho(){
   var mem=memoriaDasCopias();
   // a cópia que ainda ia ser guardada (guardarCopia espera 1 segundo) gravaria o espelho de novo depois de apagado
-  clearTimeout(tCopia);clearTimeout(tReabrir);
+  clearTimeout(tCopia);clearTimeout(tReabrir);tentativasDeReabrir=0;
   if(fonte){fonte.close();fonte=null;}
   chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
   entrada=null;renovando=null;entradaNaoConfirmada=false;
@@ -1908,7 +1915,7 @@ function comoAbrir(ent,temEspelho,online){
 // abertura e à tela Entrar ([08] Front), que a chama depois de entrar() dar certo.
 function abrirApp(){
   document.body.classList.remove('sem-entrada');
-  soLeitura=false;entradaNaoConfirmada=false;
+  soLeitura=false;entradaNaoConfirmada=false;tentativasDeReabrir=0;
   arvore=lerCopia();
   atualizarTela();
   // o dia em que o app abre conta como o dia da primeira escolha do show
@@ -10153,6 +10160,19 @@ function verificar(){
       // espera para reabrir depois de recusas com o acesso ativo
       caso('espera crescente para reabrir, com teto de 60 segundos',[0,1,2,3,4,5,10].map(esperaParaReabrir),
         [5000,10000,20000,40000,60000,60000,60000]);
+      // recusa que não é rede caída (banco recusando, chave errada) espera cada vez mais; rede caída fica nos 5 segundos
+      var gRec={entrada:entrada,tent:tentativasDeReabrir,fonte:fonte,con:conectado,sem:semConexao};
+      try{
+        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000};
+        fonte=null;tentativasDeReabrir=0;
+        recusaDaEntrada('RECUSADO');recusaDaEntrada('RECUSADO');
+        var depoisDaRecusa=tentativasDeReabrir;
+        recusaDaEntrada('SEM_CONEXAO');
+        caso('recusa do banco: espera crescente; rede caída: não conta tentativa',[depoisDaRecusa,tentativasDeReabrir],[2,2]);
+      }finally{
+        clearTimeout(tReabrir);entrada=gRec.entrada;tentativasDeReabrir=gRec.tent;fonte=gRec.fonte;
+        conectado=gRec.con;semConexao=gRec.sem;mostrarConexao();
+      }
       // resposta de gravação que chega depois do "Sair": a árvore não volta
       var gSair={arvore:arvore,estado:estado,id:idShowAberto};
       try{
