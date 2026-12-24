@@ -1987,6 +1987,8 @@ var acessoTiradoEsperando = false;
 // música ou uma janela na frente, fecha a conexão e espera a Lista voltar: no Palco nada muda sozinho (decisão de
 // Manoela, 24/12/2026). O "Sair" que a pessoa toca não passa por aqui: apaga na hora.
 function apagarQuandoPuder(){
+  // o tutorial do primeiro acesso não é cifra de quem está tocando: sai da frente para o aparelho poder ser apagado
+  fecharTutorial();
   if(podeTirarDaTela(true,listaNaFrente())){apagarDoAparelho();return;}
   acessoTiradoEsperando=true;
   clearTimeout(tReabrir);
@@ -2017,6 +2019,8 @@ function apagarDoAparelho(){
   if(fonte){fonte.close();fonte=null;}
   chavesDoRepertorio().forEach(function(k){try{mem.removeItem(k);}catch(e){}});
   entrada=null;renovando=null;entradaNaoConfirmada=false;entradaConfirmada=false;acessoTiradoEsperando=false;
+  // o tutorial é da pessoa que saiu: a próxima conta que entrar no aparelho começa do zero
+  tutorialAberto=false;tutorialEsperando='';tutorialFeitoAqui='';
   arvore=null;idShowAberto=null;showFixo=false;veioDoBanco=false;conectado=false;semConexao=false;ultimoAviso=0;
   // fecha a música, o Palco, o Organizar, o seletor e as janelas, sem perguntar: o acesso já não existe
   if(!el('tela-musica').hidden)esconderMusica();
@@ -8342,17 +8346,28 @@ function vezDoTutorial(esperando,arv,idPessoa,naFrente){
   if(!esperando||esperando!==idPessoa||!deveAbrirTutorial(arv,idPessoa,true))return {abrir:false,esperando:''};
   return naFrente?{abrir:true,esperando:''}:{abrir:false,esperando:esperando};
 }
-// função retomarTutorial: abre o tutorial que estava esperando, se a Lista já está na frente. É chamada nos mesmos
-// pontos em que a Lista volta à frente e a escolha do show que esperava acontece (retomarEscolhaDoShow e
-// fecharMusicaAgora), com a mesma regra de "Lista na frente" (listaNaFrente).
+// função retomarTutorial: abre o tutorial que estava esperando, se a Lista já está na frente. É chamada nos pontos em
+// que a Lista volta à frente (retomarEscolhaDoShow, fecharMusicaAgora, trocarShow e irParaBloco), com a mesma regra de
+// "Lista na frente" (listaNaFrente).
 function retomarTutorial(){
   var v=vezDoTutorial(tutorialEsperando,arvore,quemSou(),listaNaFrente());
   tutorialEsperando=v.esperando;
   if(v.abrir)abrirTutorial();
 }
+// tutorialNasVerificacoes: verdadeiro enquanto setlistVerificar roda. Os casos simulam entradas com dados de mentira, e
+// o tutorial de uma pessoa de mentira não pode abrir (nem gravar no banco de verdade).
+var tutorialNasVerificacoes=false;
+// função fecharTutorial: tira o tutorial da tela sem gravar a marca de visto (o acesso foi tirado); abre de novo na
+// próxima entrada, como o tutorial interrompido.
+function fecharTutorial(){
+  var t=el('modais').querySelector('.modal-tutorial');
+  if(t)t.remove();
+  tutorialAberto=false;
+}
 // função abrirTutorialSePrecisa: o login chama esta função quando confirma a entrada (depoisDeEntrar). Se a pessoa
 // ainda não viu o tutorial, ele abre agora, com a Lista na frente, ou espera a Lista voltar.
 function abrirTutorialSePrecisa(){
+  if(tutorialNasVerificacoes)return;
   var eu=quemSou();
   // chamada de novo com o tutorial na tela, ou logo depois de pular (a marca de visto ainda não voltou): nada a fazer
   if(tutorialAberto||(eu&&eu===tutorialFeitoAqui))return;
@@ -8366,7 +8381,7 @@ function abrirTutorial(depois){
   var eu=quemSou();
   tutorialAberto=true;
   abrirModal('Tutorial','<div class="ajuda-corpo"></div>',function(m){
-    m.querySelector('[data-fechar]').hidden=true;m.onclick=null;
+    m.classList.add('modal-tutorial');m.querySelector('[data-fechar]').hidden=true;m.onclick=null;
     var c=m.querySelector('.ajuda-corpo'),largo=LARGURA_MENU.matches,total=PASSOS_AJUDA.length;
     // função fim: grava a marca de visto (se houver pessoa) e fecha
     function fim(){
@@ -10645,6 +10660,12 @@ function verificar(){
       [mTut.querySelector('.ajuda-pos').textContent,!!mTut.querySelector('[data-pular]'),gravTut.length],['1 de 10',true,0]);
     mTut.querySelector('[data-pular]').click();
     caso('"Pular" fecha e grava só a marca de visto',[mTut.isConnected,gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
+    // acesso tirado com o tutorial aberto: apagarQuandoPuder tira o tutorial da frente, sem gravar a marca de visto
+    abrirTutorial();var mTut2=el('modais').lastChild;
+    fecharTutorial();
+    caso('fechar o tutorial tira a janela sem gravar nada',[mTut2.isConnected,tutorialAberto,gravTut.length],[false,false,1]);
+    caso('nas verificações, a entrada de mentira não abre o tutorial',
+      (abrirTutorialSePrecisa(),el('modais').querySelectorAll('.modal-tutorial').length),0);
   }finally{
     var aberto=el('modais').lastChild;if(aberto&&aberto.querySelector&&aberto.querySelector('.ajuda-corpo'))aberto.remove();
     window.fetch=gTut.fetch;entrada=gTut.entrada;arvore=gTut.arv;estado=gTut.est;conectado=gTut.conectado;
@@ -11921,11 +11942,12 @@ window.setlistVerificar=function(){
   var g={memoria:memoriaDeTeste,pendente:avisoDeEncolher,avisado:encolheuAvisado,reabrir:tReabrir,tutorial:tutorialEsperando,
     tutAberto:tutorialAberto,tutFeito:tutorialFeitoAqui};
   memoriaDeTeste=memoriaDeMentira(0);
-  // os casos trocam a árvore e a tela: o tutorial que estava esperando não pode abrir nem ser cancelado por eles
-  tutorialEsperando='';
+  // os casos trocam a árvore e a tela: o tutorial que estava esperando não pode abrir nem ser cancelado por eles, e as
+  // entradas de mentira dos casos não abrem o tutorial
+  tutorialEsperando='';tutorialNasVerificacoes=true;
   try{return verificar();}
   finally{memoriaDeTeste=g.memoria;avisoDeEncolher=g.pendente;encolheuAvisado=g.avisado;tReabrir=g.reabrir;
-    tutorialEsperando=g.tutorial;tutorialAberto=g.tutAberto;tutorialFeitoAqui=g.tutFeito;}
+    tutorialEsperando=g.tutorial;tutorialAberto=g.tutAberto;tutorialFeitoAqui=g.tutFeito;tutorialNasVerificacoes=false;}
 };
 
 // abre pela entrada guardada no aparelho (comoAbrir): quem entrou abre com o espelho e depois o que chegar do banco;
