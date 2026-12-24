@@ -75,52 +75,15 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .bloco-ir-num{flex:0 0 auto;min-width:12px;font-size:12px;font-weight:700;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .bloco-ir-n{flex:0 0 auto;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .ir-para-lista{display:flex;flex-direction:column;gap:4px}
-/* Ajuda (plano 09 da Fase 3): a miniatura é a tela de verdade em tamanho real (390 px no celular, 1000 px no computador),
-   reduzida por ajustarMinis. O transform faz o menu fixo da miniatura ficar preso a ela, e não à janela */
-.ajuda-temas{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
-.ajuda-tema{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--toque);padding:0 8px;border:0;border-radius:10px;
-  background:transparent;color:var(--tinta);font-size:16px;font-weight:600;text-align:left}
-.ajuda-tema:hover{background:var(--papel)}
-.ajuda-tema-n{flex:0 0 24px;color:var(--tinta2);font-variant-numeric:tabular-nums;text-align:right}
-.ajuda-pos{margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+/* Ajuda (plano 13): grade de 2 colunas com um cartão por passo, o ícone em cima e o nome embaixo */
+.ajuda-cartoes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ajuda-cartao{width:100%;min-height:96px;padding:14px 12px;border-radius:12px;background:var(--papel);display:flex;
+  flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left;font-size:14px;font-weight:600;
+  line-height:1.25}
+.ajuda-cartao svg{width:24px;height:24px;fill:none;stroke:var(--brasa);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* título do passo "Você canta, toca ou os dois?" do tutorial */
 .ajuda-titulo{margin:0 0 12px;font-size:20px}
 .ajuda-titulo:focus{outline:none}
-.ajuda-frase{margin:12px 0 16px;font-size:16px;line-height:1.5}
-.ajuda-mini{position:relative;overflow:hidden;border:1px solid var(--linha);border-radius:12px;background:var(--papel)}
-.ajuda-tela{position:relative;width:390px;height:560px;overflow:hidden;transform-origin:0 0;background:var(--papel);pointer-events:none}
-.ajuda-mini.larga .ajuda-tela{width:1000px;height:520px;padding-left:var(--menu-l)}
-/* a música, no computador, aparece sozinha e mais estreita, como o lado da música */
-.ajuda-mini.larga .ajuda-tela.so-musica{width:700px;padding-left:0}
-.ajuda-lista{container:lista / inline-size}
-.ajuda-tela .topo{position:static}
-.ajuda-tela .lista{list-style:none;margin:0;padding-bottom:80px}
-.ajuda-tela{--menu-l:232px}
-.ajuda-tela .rodape{position:absolute}
-/* o menu recolhido do aparelho não vale para o menu da miniatura, que não tem ícones */
-.menu-recolhido .ajuda-tela .rodape .rot{display:inline}
-.menu-recolhido .ajuda-tela .rodape>button{justify-content:flex-start;padding:0 12px}
-.ajuda-tela .ajuda-setlist{flex:1;min-width:0;min-height:var(--toque);padding:0 8px;border-radius:10px;border:1px solid var(--linha);
-  background:var(--papel);display:flex;flex-direction:column;justify-content:center}
-.ajuda-busca{flex:1;min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);display:flex;align-items:center;
-  padding:0 12px;color:var(--tinta2)}
-.ajuda-tela .busca-caixa .texto-btn{display:flex;align-items:center}
-/* o "Organizar" da miniatura fica no alto da Lista, como #btn-org-lista */
-.ajuda-tela .topo-linha .texto-btn{display:flex;align-items:center;flex:0 0 auto}
-.ajuda-blocos{display:flex;flex-direction:column;margin:-4px 0 0 12px}
-.ajuda-blocos .bloco-ir{font-size:14px}
-.ajuda-pend{position:relative}
-.ajuda-so-largo .rot{display:inline}
-.ajuda-musica{position:relative;height:100%;background:var(--palco-fundo);color:var(--palco-tinta)}
-.ajuda-musica .m-rodape{display:flex;align-items:center}
-.ajuda-musica .m-rodape .nav,.ajuda-musica .m-rodape .tam,.ajuda-musica .m-importar{display:flex;align-items:center;justify-content:center}
-.ajuda-musica .aba{display:flex;align-items:center;justify-content:center}
-.ajuda-musica .m-rodape .ajuda-proxima{background:var(--palco-tinta);color:var(--palco-fundo);border-color:var(--palco-tinta)}
-/* o destaque mostra onde tocar; pulsa só para quem não pediu menos movimento */
-.ajuda-alvo{outline:3px solid var(--brasa);outline-offset:3px;border-radius:10px}
-@media (prefers-reduced-motion:no-preference){
-  .ajuda-alvo{animation:ajuda-pulso 1.6s ease-in-out infinite}
-  @keyframes ajuda-pulso{50%{outline-offset:7px}}
-}
 #menu-blocos{display:none}
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 /* filtros (plano 13): Cantor, Status e Cifra e letra, lado a lado e da mesma largura; cada botão abre uma lista com
@@ -7736,11 +7699,13 @@ function fecharAvisoComAcao(){
 }
 
 /* ===== ajuda ===== */
-// Plano 09 da Fase 3: a Ajuda mostra os passos do app, cada um com uma miniatura da tela. A miniatura usa as mesmas
-// classes CSS das telas de verdade, com dados de exemplo inventados: nunca o repertório da banda, nada é gravado e
-// tocar nela não muda nada. Por estar dentro do index.html, a Ajuda abre sem internet. PASSOS_AJUDA é a fonte única
-// dos passos, para a Ajuda e o tutorial do primeiro acesso (plano 10) não se desencontrarem.
+// Plano 09 da Fase 3, mudado pelo plano 13: a Ajuda mostra os passos do app em cartões, e cada cartão abre a
+// demonstração daquele passo na tela de verdade. Por estar dentro do index.html, a Ajuda abre sem internet.
+// PASSOS_AJUDA é a fonte única dos passos, para a Ajuda e o tutorial do primeiro acesso (plano 10) não se desencontrarem.
 // Quem muda uma tela que aparece aqui revisa o passo dela na mesma entrega.
+// As miniaturas (AJUDA_EXEMPLO, miniMenu, miniLista, miniMusica, miniDoPasso) não aparecem mais na tela; ficam só porque
+// quatro verificações do plano 09 ainda as conferem. Pendente de validação (Manoela): tirar essas verificações e as
+// miniaturas juntas.
 
 // AJUDA_EXEMPLO: o setlist de mentira das miniaturas.
 var AJUDA_EXEMPLO={
@@ -7842,61 +7807,45 @@ var PASSOS_AJUDA=[
 PASSOS_AJUDA.forEach(function(p){
   p.alvoNaTela=function(largo){return largo&&p.seletorLargo?p.seletorLargo:p.seletor;};
 });
+// ICONES_AJUDA: o desenho do ícone de cada cartão da Ajuda (dentro de um <svg viewBox="0 0 18 18">), pelo id do passo,
+// no traço dos ícones do menu (mockup aprovado do plano 13).
+var ICONES_AJUDA={
+  setlist:'<path d="M3 4.5h12v10.5H3zM3 8h12M6 2.5v3M12 2.5v3"/>',
+  abrir:'<path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/>',
+  tom:'<path d="M5 3v12M9 3v12M13 3v12M3 7h12M3 11h12"/>',
+  passar:'<path d="M3 9h11M10 5l4 4-4 4"/>',
+  ir:'<path d="M3 4h12M3 9h12M3 14h7"/><path d="M13 12l2 2-2 2"/>',
+  treino:'<circle cx="9" cy="9" r="6.5"/><path d="M6.2 9.2l2 2 3.6-4"/>',
+  palco:'<path d="M6 4l8 5-8 5z"/>',
+  importar:'<path d="M4 2.5h7l3 3v10H4z"/><path d="M9 8v5M6.5 10.5h5"/>',
+  organizar:'<path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/>',
+  tamanho:'<path d="M2.5 14L6 4l3.5 10M3.8 10.5h4.4"/><path d="M12 7v6M9 10h6"/>'
+};
+PASSOS_AJUDA.forEach(function(p){p.icone=ICONES_AJUDA[p.id];});
 // função miniDoPasso: recebe um passo e se a tela é larga (computador) e devolve a moldura com a miniatura. A tela da
-// miniatura é desenhada no tamanho de verdade (390 px no celular, 1000 px no computador) e reduzida por ajustarMinis.
+// miniatura é desenhada no tamanho de verdade (390 px no celular, 1000 px no computador).
 function miniDoPasso(passo,largo){
   var alvo=largo&&passo.alvoLargo?passo.alvoLargo:passo.alvo;
   var corpo=passo.tela==='musica'?miniMusica(alvo):miniLista(alvo,largo)+miniMenu(alvo,largo);
   return '<div class="ajuda-mini'+(largo?' larga':'')+'" role="img" aria-label="'+esc('Exemplo da tela: '+passo.titulo)+'">'+
     '<div class="ajuda-tela'+(passo.tela==='musica'?' so-musica':'')+'" inert aria-hidden="true">'+corpo+'</div></div>';
 }
-// função ajustarMinis: reduz cada miniatura para a largura da janela da Ajuda, sem rolar para o lado.
-function ajustarMinis(caixa){
-  Array.prototype.forEach.call(caixa.querySelectorAll('.ajuda-mini'),function(m){
-    var t=m.querySelector('.ajuda-tela'),k=Math.min(1,m.clientWidth/t.offsetWidth);
-    t.style.transform='scale('+k+')';
-    m.style.height=Math.ceil(t.offsetHeight*k)+'px';
-  });
-}
-// função htmlDoPasso: recebe um passo, se a tela é larga e o texto da posição ("3 de 10", ou vazio) e devolve o título,
-// a miniatura e a frase do passo. Serve à Ajuda e ao tutorial do primeiro acesso.
-function htmlDoPasso(p,largo,pos){
-  return (pos?'<p class="ajuda-pos">'+esc(pos)+'</p>':'')+
-    '<h3 class="ajuda-titulo" tabindex="-1">'+esc(p.titulo)+'</h3>'+miniDoPasso(p,largo)+'<p class="ajuda-frase">'+esc(p.frase)+'</p>';
-}
-// função abrirAjuda: abre a Ajuda na lista de temas. Um tema mostra o passo dele; "Ver o tutorial" mostra os passos em
-// sequência, com "Voltar" e "Próximo".
+// função abrirAjuda: abre a Ajuda, uma grade de cartões, um por passo (plano 13). Tocar num cartão fecha a Ajuda, leva à
+// Lista e mostra a demonstração só daquele passo na tela de verdade (abrirDemo com soEste), sem gravar a marca de visto.
 function abrirAjuda(){
-  abrirModal('Ajuda','<div class="ajuda-corpo"></div>',function(m){
-    var c=m.querySelector('.ajuda-corpo'),largo=LARGURA_MENU.matches;
-    // função lista: mostra a lista de temas e "Ver o tutorial"
-    function lista(){
-      c.innerHTML='<button class="b-largo" type="button" data-tutorial>Ver o tutorial</button>'+
-        '<ol class="ajuda-temas">'+PASSOS_AJUDA.map(function(p,i){
-          return '<li><button class="ajuda-tema" type="button" data-i="'+i+'"><span class="ajuda-tema-n">'+(i+1)+'</span>'+esc(p.titulo)+'</button></li>';}).join('')+'</ol>';
-      c.querySelector('[data-tutorial]').onclick=function(){passo(0,true);};
-      Array.prototype.forEach.call(c.querySelectorAll('.ajuda-tema'),function(b){b.onclick=function(){passo(Number(b.dataset.i),false);};});
-    }
-    // função passo: mostra o passo i; em sequência (o tutorial), com a posição e os botões de andar
-    function passo(i,seq){
-      var p=PASSOS_AJUDA[i],ultimo=i===PASSOS_AJUDA.length-1;
-      c.innerHTML=htmlDoPasso(p,largo,seq?(i+1)+' de '+PASSOS_AJUDA.length:'')+
-        '<div class="form-acoes"><button class="b-cancelar" type="button" data-voltar>Voltar</button>'+
-        (seq?'<button class="b-salvar" type="button" data-proximo>'+(ultimo?'Fechar':'Próximo')+'</button>':'')+'</div>';
-      ajustarMinis(c);
-      c.querySelector('.ajuda-titulo').focus();
-      c.querySelector('[data-voltar]').onclick=function(){if(seq&&i>0)passo(i-1,true);else lista();};
-      if(seq)c.querySelector('[data-proximo]').onclick=function(){if(ultimo)m.remove();else passo(i+1,true);};
-    }
-    lista();
-    reajustarAoGirar(m,c);
+  abrirModal('Ajuda','<ul class="ajuda-cartoes">'+PASSOS_AJUDA.map(function(p,i){
+    return '<li><button class="ajuda-cartao" type="button" data-i="'+i+'"><svg viewBox="0 0 18 18" aria-hidden="true">'+p.icone+'</svg>'+
+      esc(p.titulo)+'</button></li>';}).join('')+'</ul>',
+  function(m){
+    Array.prototype.forEach.call(m.querySelectorAll('.ajuda-cartao'),function(b){
+      b.onclick=function(){
+        m.remove();
+        // a demonstração acontece na Lista: vindo do Palco, do Organizar ou de "Todas as músicas", troca antes
+        if(!irParaALista())return;
+        abrirDemo(quemSou(),Number(b.dataset.i),true);
+      };
+    });
   });
-}
-// função reajustarAoGirar: recebe a janela e a parte com as miniaturas e reduz as miniaturas de novo quando o celular
-// gira ou a janela muda de tamanho; com a janela fechada, para de ouvir.
-function reajustarAoGirar(m,c){
-  function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
-  window.addEventListener('resize',aoMudar);
 }
 
 el('btn-ajuda').onclick=abrirAjuda;
@@ -10456,14 +10405,16 @@ function verificar(){
     if(el('tela-musica').hidden!==gTut.musica&&gTut.musica)esconderMusica();
     window.fetch=gTut.fetch;quemGuardado=gTut.quem;arvore=gTut.arv;estado=gTut.est;conectado=gTut.conectado;window.scrollTo=gTut.rolar;
   }
-  // abrir a Ajuda e andar pelo tutorial não grava nada (as gravações passam pelo fetch com método diferente de GET)
+  // abrir a Ajuda, tocar num cartão e em "Pular" do balão não grava nada (as gravações passam pelo fetch com método
+  // diferente de GET)
   var fetchGuardado=window.fetch,gravacoesAjuda=0;
   window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravacoesAjuda++;return Promise.resolve(new Response('{}'));}return fetchGuardado.apply(this,arguments);};
   try{
     abrirAjuda();var mAj=el('modais').lastChild;
-    mAj.querySelector('[data-tutorial]').click();mAj.querySelector('[data-proximo]').click();mAj.querySelector('[data-voltar]').click();
-    mAj.remove();
-  }finally{window.fetch=fetchGuardado;}
+    mAj.querySelector('.ajuda-cartao').click();
+    if(el('demo-tutorial'))el('demo-tutorial').querySelector('[data-pular]').click();
+    if(mAj.isConnected)mAj.remove();
+  }finally{window.fetch=fetchGuardado;if(el('demo-tutorial'))el('demo-tutorial').remove();}
   caso('abrir e andar na Ajuda não grava nada',gravacoesAjuda,0);
   // índice dos blocos (plano 06 da Fase 3): música antes do primeiro bloco fica fora, pausa não conta, título vazio é "Bloco"
   caso('blocos com a contagem de músicas até o próximo bloco',
