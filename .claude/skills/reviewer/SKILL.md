@@ -52,7 +52,7 @@ Não entre sozinho.
 
 ### O que conferir
 
-São sempre ⛔: verificação que sempre passa, verificação apagada ou enfraquecida, resposta pronta para a verificação passar, erro escondido, dado do show alterado ou perdido sem estar no plano, texto de fora virando HTML sem `esc()`, senha ou chave no código, e falha nova nas verificações.
+São sempre ⛔: verificação que sempre passa, verificação apagada ou enfraquecida, resposta pronta para a verificação passar, erro escondido, dado do show alterado ou perdido sem estar no plano, texto de fora virando HTML sem `esc()`, senha ou chave no código (exceção: a chave da web do Firebase, que não é segredo; decisão de Manoela em 24/12/2026), e falha nova nas verificações.
 
 **O plano**
 - Cada tarefa foi feita e marcada; nada além das tarefas entrou.
