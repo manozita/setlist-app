@@ -16,3 +16,4 @@ Só as decisões que valem hoje.
 
 ## Técnica
 - Login pelo serviço do Firebase chamado por endereço web, sem biblioteca. Quem tem acesso fica em `acesso/<uid>`, fora do repertório, para os e-mails não irem para o celular de cada um (24/12/2026)
+- A chave da web do Firebase pode ficar no `index.html`: ela identifica o projeto e não é segredo; quem protege os dados são as regras do banco (24/12/2026)
