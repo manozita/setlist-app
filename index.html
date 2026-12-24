@@ -1767,74 +1767,14 @@ function atualizarApp(){
   guardarLugar();
   location.reload();
 }
-// Regras das telas da T7: a faixa com a hora e "Instalar no celular" em Ajustes.
+// Regra da tela da T7: a faixa com a hora.
 var TXT_SEM_CONEXAO_LISTA = 'Sem conexão. Mostrando a última lista vista.';
-// pedidoDeInstalar: o convite de instalar que o navegador oferece (Chrome do Android), guardado para o botão
-// "Instalar" de Ajustes; null quando o navegador não oferece.
-var pedidoDeInstalar = null;
 // função textoDaFaixa: recebe a hora (milissegundos) em que o aparelho recebeu a lista do banco (quandoDoEspelho) e
 // devolve o texto da faixa de sem conexão, com o dia e a hora; sem a hora (0), o texto de antes.
 function textoDaFaixa(quandoMs){
   if(!quandoMs)return TXT_SEM_CONEXAO_LISTA;
   var d=new Date(quandoMs);
   return 'Sem conexão. Lista recebida em '+doisDigitos(d.getDate())+'/'+doisDigitos(d.getMonth()+1)+', '+doisDigitos(d.getHours())+':'+doisDigitos(d.getMinutes())+'.';
-}
-// função estaInstalado: diz se o app foi aberto pelo ícone da tela inicial. No iPhone o display-mode pode dar falso no
-// app instalado (bug 264218 do WebKit), por isso vale também o navigator.standalone, que só o Safari tem.
-function estaInstalado(){
-  function modo(m){try{return window.matchMedia('(display-mode: '+m+')').matches;}catch(e){return false;}}
-  return modo('standalone')||modo('fullscreen')||navigator.standalone===true;
-}
-// função qualCelular: recebe o userAgent e quantos toques a tela aceita ao mesmo tempo (navigator.maxTouchPoints) e
-// devolve 'iphone', 'android' ou 'outro'. O iPad se apresenta como Mac: um "Mac" com tela de toque conta como iPhone,
-// porque o passo a passo de instalar é o mesmo.
-function qualCelular(userAgent,toques){
-  var ua=String(userAgent||'');
-  if(/iPhone|iPad|iPod/.test(ua))return 'iphone';
-  if(/Android/.test(ua))return 'android';
-  if(/Macintosh/.test(ua)&&toques>0)return 'iphone';
-  return 'outro';
-}
-// o navegador oferece instalar: o convite automático dele não aparece (o app só convida em Ajustes) e fica guardado
-window.addEventListener('beforeinstallprompt',function(e){
-  e.preventDefault();
-  pedidoDeInstalar=e;
-  pintarInstalar();
-});
-// instalado pelo convite ou pelo menu do navegador: o convite não vale mais
-// instaladoAgora: o app acabou de ser instalado nesta aba, que continua no navegador (estaInstalado ainda dá falso nela)
-var instaladoAgora=false;
-window.addEventListener('appinstalled',function(){pedidoDeInstalar=null;instaladoAgora=true;pintarInstalar();});
-// Seção "Instalar no celular" de Ajustes. Textos adaptados do documento 02 (o passo do iPhone segue a página da Apple
-// em português, lida pelo architect em 24/12/2026, como o plano T7 propõe; Manoela valida).
-var TXT_INSTALAR_IPHONE='No iPhone: abra no Safari e toque em Compartilhar → Adicionar à Tela de Início → Abrir como App da Web → Adicionar. Abra o app pelo ícone uma vez com internet.';
-var TXT_INSTALAR_ANDROID='No Android: no menu do Chrome, toque em Instalar app.';
-// função comoInstalar: recebe se o app já está instalado, qual é o celular (qualCelular) e se o navegador ofereceu o
-// convite de instalar, e devolve o que a seção mostra: 'botao' ("Instalar", que abre o convite; só no Android),
-// 'iphone' ou 'android' (o passo a passo) ou vazio (a seção some: já instalado, ou computador).
-function comoInstalar(instalado,celular,temConvite){
-  if(instalado)return '';
-  if(temConvite&&celular==='android')return 'botao';
-  return celular==='iphone'||celular==='android'?celular:'';
-}
-// função pintarInstalar: desenha a seção "Instalar no celular" de Ajustes, se a janela estiver aberta.
-function pintarInstalar(){
-  var secao=el('a-instalar');
-  if(!secao)return;
-  var como=comoInstalar(estaInstalado()||instaladoAgora,qualCelular(navigator.userAgent,navigator.maxTouchPoints),!!pedidoDeInstalar),
-    corpo=el('a-instalar-corpo');
-  secao.hidden=!como;
-  if(como==='botao'){
-    corpo.innerHTML='<button class="texto-btn" id="a-instalar-btn">Instalar</button>';
-    el('a-instalar-btn').onclick=function(){
-      var p=pedidoDeInstalar;
-      if(!p)return;
-      // o convite só pode ser usado uma vez: recusado, a seção volta ao passo a passo; aceito, some
-      pedidoDeInstalar=null;
-      try{p.prompt();}catch(e){pintarInstalar();aviso(TXT_INSTALAR_ANDROID);return;}
-      p.userChoice.then(function(r){if(r&&r.outcome==='accepted')instaladoAgora=true;pintarInstalar();},pintarInstalar);
-    };
-  }else corpo.innerHTML=como?'<p class="conta-txt">'+esc(como==='iphone'?TXT_INSTALAR_IPHONE:TXT_INSTALAR_ANDROID)+'</p>':'';
 }
 
 /* ===== shows ===== */
@@ -7352,9 +7292,6 @@ function modalAjustes(irParaCopias){
     '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
     '<div class="campo"><label for="a-quem">Quem é você?</label>'+
     '<button class="m-btn" id="a-quem" style="width:100%;border-color:var(--linha);color:var(--tinta)"></button></div>'+
-    // instalar na tela inicial (plano 02 da Fase 3): pintarInstalar decide o que aparece, e a seção some quando não há o
-    // que mostrar (app já instalado, computador sem convite do navegador)
-    '<div class="campo" id="a-instalar" hidden><label>Instalar no celular</label><div id="a-instalar-corpo"></div></div>'+
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
@@ -7419,7 +7356,6 @@ function modalAjustes(irParaCopias){
     pintarQuem();
     el('a-quem').onclick=function(){modalQuem(pintarQuem);};
     el('a-copiar').onclick=function(){copiarLista();};
-    pintarInstalar();
     if(el('a-copias'))pintarCopias(m);
     if(irParaCopias===true&&el('a-copias'))el('a-copias').scrollIntoView({block:'start'});
     // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
@@ -11220,21 +11156,11 @@ function verificar(){
       tReabrir=-1;
       caso('silêncio com nova tentativa já marcada: espera por ela',conexaoEmSilencio(),false);
     }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;}
-    // textoDaFaixa e qualCelular: regras das telas da T7
+    // textoDaFaixa: regra da tela da T7
     caso('faixa sem a hora do espelho',textoDaFaixa(0),'Sem conexão. Mostrando a última lista vista.');
     caso('faixa com a hora do espelho (23/12 às 14:32, hora local)',textoDaFaixa(new Date(2026,11,23,14,32).getTime()),
       'Sem conexão. Lista recebida em 23/12, 14:32.');
-    caso('iPhone',qualCelular('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',5),'iphone');
-    caso('iPad que se diz Mac, com toque: iPhone',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',5),'iphone');
-    caso('Mac sem toque: outro',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',0),'outro');
-    caso('Android',qualCelular('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',5),'android');
-    // telas da T7: "Instalar no celular", a faixa com a hora, o sinal do Palco e o aviso de versão nova
-    caso('instalar: já instalado, a seção some',comoInstalar(true,'android',true),'');
-    caso('instalar: com o convite do navegador, o botão',comoInstalar(false,'android',true),'botao');
-    caso('instalar: computador com o convite, a seção some',comoInstalar(false,'outro',true),'');
-    caso('instalar: iPhone, o passo a passo',comoInstalar(false,'iphone',false),'iphone');
-    caso('instalar: Android sem o convite, o menu do Chrome',comoInstalar(false,'android',false),'android');
-    caso('instalar: computador sem convite, a seção some',comoInstalar(false,'outro',false),'');
+    // telas da T7: a faixa com a hora, o sinal do Palco e o aviso de versão nova
     var gT7={versao:versaoNova,modo:modoAtual,janelas:Array.prototype.slice.call(el('modais').children),memoria:memoriaDeTeste};
     try{
       el('modais').innerHTML='';
