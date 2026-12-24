@@ -253,10 +253,11 @@ body.arrastando,body.arrastando *{cursor:col-resize}
 .letra-voz{font-family:var(--t-display);font-size:14px;font-weight:700;text-transform:uppercase;
   letter-spacing:.1em;margin-bottom:5px}
 .letra-txt{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;
-  font-size:var(--tam,21px);font-family:var(--t-texto)}
+  font-size:var(--tam,16px);font-family:var(--t-texto)}
 /* aba Cifra: desenhada por partes. Acordes e letra usam a mesma fonte de largura fixa e não encolhem espaços
-   (white-space:pre): a quebra é calculada em colunas pelo app (quebrarPar), para o acorde não sair de cima da sílaba */
-.cifra{font-family:var(--t-mono);font-size:calc(var(--tam,21px) * .74);line-height:1.45;padding-bottom:10px}
+   (white-space:pre): a quebra é calculada em colunas pelo app (quebrarPar), para o acorde não sair de cima da sílaba.
+   Letra e cifra têm o mesmo tamanho, o escolhido no A− e A+ (pedido de Manoela, 23/12/2026) */
+.cifra{font-family:var(--t-mono);font-size:var(--tam,16px);line-height:1.45;padding-bottom:10px}
 .cifra-ac,.cifra-le{white-space:pre}
 /* só rola para o lado se uma letra fora da fonte (um emoji, por exemplo) sair mais larga que a coluna dela */
 .cifra-par{overflow-x:auto}
@@ -5448,8 +5449,28 @@ function abrirLado(){
   // o primeiro quadro desenha o começo; no segundo a lista começa a encolher
   requestAnimationFrame(function(){requestAnimationFrame(function(){b.classList.remove('lado-entrando');});});
 }
-var abaAtual='letra', tamanho=21, tipoForm=null, formAntes=null;
-try{var tg=localStorage.getItem(CHAVE+':tam');if(tg)tamanho=Math.max(14,Math.min(42,parseInt(tg,10)||21));}catch(e){}
+// TAMANHOS_DO_TEXTO: os tamanhos da letra, da cifra e das notas na tela da música, os da escala do app; o A− e o A+
+// andam um passo nela (pedido de Manoela, 23/12/2026). O padrão é 16.
+var TAMANHOS_DO_TEXTO=[12,14,16,20,28,32];
+// função tamanhoDoTexto: recebe o tamanho guardado no aparelho e devolve o tamanho da escala a usar. Até 23/12/2026 o
+// aparelho guardava outra medida (de 14 a 42, com 21 de padrão, a letra nesse tamanho e a cifra a 74% dele): um valor
+// fora da escala é dessa época e vira o tamanho da escala mais perto da mesma proporção (21 vira 16), para quem já
+// tinha aumentado a letra continuar com ela maior. Sem valor, ou com valor que não é número, devolve o padrão.
+function tamanhoDoTexto(guardado){
+  var n=parseFloat(guardado);
+  if(!isFinite(n))return 16;
+  if(TAMANHOS_DO_TEXTO.indexOf(n)>=0)return n;
+  var alvo=n*16/21;
+  return TAMANHOS_DO_TEXTO.reduce(function(perto,t){return Math.abs(t-alvo)<Math.abs(perto-alvo)?t:perto;});
+}
+// função passoDoTamanho: recebe o tamanho atual e -1 (A−) ou +1 (A+) e devolve o tamanho vizinho na escala; nas pontas
+// fica onde está.
+function passoDoTamanho(atual,passo){
+  var i=TAMANHOS_DO_TEXTO.indexOf(tamanhoDoTexto(atual))+passo;
+  return TAMANHOS_DO_TEXTO[Math.max(0,Math.min(TAMANHOS_DO_TEXTO.length-1,i))];
+}
+var abaAtual='letra', tamanho=16, tipoForm=null, formAntes=null;
+try{tamanho=tamanhoDoTexto(localStorage.getItem(CHAVE+':tam'));}catch(e){}
 // A aba lembrada: cada aparelho guarda a última aba escolhida entre Letra e Cifra (quem toca quer sempre a Cifra,
 // quem canta, a Letra). Notas não é lembrada. abaDaSessao é a escolha feita com o app aberto: vale primeiro, para a
 // aba ser lembrada também quando o aparelho não deixa guardar (modo privado) ou está com a memória cheia (a gravação
@@ -6793,8 +6814,8 @@ el('m-editar').onclick=function(){
 };
 el('m-anterior').onclick=function(){irPara(-1);};
 el('m-proxima').onclick=function(){irPara(1);};
-el('m-menor').onclick=function(){tamanho=Math.max(14,tamanho-2);guardarTam();redesenharConteudo();};
-el('m-maior').onclick=function(){tamanho=Math.min(42,tamanho+2);guardarTam();redesenharConteudo();};
+el('m-menor').onclick=function(){tamanho=passoDoTamanho(tamanho,-1);guardarTam();redesenharConteudo();};
+el('m-maior').onclick=function(){tamanho=passoDoTamanho(tamanho,1);guardarTam();redesenharConteudo();};
 function guardarTam(){try{localStorage.setItem(CHAVE+':tam',String(tamanho));}catch(e){}}
 Array.prototype.forEach.call(el('m-abas').children,function(b){
   // o aparelho lembra a aba Letra ou Cifra para as próximas músicas (guardarAba não guarda Notas)
@@ -8488,6 +8509,14 @@ function verificar(){
   caso('tom curto: muda, não muda, só original, sem tom',
     [tomCurto({tomOriginal:'Am',tomShow:'Fm'}),tomCurto({tomOriginal:'Am',tomShow:'Am'}),tomCurto({tomOriginal:'G',tomShow:''}),tomCurto({})],
     ['Am→Fm','Am','G','']);
+  // letra e cifra no mesmo tamanho, na escala do app (pedido de Manoela, 23/12/2026)
+  caso('tamanho do texto: valor da escala fica; sem valor ou inválido é 16',
+    [12,'14',16,'20',28,32,null,'',undefined,'abc'].map(tamanhoDoTexto),[12,14,16,20,28,32,16,16,16,16]);
+  caso('tamanho do texto: valor da medida antiga vai para o mais perto na escala (21 era o padrão)',
+    ['21','23','25','15','17','41','42'].map(tamanhoDoTexto),[16,16,20,12,12,32,32]);
+  caso('tamanho do texto: A− e A+ andam um passo e param nas pontas',
+    [passoDoTamanho(16,1),passoDoTamanho(16,-1),passoDoTamanho(20,1),passoDoTamanho(32,1),passoDoTamanho(12,-1),passoDoTamanho(21,1)],
+    [20,14,28,32,12,20]);
   var duas=[{id:'leo',nome:'Leo',cor:'#3E6FA8'},{id:'mano',nome:'Manô',cor:'#C4557F'}];
   caso('status curto no treino: quantos marcaram e um tracinho por pessoa',
     statusCurto({situacao:'treino',treino:{mano:true}},duas),
