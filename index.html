@@ -4272,8 +4272,8 @@ function linhaMusica(it,num){
     '<span class="item-corpo"><span class="item-titulo">'+esc(it.titulo||'Sem título')+'</span>'+
     (it.artista?'<span class="item-sub">'+esc(it.artista)+'</span>':'')+
     (marcas.length?'<span class="marcas">'+esc(marcas.join(' · '))+'</span>':'')+'</span>'+
-    '<span class="item-artista">'+esc(it.artista||'—')+'</span>'+
-    '<span class="item-tom">'+(tom?'<span class="tom">'+esc(tom)+'</span>':'<span class="tom tom-sem"><span aria-hidden="true">—</span><span class="so-leitor">sem tom</span></span>')+'</span>'+
+    '<span class="item-artista">'+esc(it.artista||'-')+'</span>'+
+    '<span class="item-tom">'+(tom?'<span class="tom">'+esc(tom)+'</span>':'<span class="tom tom-sem"><span aria-hidden="true">-</span><span class="so-leitor">sem tom</span></span>')+'</span>'+
     '<span class="item-cantor">'+circulosDeCantor(it.cantores,2)+'</span>'+
     '<span class="item-status">'+statusCurto(it,estado.pessoas)+'</span>'+
     '<span class="item-notas">'+nota+'</span>';
@@ -5125,7 +5125,7 @@ function rotuloCurtoDaSituacao(l){
 // função valorDaCelula: recebe uma linha e um campo e devolve {html, texto, cru}: o que a célula mostra, o mesmo em
 // texto corrido (para o leitor de tela e o title) e o valor como está no banco (o que o campo de edição recebe).
 function valorDaCelula(l,campo){
-  var vago='<span class="vago">'+(comTabela.matches?'—':'vazio')+'</span>';
+  var vago='<span class="vago">'+(comTabela.matches?'-':'vazio')+'</span>';
   // quem canta e setlists podem ter várias etiquetas: "varios" avisa quem desenha a célula
   if(campo==='cantores'){
     // na tabela, o círculo com a inicial (o nome inteiro está no title e no aria-label do botão); no cartão, círculo e nome
@@ -5516,7 +5516,7 @@ function editarNaCelula(b,valorInicial){
   var inp=document.createElement(ehLista?'select':'input');
   inp.className='editor';
   inp.setAttribute('aria-label',campo==='titulo-item'?'Texto':nomeDaColuna(campo));
-  if(campo==='relevancia')inp.innerHTML=opcoes([['','—'],['1','1'],['2','2'],['3','3']],'');
+  if(campo==='relevancia')inp.innerHTML=opcoes([['','-'],['1','1'],['2','2'],['3','3']],'');
   // as opções de tom saem do valor de quando a célula abriu: se ele está fora da lista, continua sendo uma opção
   // mesmo depois de um redesenho, e sair sem escolher não troca nada
   if(ehTom)inp.innerHTML=htmlDasOpcoesDeTom(aberto);
@@ -6551,11 +6551,11 @@ function renderMusica(manter){
     // faixa com um dado por coluna: o tom (com os semitons quando muda) e quem canta, com o círculo e o nome
     var s=semitons(it),tom=tomCurto(it);
     var tomHtml=tom?'<span class="m-tom">'+esc(tom)+(it.tomOriginal&&it.tomShow&&s!==0?' <small>('+(s>0?'+':'')+s+')</small>':'')+'</span>':
-      '<span class="tom-sem">—<span class="so-leitor"> sem tom</span></span>';
+      '<span class="tom-sem"><span aria-hidden="true">-</span><span class="so-leitor">sem tom</span></span>';
     var quem=(it.cantores||[]).map(function(c){var p=pessoa(c);
       return p?'<span class="m-quem">'+circulosDeCantor([c]).replace('<span class="so-leitor">'+esc(p.nome)+'</span>','')+esc(p.nome)+'</span>':'';}).join('');
     var faixa=document.createElement('dl');faixa.className='m-faixa';
-    faixa.innerHTML='<div><dt>Tom</dt><dd>'+tomHtml+'</dd></div><div><dt>Cantor</dt><dd>'+(quem||'<span class="tom-sem">—</span>')+'</dd></div>';
+    faixa.innerHTML='<div><dt>Tom</dt><dd>'+tomHtml+'</dd></div><div><dt>Cantor</dt><dd>'+(quem||'<span class="tom-sem">-</span>')+'</dd></div>';
     d.appendChild(faixa);
     // os links guardados e "Adicionar cifra + letra" numa fileira só (plano 13); "CifraClub" só com o link guardado
     var links=document.createElement('div');links.className='m-links';
@@ -7662,10 +7662,10 @@ function textoDaLista(){
   l.push('');
   var n=0;
   estado.itens.forEach(function(it){
-    if(it.tipo==='pausa'){l.push('— '+(it.titulo||'Pausa')+' —');return;}
+    if(it.tipo==='pausa'){l.push('- '+(it.titulo||'Pausa')+' -');return;}
     n++;
     var p=[n+'. '+(it.titulo||'Sem título')];
-    if(it.artista)p.push('— '+it.artista);
+    if(it.artista)p.push('- '+it.artista);
     if(it.tomOriginal&&it.tomShow&&it.tomOriginal!==it.tomShow)p.push('('+it.tomOriginal+'→'+it.tomShow+')');
     else if(it.tomShow||it.tomOriginal)p.push('('+(it.tomShow||it.tomOriginal)+')');
     var c=(it.cantores||[]).map(function(x){var q=pessoa(x);return q?q.nome:'';}).filter(Boolean);
