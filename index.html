@@ -6511,6 +6511,62 @@ function gravarDaTabela(caminhos,txtFalha){
   repintarTabela();
   return Promise.resolve(true);
 }
+// Textos do "Salvar" (documento 11 da Fase 3)
+var TXT_RASCUNHO_SEM_CONEXAO='Sem conexão. O rascunho continua neste aparelho.';
+var TXT_SETLIST_APAGADO='Este setlist foi apagado.';
+var TXT_OUTRA_PESSOA_MUDOU='Outra pessoa mudou este setlist enquanto você organizava.';
+// salvandoRascunho: o "Salvar" está gravando; o botão fica parado até a resposta, e um segundo toque não grava de novo.
+var salvandoRascunho=false;
+// função perguntarConflito: ponto de ligação da janela "Outra pessoa mudou este setlist enquanto você organizava.",
+// com "Descartar" e "Salvar o meu" (tela na T9). Chama fazer('salvar') ou fazer('descartar'); fechar a janela não chama
+// nada, e a pessoa volta ao rascunho.
+// Provisório até a T9: o confirm() do navegador. OK é "Salvar o meu"; Cancelar fecha sem chamar nada, para o
+// provisório nunca descartar nem gravar sem a pessoa pedir (descartar continua possível no "Sair sem salvar?").
+function perguntarConflito(fazer){
+  if(window.confirm(TXT_OUTRA_PESSOA_MUDOU+'\n\nSalvar o meu?'))fazer('salvar');
+}
+// função salvarRascunho: o "Salvar" do Organizar. Grava todas as mudanças do rascunho do setlist aberto numa gravação só
+// (gravar, que recusa sem conexão e com o acesso tirado), apaga o rascunho, chama depois e avisa "Salvo.". depois é o
+// que fazer ao terminar; sem ele, volta para a Lista. Sem conexão, avisa e o rascunho fica. Setlist apagado: avisa,
+// apaga o rascunho e chama depois. Se outra pessoa mudou o setlist desde o começo do rascunho, pergunta antes
+// (perguntarConflito). Em falha, o rascunho continua inteiro, com o aviso de falha de hoje.
+function salvarRascunho(depois){
+  if(salvandoRascunho||!noRascunho())return;
+  depois=depois||function(){trocarModo('lista');};
+  var id=setlistDoOrganizar();
+  // função gravarAgora: confere de novo, com o banco e o rascunho de agora (a pergunta pode ter ficado aberta um
+  // tempo), e grava.
+  function gravarAgora(){
+    var r=lerRascunho(id);
+    // outra aba do aparelho já salvou ou descartou este rascunho
+    if(!mudancasDoRascunho(arvore,r)){apagarRascunho(id);depois();return;}
+    if(!conectado||navigator.onLine===false){aviso(TXT_RASCUNHO_SEM_CONEXAO);return;}
+    if(conflitoDoRascunho(arvore,r,id).apagado){apagarRascunho(id);depois();aviso(TXT_SETLIST_APAGADO);return;}
+    var c=caminhosParaSalvar(arvore,r,id);
+    // tudo o que mudou era de músicas ou itens que outra pessoa apagou: não há o que gravar
+    if(!Object.keys(c).length){apagarRascunho(id);depois();return;}
+    salvandoRascunho=true;pintarOrganizar();
+    gravar(c).then(function(ok){
+      salvandoRascunho=false;
+      if(!ok){pintarOrganizar();return;}
+      apagarRascunho(id);
+      depois();
+      aviso('Salvo.');
+    });
+  }
+  var r=lerRascunho(id);
+  if(mudancasDoRascunho(arvore,r)&&conectado&&navigator.onLine!==false){
+    var conflito=conflitoDoRascunho(arvore,r,id);
+    if(!conflito.apagado&&conflito.mudou){
+      perguntarConflito(function(escolha){
+        if(escolha==='salvar')gravarAgora();
+        else if(escolha==='descartar'){apagarRascunho(id);depois();}
+      });
+      return;
+    }
+  }
+  gravarAgora();
+}
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -11472,7 +11528,7 @@ function verificar(){
     var gTab={memoria:memoriaDeTeste,soNaMemoria:rascunhosSoNaMemoria,no:noOrganizar,modo:modoAtual,musica:el('tela-musica').hidden,
       telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,abertos:filtrosAbertosOrg,
       editando:editandoOrg,novas:novasOrg,html:el('o-corpo').innerHTML,apertado:ponteiroApertado,aoSoltar:repintarAoSoltar,
-      pintar:pintarOrganizar,pessoa:entrada.pessoa};
+      pintar:pintarOrganizar,pessoa:entrada.pessoa,conflito:perguntarConflito,salvando:salvandoRascunho};
     try{
       memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};ponteiroApertado=false;repintarAoSoltar=false;
       var rzPedidos=[];
@@ -11540,8 +11596,52 @@ function verificar(){
       caso('com o ponteiro apertado, o redesenho espera',[rzRepintou,repintarAoSoltar],[0,true]);
       ponteiroApertado=false;repintarAoSoltar=false;gravarDaTabela({'musicas/c/tomShow':'A'});
       caso('sem o ponteiro apertado, redesenha na hora',rzRepintou,1);
+      // "Salvar": o rascunho move Alfa (x4) para a primeira posição; o banco de mentira responde na hora
+      var rzSaiu=0,rzPerguntou=0,rzEscolha='',rzStatus=200;
+      var rzDepois=function(){rzSaiu++;};
+      perguntarConflito=function(fazer){rzPerguntou++;if(rzEscolha)fazer(rzEscolha);};
+      // função rzComeca: põe o banco e o rascunho do começo de cada caso
+      var rzComeca=function(){
+        arvore=org();apagarRascunho('S');gravarDaTabela(caminhosDoCampo('a','x4','ordem','1').caminhos);
+        rzPedidos.length=0;rzSaiu=0;rzPerguntou=0;rzEscolha='';rzStatus=200;conectado=true;salvandoRascunho=false;el('toast').hidden=true;
+      };
+      window.fetch=fetchDeMentira(function(){return [rzStatus,null];},rzPedidos);
+      rzComeca();
+      var rzMovido=lerRascunho('S').caminhos;
+      conectado=false;salvarRascunho(rzDepois);
+      caso('"Salvar" sem conexão: avisa, não grava e o rascunho fica',
+        [el('toast').textContent,rzPedidos.length,!!lerRascunho('S'),rzSaiu],['Sem conexão. O rascunho continua neste aparelho.',0,true,0]);
+      rzComeca();delete arvore.shows.S;delete arvore.itens.S;salvarRascunho(rzDepois);
+      caso('"Salvar" com o setlist apagado: avisa e apaga o rascunho',
+        [el('toast').textContent,rzPedidos.length,lerRascunho('S'),rzSaiu],['Este setlist foi apagado.',0,null,1]);
+      rzComeca();salvarRascunho(rzDepois);
+      caso('"Salvar" sem conflito: grava tudo numa gravação só, apaga o rascunho, avisa e sai',
+        [rzPedidos.length,rzPedidos[0]&&rzPedidos[0].metodo,rzPedidos[0]&&rzPedidos[0].corpo,lerRascunho('S'),el('toast').textContent,rzSaiu,rzPerguntou,
+         arvore.itens.S.x4.ordem],[1,'PATCH',rzMovido,null,'Salvo.',1,0,rzMovido['itens/S/x4/ordem']]);
+      rzComeca();arvore.itens.S.x2.ordem=5;salvarRascunho(rzDepois);
+      caso('outra pessoa moveu uma música: pergunta; fechar a janela volta ao rascunho',
+        [rzPerguntou,rzPedidos.length,!!lerRascunho('S'),rzSaiu],[1,0,true,0]);
+      rzEscolha='descartar';salvarRascunho(rzDepois);
+      caso('"Descartar" na pergunta: apaga o rascunho, não grava e sai',[rzPedidos.length,lerRascunho('S'),rzSaiu],[0,null,1]);
+      rzComeca();arvore.itens.S.x2.ordem=5;rzEscolha='salvar';salvarRascunho(rzDepois);
+      caso('"Salvar o meu": grava só o que eu mudei, e a mudança da outra pessoa continua',
+        [rzPedidos.length&&rzPedidos[0].corpo,arvore.itens.S.x4.ordem,arvore.itens.S.x2.ordem,lerRascunho('S'),rzSaiu],
+        [rzMovido,rzMovido['itens/S/x4/ordem'],5,null,1]);
+      rzComeca();rzStatus=500;salvarRascunho(rzDepois);
+      caso('falha ao gravar: o rascunho continua inteiro e o aviso de hoje aparece',
+        [rzPedidos.length,lerRascunho('S').caminhos,el('toast').textContent,rzSaiu,salvandoRascunho],[1,rzMovido,TXT_NAO_GUARDOU,0,false]);
+      // toque duplo: enquanto grava, "Salvar" não manda outra gravação
+      rzComeca();window.fetch=function(u,o){rzPedidos.push(o.method);return new Promise(function(){});};
+      salvarRascunho(rzDepois);salvarRascunho(rzDepois);
+      caso('toque duplo em "Salvar": grava uma vez só',[rzPedidos,salvandoRascunho],[['PATCH'],true]);
+      salvandoRascunho=false;window.fetch=fetchDeMentira(function(){return [rzStatus,null];},rzPedidos);
+      rzComeca();apagarRascunho('S');salvarRascunho(rzDepois);
+      caso('"Salvar" sem mudanças: sai sem gravar',[rzPedidos.length,rzSaiu],[0,1]);
+      rzComeca();salvarRascunho();
+      caso('"Salvar" volta para a Lista',[modoAtual,noOrganizar,lerRascunho('S')],['lista',false,null]);
     }finally{
       memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
+      perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;
       ponteiroApertado=gTab.apertado;repintarAoSoltar=gTab.aoSoltar;entrada.pessoa=gTab.pessoa;
       modoAtual=gTab.modo;noOrganizar=gTab.no;el('tela-musica').hidden=gTab.musica;el('tela-organizar').hidden=gTab.telaOrg;
       document.body.style.overflow=gTab.rolar;document.body.className=gTab.classes;filtrosAbertosOrg=gTab.abertos;
