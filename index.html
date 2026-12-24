@@ -2198,6 +2198,40 @@ function atualizarApp(){
   guardarLugar();
   location.reload();
 }
+// Regras das telas da T7 (a faixa com a hora e "Instalar no celular" em Ajustes), ainda sem tela.
+var TXT_SEM_CONEXAO_LISTA = 'Sem conexão. Mostrando a última lista vista.';
+// pedidoDeInstalar: o convite de instalar que o navegador oferece (Chrome do Android), guardado para o botão
+// "Instalar" de Ajustes; null quando o navegador não oferece.
+var pedidoDeInstalar = null;
+// função textoDaFaixa: recebe a hora (milissegundos) em que o aparelho recebeu a lista do banco (quandoDoEspelho) e
+// devolve o texto da faixa de sem conexão, com o dia e a hora; sem a hora (0), o texto de antes.
+function textoDaFaixa(quandoMs){
+  if(!quandoMs)return TXT_SEM_CONEXAO_LISTA;
+  var d=new Date(quandoMs);
+  function dois(n){return (n<10?'0':'')+n;}
+  return 'Sem conexão. Lista recebida em '+dois(d.getDate())+'/'+dois(d.getMonth()+1)+', '+dois(d.getHours())+':'+dois(d.getMinutes())+'.';
+}
+// função estaInstalado: diz se o app foi aberto pelo ícone da tela inicial. No iPhone o display-mode pode dar falso no
+// app instalado (bug 264218 do WebKit), por isso vale também o navigator.standalone, que só o Safari tem.
+function estaInstalado(){
+  function modo(m){try{return window.matchMedia('(display-mode: '+m+')').matches;}catch(e){return false;}}
+  return modo('standalone')||modo('fullscreen')||navigator.standalone===true;
+}
+// função qualCelular: recebe o userAgent e quantos toques a tela aceita ao mesmo tempo (navigator.maxTouchPoints) e
+// devolve 'iphone', 'android' ou 'outro'. O iPad se apresenta como Mac: um "Mac" com tela de toque conta como iPhone,
+// porque o passo a passo de instalar é o mesmo.
+function qualCelular(userAgent,toques){
+  var ua=String(userAgent||'');
+  if(/iPhone|iPad|iPod/.test(ua))return 'iphone';
+  if(/Android/.test(ua))return 'android';
+  if(/Macintosh/.test(ua)&&toques>0)return 'iphone';
+  return 'outro';
+}
+// o navegador oferece instalar: o convite automático dele não aparece (o app só convida em Ajustes) e fica guardado
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();
+  pedidoDeInstalar=e;
+});
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
@@ -10722,6 +10756,14 @@ function verificar(){
     caso('aberto há 10 s sem nenhum aviso: ainda espera',silencioDemais(T,0,T-10000),false);
     caso('último aviso há 50 s: sem conexão',silencioDemais(T,T-50000,T-100000),true);
     caso('último aviso há 30 s: conectado',silencioDemais(T,T-30000,T-100000),false);
+    // textoDaFaixa e qualCelular: regras das telas da T7
+    caso('faixa sem a hora do espelho',textoDaFaixa(0),'Sem conexão. Mostrando a última lista vista.');
+    caso('faixa com a hora do espelho (23/12 às 14:32, hora local)',textoDaFaixa(new Date(2026,11,23,14,32).getTime()),
+      'Sem conexão. Lista recebida em 23/12, 14:32.');
+    caso('iPhone',qualCelular('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',5),'iphone');
+    caso('iPad que se diz Mac, com toque: iPhone',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',5),'iphone');
+    caso('Mac sem toque: outro',qualCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15',0),'outro');
+    caso('Android',qualCelular('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36',5),'android');
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
