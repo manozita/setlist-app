@@ -379,9 +379,7 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   background:var(--papel);color:var(--tinta);border-color:var(--linha)}
 .modal .b-salvar{background:var(--brasa);color:#FFF}
 .modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
-/* texto corrido de uma seção de Ajustes ("Instalar no celular") */
-.conta-txt{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
-/* janela "Importar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Importar PDF" */
+/* janela "Adicionar cifra + letra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Importar PDF" */
 .colar-musica{margin:0 0 8px;font-size:16px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .colar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
 .colar-acoes .texto-btn{flex:1 1 auto;display:grid;place-items:center;text-decoration:none;color:var(--tinta)}
@@ -1694,7 +1692,7 @@ setInterval(function(){
   if(conexaoEmSilencio()){perderConexao();ouvirBanco();}
 },15000);
 
-/* ===== sem internet e instalar ===== */
+/* ===== sem internet ===== */
 // O service worker (sw.js, plano 02 da Fase 3) guarda a página para ela abrir sem rede e, quando o app publicado
 // muda, guarda a versão nova para a próxima abertura e avisa a página. O repertório continua no espelho do aparelho.
 // versaoNova: a versão nova do app já chegou e entra na próxima abertura (o aviso "Versão nova do app.": pintarVersaoNova).
@@ -2738,10 +2736,6 @@ function mudarSituacao(idMusica,nova,confirmado){
   if(p.bloqueio)return {bloqueio:p.bloqueio};
   if(p.pergunta&&!confirmado)return {pergunta:p.pergunta};
   return {gravou:gravarDaTabela(p.caminhos,TXT_NAO_GUARDOU_CURTO)};
-}
-// função filtrarPorSituacao: recebe uma lista de músicas e uma situação e devolve só as que estão nela.
-function filtrarPorSituacao(lista,situacao){
-  return lista.filter(function(m){return situacaoDe(m)===situacao;});
 }
 // função modalQuem: janela "Quem é você?", com os nomes dos integrantes. depois roda quando alguém é escolhido.
 function modalQuem(depois){
@@ -10519,9 +10513,6 @@ function verificar(){
   a=aplicarEvento(a,'patch','/',pedidoDeSituacao(a.musicas.i05,cinco,'i05','treino').caminhos);
   caso('de pronta de volta para treino, as marcações são as mesmas',[a.musicas.i05.situacao,a.musicas.i05.treino],
     ['treino',{mano:true,leo:true}]);
-  var tres=[{id:'a',situacao:'treino',treino:{mano:true}},{id:'b',situacao:'treino',treino:{leo:true}},{id:'c',situacao:'pronta',treino:{}},
-    {id:'d',situacao:'ensaio'}];
-  caso('filtro por ensaio',filtrarPorSituacao(tres,'ensaio').map(function(m){return m.id;}),['d']);
   caso('música nova nasce em treino, sem ninguém marcado',
     [registroDeMusica({titulo:'Nova'}).situacao,registroDeMusica({titulo:'Nova'}).treino],['treino',undefined]);
   caso('quem saiu da banda deixa de ser "quem sou"',[quemValido('leo',cinco),quemValido('saiu',cinco),quemValido('',cinco)],['leo','','']);
@@ -11340,7 +11331,7 @@ function verificar(){
     }
 
 
-    // sem internet e instalar (plano 02 da Fase 3)
+    // sem internet (plano 02 da Fase 3)
     // deveAvisarVersao: o aviso de versão nova só aparece fora do Palco, sem janela e sem formulário abertos
     caso('versão nova no Palco: não avisa',deveAvisarVersao({versaoNova:true,palco:true,janela:false,editando:false}),false);
     caso('versão nova com janela aberta: não avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:true,editando:false}),false);
