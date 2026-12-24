@@ -1659,8 +1659,10 @@ setInterval(function(){
 /* ===== entrada ===== */
 // Login pelo Firebase Authentication, chamado com fetch, sem biblioteca (plano 01 da Fase 3). A entrada fica guardada
 // no aparelho: o token de renovação não vence por tempo, então o app nunca pede a senha de novo por tempo passado.
-// CHAVE_API: a chave da web do projeto do Firebase. Não é senha: identifica o projeto; quem protege são as regras do banco.
-var CHAVE_API = ''; // pendente de validação: Manoela passa a chave da web do projeto
+// CHAVE_API: a chave da web do projeto setlist-app-db (app web "Setlist App"). Não é segredo: identifica o projeto, e a
+// proteção dos dados vem das regras do banco (firebase.google.com/docs/projects/api-keys). O Firebase já a criou
+// limitada aos serviços dele.
+var CHAVE_API = 'AIzaSyCVP_6AZJBsEOx_4ApuQWrDanLIOaNgKGM';
 var AUTH = 'https://identitytoolkit.googleapis.com/v1/accounts:';
 var RENOVAR = 'https://securetoken.googleapis.com/v1/token?key=';
 // CHAVE_ENTRADA: {uid, email, pessoa, token, renovacao, venceEm} de quem entrou neste aparelho
@@ -1944,8 +1946,19 @@ function apagarDoAparelho(){
 var CORES_DE_PESSOA=['#E05A47','#2E8B8B','#C9962A','#7B5EA7','#4A7FBF','#4F9153','#D4719B','#8A6E52'];
 var TXT_JA_LIBERADO='Este e-mail já está liberado.';
 // TXT_CONTA_FORA: o e-mail já tem conta no Firebase, mas sem registro em acesso (conta criada fora do app, ou uma
-// liberação que criou a conta e não gravou, num app que já foi fechado). Sem servidor, o app não acha o uid: só o console.
+// liberação que criou a conta e não gravou, num app que já foi fechado). Sem servidor, o app não acha o uid: no console,
+// apaga-se a conta em Authentication e libera-se de novo pelo app (nunca gravar acesso para uma conta que o app não criou:
+// qualquer pessoa pode criar uma conta com o e-mail de um integrante, e quem a criou conhece a senha).
 var TXT_CONTA_FORA='Não deu para liberar este e-mail.';
+// Limite diário de e-mails de senha do Firebase (150 por dia no plano grátis, firebase.google.com/docs/auth/limits). O código exato não foi confirmado
+// (RESET_PASSWORD_EXCEED_LIMIT ou QUOTA_EXCEEDED): os dois valem. "Esqueci a senha" não usa estes textos, de propósito.
+var LIMITES_DE_EMAIL=['RESET_PASSWORD_EXCEED_LIMIT','QUOTA_EXCEEDED'];
+var TXT_EMAIL_LIMITE='E-mail não enviado: limite do dia. Tente amanhã.';
+var TXT_LIBERADO_LIMITE='Liberado, mas o e-mail não saiu: limite do dia. Mande de novo amanhã.';
+// função ehLimiteDeEmail: diz se o código da recusa do Firebase é o limite diário de e-mails.
+function ehLimiteDeEmail(codigo){
+  return LIMITES_DE_EMAIL.indexOf(codigo)>=0;
+}
 // contasSemRegistro: {e-mail: uid} das contas que este app criou ao liberar e não conseguiu gravar em acesso. Uma nova
 // tentativa de liberar o mesmo e-mail, enquanto o app está aberto, usa o uid guardado aqui em vez de cair em TXT_CONTA_FORA.
 var contasSemRegistro = {};
@@ -2037,7 +2050,8 @@ function liberar(email,pessoa){
     return gravarAcessoComTentativas(c,TENTATIVAS_DE_LIBERAR).then(function(){
       delete contasSemRegistro[chave];
       aplicarDaRaiz(c);
-      return mandarEmailDeNovo(email).then(function(){return {uid:uid,mandou:true};},function(){return {uid:uid,mandou:false};});
+      return mandarEmailDeNovo(email).then(function(){return {uid:uid,mandou:true};},
+        function(codigo){return {uid:uid,mandou:false,limite:ehLimiteDeEmail(codigo)};});
     },function(codigo){
       // a conta pode já existir: a próxima tentativa, com o app aberto, reaproveita o uid
       contasSemRegistro[chave]=uid;
@@ -2068,6 +2082,7 @@ function aplicarDaRaiz(caminhos){
 // função erroDeLiberar: recebe o código da recusa de liberar, mandar o e-mail ou tirar o acesso e devolve o aviso.
 function erroDeLiberar(codigo){
   if(codigo==='JA_LIBERADO')return TXT_JA_LIBERADO;
+  if(ehLimiteDeEmail(codigo))return TXT_EMAIL_LIMITE;
   if(codigo==='CONTA_FORA'||codigo==='EMAIL_EXISTS')return TXT_CONTA_FORA;
   if(codigo==='SEM_CONEXAO')return TXT_SEM_CONEXAO;
   return TXT_NAO_GUARDOU_CURTO;
@@ -7571,7 +7586,7 @@ function modalLiberar(semEmail,depois){
       b.disabled=true;
       liberar(email,escolha.value===NOVO_INTEGRANTE?{id:novoId(),nome:nome}:{id:escolha.value}).then(function(r){
         m.remove();
-        aviso(r.mandou?textoDeEmailMandado(email):TXT_LIBERADO_SEM_EMAIL);
+        aviso(r.mandou?textoDeEmailMandado(email):r.limite?TXT_LIBERADO_LIMITE:TXT_LIBERADO_SEM_EMAIL);
         depois();
       },function(codigo){
         b.disabled=false;
@@ -10823,6 +10838,19 @@ function verificar(){
           caso('conta sem registro: não deu para liberar, sem gravar',[motivo,erroDeLiberar(motivo),pedidos.filter(function(x){return x.metodo==='PATCH';}).length],
             ['CONTA_FORA','Não deu para liberar este e-mail.',0]);
           caso('o texto de já liberado continua para o registro ativo',erroDeLiberar('JA_LIBERADO'),'Este e-mail já está liberado.');
+          // limite diário de e-mails: os dois códigos possíveis dão o texto do limite; outro erro continua como antes
+          caso('mandar o e-mail de novo no limite do dia',[erroDeLiberar('RESET_PASSWORD_EXCEED_LIMIT'),erroDeLiberar('QUOTA_EXCEEDED'),erroDeLiberar('OUTRO')],
+            ['E-mail não enviado: limite do dia. Tente amanhã.','E-mail não enviado: limite do dia. Tente amanhã.',TXT_NAO_GUARDOU_CURTO]);
+          caso('o texto de liberado sem e-mail por limite',TXT_LIBERADO_LIMITE,'Liberado, mas o e-mail não saiu: limite do dia. Mande de novo amanhã.');
+          pedidos.length=0;liberou=null;
+          respostas={'signUp':[200,{idToken:'tok-novo',refreshToken:'ren-novo',localId:'u-lim',expiresIn:'3600'}],'/.json':[200,{}],
+            'sendOobCode':[400,{error:{message:'RESET_PASSWORD_EXCEED_LIMIT'}}]};
+          liberar('lim@banda.test',{id:'mano'}).then(function(r){liberou=r;});
+          caso('liberado, mas o e-mail parou no limite do dia',liberou,{uid:'u-lim',mandou:false,limite:true});
+          respostas['sendOobCode']=[500,{error:{message:'INTERNAL'}}];liberou=null;
+          respostas['signUp']=[200,{idToken:'tok-novo',refreshToken:'ren-novo',localId:'u-lim2',expiresIn:'3600'}];
+          liberar('lim2@banda.test',{id:'mano'}).then(function(r){liberou=r;});
+          caso('liberado, mas o e-mail não saiu por outro motivo',liberou,{uid:'u-lim2',mandou:false,limite:false});
           // conta criada e a gravação falha uma vez: tenta de novo na hora
           var nPatch=0;
           window.fetch=fetchDeMentira(function(url,o){
