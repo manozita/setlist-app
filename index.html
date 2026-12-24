@@ -6321,6 +6321,39 @@ function juntarCaminhos(caminhos,novos){
   });
   return c;
 }
+// função valorNoCaminho: recebe uma árvore e um caminho ("musicas/i05/tomShow") e devolve o valor que está lá, ou null
+// se não há nada (o banco não guarda campo vazio).
+function valorNoCaminho(arv,caminho){
+  var v=arv;
+  String(caminho||'').split('/').filter(Boolean).forEach(function(p){v=ehMapa(v)&&tem(v,p)?v[p]:null;});
+  return v===undefined?null:v;
+}
+// função rascunhoNovo: recebe a árvore do banco e o id de um setlist e devolve o rascunho vazio dele, com a hora em que
+// começou e a lista do setlist como estava (itensNoInicio), para o "Salvar" saber se alguém mudou a lista depois.
+function rascunhoNovo(arv,idShow){
+  return {comecou:Date.now(),itensNoInicio:clonar(valorNoCaminho(arv,'itens/'+idShow)),caminhos:{},antes:{}};
+}
+// função rascunhoCom: recebe um rascunho, a árvore do banco e os caminhos de uma gravação e devolve o rascunho novo,
+// sem mexer no que recebeu. Em "antes" fica o valor do banco de cada caminho, guardado só na primeira vez que ele entra:
+// é o que a pessoa viu, e o "Salvar" compara com o banco para saber se outra pessoa mexeu no mesmo lugar.
+function rascunhoCom(rascunho,arv,novos){
+  var r=clonar(rascunho);
+  Object.keys(novos||{}).forEach(function(k){
+    // já está no rascunho, ou dentro de um caminho que já está: o valor de antes já foi guardado
+    if(tem(r.caminhos,k)||Object.keys(r.caminhos).some(function(p){return k.indexOf(p+'/')===0;}))return;
+    var antes=clonar(valorNoCaminho(arv,k));
+    // os caminhos de dentro dele saem do rascunho (juntarCaminhos): o "antes" deles entra no dele, para continuar
+    // valendo o que a pessoa viu, e não o que outra pessoa mudou depois
+    Object.keys(r.antes).forEach(function(p){
+      if(p.indexOf(k+'/')!==0)return;
+      antes=porNoCaminho(antes,p.slice(k.length+1).split('/'),clonar(r.antes[p]));
+      delete r.antes[p];
+    });
+    r.antes[k]=antes;
+  });
+  r.caminhos=juntarCaminhos(r.caminhos,novos);
+  return r;
+}
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -10083,6 +10116,30 @@ function verificar(){
     juntarCaminhos({'a/b':1,'a/c':2,'a/bc':3},{'a/b':4}),{'a/b':4,'a/c':2,'a/bc':3});
   var rzBase={'a/b':1};juntarCaminhos(rzBase,{a:{c:2}});
   casoIgual('rascunho: juntar não muda os caminhos que recebeu',rzBase,{'a/b':1});
+  caso('valor num caminho da árvore',[valorNoCaminho(org(),'musicas/c/tomShow'),valorNoCaminho(org(),'musicas/d/tomShow'),
+    valorNoCaminho(org(),'musicas/z/tomShow'),valorNoCaminho(null,'musicas')],['Fm',null,null,null]);
+  var rzR0=rascunhoNovo(org(),'S');
+  casoIgual('rascunho novo guarda a lista do setlist de quando começou',
+    [rzR0.itensNoInicio,rzR0.caminhos,rzR0.antes,typeof rzR0.comecou],[org().itens.S,{},{},'number']);
+  caso('rascunho novo de setlist sem lista',rascunhoNovo(org(),'Z').itensNoInicio,null);
+  var rzR1=rascunhoCom(rzR0,org(),{'musicas/c/tomShow':'G'});
+  casoIgual('o valor do banco entra em "antes" quando o caminho entra',[rzR1.caminhos,rzR1.antes],
+    [{'musicas/c/tomShow':'G'},{'musicas/c/tomShow':'Fm'}]);
+  casoIgual('rascunhoCom não muda o rascunho que recebeu',rzR0.caminhos,{});
+  var rzArv=org();rzArv.musicas.c.tomShow='E';
+  var rzR2=rascunhoCom(rzR1,rzArv,{'musicas/c/tomShow':'A'});
+  casoIgual('"antes" fica com o valor da primeira vez',[rzR2.caminhos,rzR2.antes],[{'musicas/c/tomShow':'A'},{'musicas/c/tomShow':'Fm'}]);
+  // o texto da pausa mudou no rascunho; outra pessoa mudou o mesmo texto; depois a pausa sai: o "antes" do item inteiro
+  // é o banco de agora com o texto que a pessoa viu
+  rzR1=rascunhoCom(rzR0,org(),{'itens/S/x3/titulo':'Fim'});
+  rzArv=org();rzArv.itens.S.x3.titulo='Outra';rzArv.itens.S.x3.notas='n';
+  rzR2=rascunhoCom(rzR1,rzArv,{'itens/S/x3':null});
+  casoIgual('caminho que engole outros: o "antes" deles entra no dele',[rzR2.caminhos,rzR2.antes],
+    [{'itens/S/x3':null},{'itens/S/x3':{tipo:'pausa',ordem:3,titulo:'Pausa',notas:'n'}}]);
+  rzR1=rascunhoCom(rzR0,org(),{'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Pausa',notas:''}});
+  rzR2=rascunhoCom(rzR1,org(),{'itens/S/n1/titulo':'Fim'});
+  casoIgual('caminho dentro de outro do rascunho não ganha "antes" próprio',[rzR2.caminhos,rzR2.antes],
+    [{'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Fim',notas:''}},{'itens/S/n1':null}]);
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g4={pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao};
