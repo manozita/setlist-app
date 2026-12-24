@@ -1,4 +1,6 @@
 # Plano técnico: App sem internet e instalável no celular
+
+> Mudado em 24/12/2026 pelo plano 13 (front mais direto): "Instalar no celular" saiu dos Ajustes, com o convite do navegador e o passo a passo. O app continua funcionando sem internet; o `sw.js` e o manifesto não mudaram. Ver [13-front-mais-direto-plano.md](13-front-mais-direto-plano.md).
 Planejamento: [02-app-sem-internet.md](02-app-sem-internet.md) · Entrega: Fase 3 · Sem internet (02) · Atualizado em 24/12/2026
 
 Plano escrito em 24/12/2026 pela sessão "[10] Execução da Fase 3", com a regra de Manoela para esta execução: seguir sempre a opção recomendada. As escolhas marcadas "(escolhida pela recomendação)" ficam pendentes de validação (Manoela). Planejado junto com o plano do login (01): o service worker guarda só os arquivos do app, nunca o repertório, então "Sair" e acesso tirado não têm nada dele a apagar.

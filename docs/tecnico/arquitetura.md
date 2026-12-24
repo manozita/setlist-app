@@ -205,6 +205,16 @@ Plano: `docs/funcionalidades/fase-3/11-organizar-com-salvar-plano.md`. Branch `f
 - Aparelho que não deixa guardar: o rascunho fica em `rascunhosSoNaMemoria` enquanto o app está aberto, com o aviso "Não deu pra guardar o rascunho neste aparelho." uma vez por uso. Outra aba muda o rascunho: o evento `storage` redesenha o Organizar.
 - Publicação: o banco não muda. Aparelho com a versão antiga continua gravando na hora.
 
+## Fase 3: front mais direto (plano 13, construído em 24/12/2026)
+Plano: `docs/funcionalidades/fase-3/13-front-mais-direto-plano.md`. Branch `fase-3-13-front-mais-direto`, cortada da `main` com o #14. Vem do mockup aprovado por Manoela (canvas "Setlist App · front atual"). O formato do banco e as chaves do aparelho não mudam.
+- Filtros: seção nova `filtros`. Um estado só, `filtrosVazios()` = `{cantores, status, tem, soFora}`, e uma regra só, `passaNosFiltros(m, f)` (entre tipos "e", dentro do tipo "ou", tipo vazio não filtra), para a Lista (`filtrosLista`), o Organizar e Todas as músicas (`filtrosOrg`). Saíram os filtros de gênero, de setlist e "Minhas pendências".
+- Pendências: saiu inteira (botão, contador, filtro e a seção `pendências no menu`); `irParaALista` foi para `índice dos blocos`. O tipo Cantor/Musicista continua.
+- Blocos: o número é calculado pela ordem (`numerosDosBlocos`), nunca guardado nem tirado do nome. No menu lateral, os blocos embaixo de "Lista" recolhem por uma seta (não lembrada).
+- Bloco do índice com música aberta entre 720 e 1100 px: `fecharMusicaQueCobre()` fecha a música que cobre a Lista (passando por `podeSairDoForm`), também no ramo do Organizar.
+- Tutorial: `abrirDemo(eu, inicio, soEste)` põe a camada `#demo-tutorial` sobre a tela de verdade; o toque é pego pela camada e a ação de verdade nunca roda. `PASSOS_AJUDA` tem `curto` e o alvo de cada passo (`alvoNaTela`). Os cartões da Ajuda chamam a demonstração de um passo só (`soEste`), sem gravar `tutorialVisto`.
+- Ajustes: lista curta ("Quem é você?", Banda, Cópia de segurança, Copiar lista); janelas novas "Banda" e "Cópia de segurança". "Instalar no celular" saiu com o convite do navegador. "Colar várias" fica em Todas as músicas, em "Adicionar cifras + letras".
+- Texto: "Treino" no lugar de "Treino individual"; o travessão saiu dos textos do app (vazio é "-").
+
 ## Verificações
 Aprovado por Manoela em 22/12/2026:
 - Caso de regra — uma seção `/* ===== verificações ===== */` no fim do script, com uma função `verificar()` que roda os casos (entrada e saída esperada) e devolve a lista dos que falharam. Roda digitando `setlistVerificar()` no console do navegador — prova a lógica sem ferramenta nova e funciona também no celular.

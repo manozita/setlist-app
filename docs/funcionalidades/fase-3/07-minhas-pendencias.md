@@ -1,4 +1,6 @@
 # Minhas pendências e tipo de integrante
+
+> Desfeito em parte em 24/12/2026 pelo plano 13 (front mais direto): saíram o botão Pendências, o contador e o filtro Minhas pendências. O tipo Cantor/Musicista e a regra de quem participa do treino continuam. Ver [13-front-mais-direto-plano.md](13-front-mais-direto-plano.md).
 Fase 3 — Pronto para a banda · Etapa: Com o architect · Atualizado em 24/12/2026
 
 Decisões de Manoela em 23/12/2026: "Pendências" é um 4º botão, com o número, no menu de baixo do celular (muda a decisão do documento 11, que deixava só seletor, Palco e Lista). Cada integrante é Cantor, Musicista ou os dois. Quem é só Cantor não tem pendência nas músicas em que não canta, porque não participa delas; Musicista sempre participa. A contagem do treino segue a mesma regra. O tipo é escolhido no primeiro acesso (login) e muda em Ajustes. Em "quem canta" só aparecem os cantores. Manô e Leo são Cantor; os outros integrantes de hoje, Musicista. As opções marcadas com (rec.) foram escolhidas pela recomendação em 24/12/2026, com a aprovação geral de Manoela relatada pela sessão "Orquestrar chats e subchats [08] e [09]": pendente de validação (Manoela).
