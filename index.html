@@ -206,6 +206,8 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   letter-spacing:.1em;color:var(--tinta);white-space:nowrap}
 .pausa-risco{flex:1;border-top:2px dashed var(--linha-forte)}
 .bloco{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:21px 0 6px;width:100%}
+/* o número do bloco no setlist (numerosDosBlocos), pequeno, antes do nome, na Lista e no Organizar */
+.bloco-num{font-family:var(--t-texto);font-size:12px;font-weight:700;letter-spacing:0;margin-right:6px}
 .bloco-txt{font-family:var(--t-display);font-size:16px;font-weight:700;text-transform:uppercase;
   letter-spacing:.12em;color:var(--brasa);text-align:left;padding:0}
 .vazio{padding:36px 0;text-align:center;color:var(--tinta2);font-size:14px;line-height:1.5}
@@ -559,9 +561,12 @@ button.treino-linha.eu{border-color:var(--tinta)}
   padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(var(--toque) + 31px + env(safe-area-inset-bottom,0px))}
 /* os espaços desta tela saem de uma escala só: 4, 8, 12, 16 e 24 px */
 .org-topo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-block:16px 12px}
-/* ações da área, em cima da tabela: "+ Músicas", "+ Pausa", "+ Bloco" e o filtro "fora das regras" */
-/* no celular as ações ficam numa grade de três colunas iguais; no computador, numa fileira (bloco @media no fim) */
+/* ações da área, em cima da tabela: "+ Músicas", "+ Pausa" e "+ Bloco", numa grade de três colunas iguais, e os filtros
+   embaixo; no computador, ações e filtros numa fileira só, todos da mesma largura (bloco @media no fim) */
 .org-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;margin-bottom:12px}
+.area-musicas .org-acoes{display:none}
+/* "n fora das regras": numa linha embaixo da fileira, só quando há música fora das regras do setlist */
+.org-fora{display:block;margin-bottom:12px}
 .org-acoes .forte,.org-salvar .forte{flex:1 1 auto;background:var(--brasa);color:var(--cartao);border-color:var(--brasa);font-weight:700}
 /* "Cancelar" e "Salvar" do Organizar de um setlist: no alto, à direita do título */
 .org-salvar{display:flex;gap:8px;margin-left:auto}
@@ -857,16 +862,11 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .m-rolagem>*{max-width:680px;margin-inline:auto}
   /* no computador a tabela ocupa a largura toda */
   #tela-organizar>.gutter,#tela-palco>.gutter{padding-inline:24px}
-  .org-acoes{display:flex;flex-wrap:wrap}
-  /* no computador a contagem é uma faixa compacta, à esquerda */
-  .org-contagem{grid-template-columns:repeat(auto-fit,72px);justify-content:start}
-  .org-acoes .forte{flex:0 0 auto}
-  /* em "Todas as músicas" a fileira de ações só tem a fila "Cifras" */
-  .area-musicas .org-acoes>:not(#o-cifras){display:none}
-  /* e o "Cifras" fica na mesma fileira dos filtros, em vez de sozinho numa linha acima deles (pedido de Manoela,
-     23/12/2026) */
-  .area-musicas .org-barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
-  .area-musicas .org-barra>*{margin-bottom:0}
+  /* as três ações e os três filtros numa fileira, até a borda: cada grupo com o mesmo espaço, então os seis têm a
+     mesma largura. A contagem por pessoa também vai até a borda, em colunas iguais, como no celular (decisão 18) */
+  .org-barra{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .org-barra>.org-acoes,.org-barra>.org-filtros{flex:1 1 0;min-width:0;margin:0}
+  .area-musicas .org-barra>.org-acoes{display:none}
 }
 @media(min-width:1100px){
   /* lista e música lado a lado, só no modo Lista: menu, lista e música. 1100 px é a menor largura em que as três
@@ -1007,7 +1007,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
         <h2 class="titulo-show" id="o-titulo">Organizar</h2>
         <p class="sub-show" id="o-resumo"></p>
       </div>
-      <button class="texto-btn" id="o-editar" hidden>Editar setlist</button>
       <button class="texto-btn" id="o-ir" hidden></button>
       <div class="org-salvar" id="o-salvar-acoes" hidden><button class="texto-btn" id="o-cancelar">Cancelar</button><button class="texto-btn forte" id="o-salvar">Salvar</button></div>
     </header>
@@ -1016,11 +1015,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn forte" id="o-musicas" hidden>+ Músicas</button>
       <button class="texto-btn" id="o-pausa" hidden>+ Pausa</button>
       <button class="texto-btn" id="o-bloco" hidden>+ Bloco</button>
-      <button class="texto-btn" id="o-cifras" hidden>Cifras</button>
-      <button class="texto-btn" id="o-fora" aria-pressed="false" hidden></button>
     </div>
     <div class="filtros org-filtros" id="o-filtros" role="group" aria-label="Filtros"></div>
     </div>
+    <button class="texto-btn org-fora" id="o-fora" aria-pressed="false" hidden></button>
     <div class="org-contagem" id="o-contagem"></div>
     <div class="org-nova" id="o-nova" hidden>
       <input id="o-nome" aria-label="Nova música" placeholder="Nova música" autocomplete="off">
@@ -4155,16 +4153,18 @@ function pintarFiltrosLista(){
 function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
   var ol=el('lista');ol.innerHTML='';
-  var n=0,vistos=0;
+  // nb: o número do bloco no setlist, contado antes da busca e dos filtros, como o das músicas
+  var n=0,nb=0,vistos=0;
   estado.itens.forEach(function(it){
     if(it.tipo==='musica')n++;
+    if(it.tipo==='bloco')nb++;
     var num=it.tipo==='musica'?n:null;
     if(busca&&((it.titulo||'')+' '+(it.artista||'')).toLowerCase().indexOf(busca)<0)return;
     // com qualquer filtro ligado só aparecem músicas: blocos e pausas somem
     if(temFiltro(filtrosLista)&&(it.tipo!=='musica'||!passaNosFiltros(it,filtrosLista)))return;
     vistos++;
     ol.appendChild(it.tipo==='musica'?linhaMusica(it,num):
-                   it.tipo==='bloco'?linhaBloco(it):linhaPausa(it));
+                   it.tipo==='bloco'?linhaBloco(it,nb):linhaPausa(it));
   });
   if(!vistos){
     var li=document.createElement('li');li.className='vazio';
@@ -4307,11 +4307,12 @@ function linhaPausa(it){
   li.appendChild(row);return li;
 }
 
-function linhaBloco(it){
+// função linhaBloco: recebe um bloco e o número dele no setlist e devolve a linha da Lista: o número pequeno e o nome.
+function linhaBloco(it,num){
   var li=document.createElement('li');li.dataset.id=it.id;
   var row=document.createElement('div');row.className='bloco';
   var b=document.createElement('button');b.className='bloco-txt';
-  b.textContent=it.titulo||'Bloco';
+  b.innerHTML=(num?'<span class="bloco-num" aria-hidden="true">'+num+'</span>':'')+esc(it.titulo||'Bloco');
   b.onclick=function(){abrirMusica(it.id);};
   row.appendChild(b);
   li.appendChild(row);return li;
@@ -5220,11 +5221,14 @@ function botaoCurto(l,campo){
     'aria-label="'+esc(nome+' de '+(l.titulo||'Sem título')+': '+texto)+'">'+
     '<span class="rot">'+esc(nome)+'</span><span>'+html+'</span></button>';
 }
-// função botaoDoItem: devolve o botão com o texto de um bloco ou de uma pausa; tocar nele edita o texto.
+// numerosOrg: o número de cada bloco do setlist do Organizar ({idDoItem: n}), calculado a cada redesenho (pintarOrganizar).
+var numerosOrg={};
+// função botaoDoItem: devolve o botão com o texto de um bloco (com o número dele) ou de uma pausa; tocar nele edita o texto.
 function botaoDoItem(l){
-  var texto=l.titulo||(l.tipo==='bloco'?'Bloco':'Pausa');
+  var texto=l.titulo||(l.tipo==='bloco'?'Bloco':'Pausa'),num=l.tipo==='bloco'&&numerosOrg[l.idItem];
   return '<button class="cel" data-campo="titulo-item" data-chave="'+esc(l.idItem+'|titulo-item')+'" data-valor="'+esc(l.titulo)+'" '+
     'title="'+esc(texto)+'" aria-label="'+esc((l.tipo==='bloco'?'Bloco':'Pausa')+': '+texto)+'">'+
+    (num?'<span class="bloco-num" aria-hidden="true">'+num+'</span>':'')+
     '<span class="cel-txt">'+(l.tipo==='pausa'?'⏸ ':'')+esc(texto)+'</span></button>';
 }
 // função botaoDeTirar: devolve o botão que tira a linha do setlist num toque: "Tirar" na música (ela continua no banco)
@@ -5429,7 +5433,7 @@ function pintarOrganizar(){
   el('o-titulo').textContent=banco?'Todas as músicas':'Organizar';
   el('o-resumo').textContent=banco?contagemDeMusicas(doBanco)
     :(show?resumoDoOrganizar(estado.show.nome||'Setlist App',contarMusicas(arv,show),estado.show.regras,arv):'');
-  el('o-editar').hidden=el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
+  el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
   el('o-ir').hidden=!banco||!idShowAberto;
   el('o-ir').textContent='Organizar o setlist '+(estado.show.nome||'Setlist App');
   // "Cancelar" e "Salvar" só no Organizar de um setlist ("Todas as músicas" grava na hora); "Salvar" parado enquanto grava
@@ -5438,13 +5442,8 @@ function pintarOrganizar(){
   el('o-salvar').setAttribute('aria-busy',salvandoRascunho?'true':'false');
   tela.classList.toggle('salvando',salvandoRascunho&&!banco);
   // enquanto grava, nada do Organizar grava nem sai (teclado incluído): só o "Salvar" fica à vista, parado
-  ['o-corpo','o-editar','o-cancelar'].forEach(function(i){el(i).inert=salvandoRascunho&&!banco;});
-  el('tela-organizar').querySelector('.org-barra').inert=salvandoRascunho&&!banco;
-  // fila "Falta cifra": as músicas do setlist no Organizar, as do banco em "Todas as músicas"
-  var semCifra=arvore&&(banco||show)?musicasSemCifra(arv,banco?null:show).length:0;
-  el('o-cifras').hidden=!arvore||(!banco&&!show);
-  // só "Cifras", sem a contagem (texto de Manoela na proposta visual de 23/12/2026)
-  el('o-cifras').textContent='Cifras';
+  ['o-corpo','o-cancelar'].forEach(function(i){el(i).inert=salvandoRascunho&&!banco;});
+  el('tela-organizar').querySelector('.org-barra').inert=el('o-fora').inert=salvandoRascunho&&!banco;
   el('o-fora').hidden=!fora;
   el('o-fora').textContent=fora+' fora das regras';
   el('o-fora').setAttribute('aria-pressed',filtrosOrg.soFora?'true':'false');
@@ -5463,6 +5462,7 @@ function pintarOrganizar(){
     temFiltroOrg()?htmlDoVazio('Nenhuma música com esse filtro.','Limpar os filtros','limpar'):
     !banco?htmlDoVazio('Nenhuma música neste setlist.','Escolher as primeiras músicas','escolher','Depois dá pra pôr blocos e pausas e mudar a ordem.'):
     htmlDoVazio(doBanco?'Nenhuma música com esse filtro.':'Definir a primeira música acima');
+  numerosOrg=show?numerosDosBlocos(montarEstado(arv,show).itens):{};
   var campoAberto=editandoOrg&&el('o-corpo').querySelector('.editor');
   if(campoAberto)editandoOrg.valor=campoAberto.value;
   var rolagem=tela.scrollTop;
@@ -5841,7 +5841,6 @@ function modalEscolherMusicas(){
   pintar();
 }
 el('o-criar').onclick=criarPelaLinha;
-el('o-editar').onclick=function(){if(idShowAberto)modalEditarShow(idShowAberto);};
 el('o-musicas').onclick=modalEscolherMusicas;
 el('o-ir').onclick=abrirOrganizarDoSetlist;
 // "n fora das regras": liga e desliga o filtro que mostra só as músicas que não batem com as regras do setlist
@@ -5851,7 +5850,6 @@ el('o-fora').onclick=function(){
   pintarOrganizar();
 };
 el('o-nome').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();criarPelaLinha();}};
-el('o-cifras').onclick=function(){abrirFilaDeCifras(modoAtual==='musicas'?null:setlistDoOrganizar());};
 el('o-pausa').onclick=function(){criarItemPelaTabela('pausa');};
 el('o-bloco').onclick=function(){criarItemPelaTabela('bloco');};
 el('o-cantores').onclick=function(e){
@@ -11299,8 +11297,8 @@ function verificar(){
       // nenhum setlist: o Organizar convida a criar um, e "Todas as músicas" continua funcionando
       arvore.shows={};arvore.itens={};idShowAberto=null;atualizarTela();
       caso('Organizar sem nenhum setlist',
-        [el('o-corpo').querySelector('.vazio p').textContent,el('o-corpo').querySelector('.vazio button').textContent,el('o-musicas').hidden,el('o-editar').hidden],
-        ['Nenhum setlist ainda.','Novo setlist',true,true]);
+        [el('o-corpo').querySelector('.vazio p').textContent,el('o-corpo').querySelector('.vazio button').textContent,el('o-musicas').hidden],
+        ['Nenhum setlist ainda.','Novo setlist',true]);
       // "Todas as músicas": o banco, com a linha Nova música em cima da tabela e sem filtro de setlist
       arvore=org();idShowAberto='S';modoAtual='musicas';filtrosOrg=filtrosVazios();atualizarTela();
       caso('Todas as músicas: topo, linha Nova música em cima da tabela e sem tirar',
