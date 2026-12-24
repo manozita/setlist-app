@@ -214,17 +214,10 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   background:transparent;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
   white-space:nowrap;line-height:16px}
 .rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
-/* botão de pendências (plano 07 da Fase 3). No celular, o nome curto e o número num selo no canto de cima, por fora
-   do botão (o menu tem 8 px de folga em cima). Com o botão "Pendências", o menu de baixo passou a ter um botão a mais:
-   os botões ficam com a largura do próprio nome (e não todos iguais), o seletor fica com o que sobra, e a folga entre
-   eles é menor, para caberem em 360 px */
+/* menu de baixo: os botões ficam com a largura do próprio nome (e não todos iguais), o seletor fica com o que sobra, e a
+   folga entre eles é menor, para caberem em 360 px (vem do plano 07 da Fase 3, quando o menu tinha o botão Pendências) */
 .rodape{gap:4px}
 .rodape>button{flex:0 1 auto;padding-inline:6px}
-#btn-pendencias{position:relative}
-.contador{font-variant-numeric:tabular-nums}
-.contador:empty{display:none}
-.rodape .contador{position:absolute;top:-6px;right:-2px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;
-  background:var(--brasa);color:var(--cartao);font-size:12px;line-height:18px;text-align:center}
 /* o modo atual tem fundo de papel e uma barra escura em cima (no computador, à esquerda); o Palco, que já é cheio,
    ganha só a barra */
 .rodape>button[aria-current="page"]{background:var(--papel);box-shadow:inset 0 3px 0 var(--tinta)}
@@ -797,9 +790,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   #menu-blocos{display:flex;flex-direction:column;gap:0;flex:0 1 auto;min-height:0;overflow-y:auto;margin:-4px 0 0 12px}
   #menu-blocos .bloco-ir{font-size:14px}
   .menu-recolhido #menu-blocos{display:none}
-  #btn-pendencias .rot{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}
-  /* no computador o número fica na linha, à direita do nome, sem selo */
-  .rodape .contador{position:static;min-width:0;height:auto;padding:0;background:none;color:var(--brasa);font-size:14px;line-height:inherit}
   .menu-sep{display:block;width:100%;margin:8px 0;border:0;border-top:1px solid var(--linha)}
   .modo-musicas #btn-setlist{border:1px solid var(--linha)}
   .modo-musicas #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
@@ -908,9 +898,6 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
   <!-- índice dos blocos (plano 06 da Fase 3): só no computador; desenhado por pintarIndice -->
   <div id="menu-blocos" role="group" aria-label="Partes do setlist" hidden></div>
-  <!-- pendências (plano 07 da Fase 3), com o número. "Minhas pendências" não cabe na largura padrão do menu lateral:
-       o nome que aparece é "Pendências", e o leitor de tela lê "Minhas pendências" -->
-  <button id="btn-pendencias" aria-label="Minhas pendências"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M6.2 9.2l2 2 3.6-4"/></svg><span class="rot">Pendências</span><span class="contador" id="pend-n" aria-hidden="true"></span></button>
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
   <button id="btn-ajuda" aria-label="Ajuda"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M7.2 7.2a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4"/><path d="M9 12.6v.1"/></svg><span class="rot">Ajuda</span></button>
@@ -1156,8 +1143,6 @@ function atualizarTela(){
   temAtualizacao=false;
   // filtro de quem deixou de existir, de participar do setlist aberto ou de aparecer nos filtros de quem canta sai sozinho
   filtro=filtro.filter(function(f){return quemPodeCantar(quemParticipa(),null).some(function(q){return q.id===f;});});
-  // "minhas pendências" de quem deixou de existir volta para todas as situações, como o filtro de quem canta
-  if(arvore&&filtroSituacao==='pend'&&!quemSou())filtroSituacao='todas';
   renderChips();renderLista();mostrarConexao();mostrarAvisoPalco();pintarBotaoOrganizar();
   acertarPalco();
   if(!el('tela-musica').hidden)renderMusica(true);
@@ -2696,7 +2681,7 @@ function modalApagarMusica(it){
 // Quem é a pessoa fica só no aparelho, sem senha.
 var NOME_SITUACAO={treino:'Treino individual',ensaio:'Ensaio',pronta:'Pronta'};
 var CHAVE_QUEM=CHAVE2+':quem';
-// quemGuardado: o id escolhido em "Quem é você?". filtroSituacao: 'todas', uma situação ou 'pend' (minhas pendências).
+// quemGuardado: o id escolhido em "Quem é você?". filtroSituacao: 'todas' ou uma situação.
 // perguntouQuem: a pergunta da primeira vez só aparece sozinha uma vez por uso do app.
 // pintarSituacao: redesenha a janela de situação quando ela está aberta e chega mudança.
 // pintarQuem: redesenha os nomes da janela "Quem é você?" quando ela está aberta e chega mudança.
@@ -2815,23 +2800,9 @@ function mudarSituacao(idMusica,nova,confirmado){
 function filtrarPorSituacao(lista,situacao){
   return lista.filter(function(m){return situacaoDe(m)===situacao;});
 }
-// função minhasPendencias: recebe uma lista de músicas e o id de uma pessoa e devolve as que estão em treino, de que
-// ela participa e que ela ainda não marcou. Sem pessoa, não há pendência. Pessoa que não está na banda aberta conta
-// como Musicista, como quem não tem tipo.
-function minhasPendencias(lista,quem){
-  if(!quem)return [];
-  var p=pessoa(quem)||{id:quem};
-  return filtrarPorSituacao(lista,'treino').filter(function(m){return !(m.treino||{})[quem]&&participaDa(p,m);});
-}
-// função contarPendencias: recebe os itens de um setlist e o id de uma pessoa e devolve quantas pendências ela tem
-// nele (só as músicas contam). É o número do botão de pendências do menu.
-function contarPendencias(itens,quem){
-  return minhasPendencias((itens||[]).filter(function(it){return it.tipo==='musica';}),quem).length;
-}
 // função passaNoFiltroDeSituacao: diz se uma música aparece com o filtro de situação escolhido na lista.
 function passaNoFiltroDeSituacao(m){
   if(filtroSituacao==='todas')return true;
-  if(filtroSituacao==='pend')return minhasPendencias([m],quemSou()).length>0;
   return situacaoDe(m)===filtroSituacao;
 }
 // função modalQuem: janela "Quem é você?", com os nomes dos integrantes. depois roda quando alguém é escolhido.
@@ -2850,7 +2821,7 @@ function modalQuem(depois){
     Array.prototype.forEach.call(m.querySelectorAll('.quem-btn'),function(b){
       b.onclick=function(){
         guardarQuem(b.dataset.id);m.remove();pintarQuem=null;
-        // "minhas pendências" e a janela de situação dependem de quem é a pessoa
+        // redesenha a Lista e, se estiver aberta, a janela de situação, que depende de quem é a pessoa
         renderChips();renderLista();
         if(pintarSituacao)pintarSituacao();
         if(depois)depois();
@@ -2950,18 +2921,16 @@ function modalPassarParaEnsaio(idMusica,pergunta){
     };
   });
 }
-// função renderFiltrosDeSituacao: desenha a fileira "Todas as situações", cada situação e "Minhas pendências".
+// função renderFiltrosDeSituacao: desenha a fileira "Todas as situações" e cada situação.
 function renderFiltrosDeSituacao(){
   var c=el('chips-situacao');c.innerHTML='';
   c.hidden=!estado.pessoas.length&&!estado.itens.length;
-  [['todas','Todas as situações'],['pend','Minhas pendências'],['treino',NOME_SITUACAO.treino],
+  [['todas','Todas as situações'],['treino',NOME_SITUACAO.treino],
    ['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]].forEach(function(f){
     var b=document.createElement('button');
     b.className='chip alto';b.textContent=f[1];
     b.setAttribute('aria-pressed',filtroSituacao===f[0]?'true':'false');
     b.onclick=function(){
-      // "minhas pendências" precisa saber quem é a pessoa: pergunta antes e só então filtra
-      if(f[0]==='pend'&&!quemSou()){modalQuem(function(){filtroSituacao='pend';renderChips();renderLista();});return;}
       filtroSituacao=f[0];renderChips();renderLista();
     };
     c.appendChild(b);
@@ -4240,7 +4209,7 @@ function vazioComBotao(caixa,texto,rotulo,acao){
   caixa.querySelector('button').onclick=acao;
 }
 // função filtrosLigadosNaLista: recebe os ids das pessoas marcadas e o filtro de situação e devolve quantos filtros estão
-// ligados: cada pessoa conta 1 e qualquer situação diferente de "todas" (inclusive "Minhas pendências") conta 1.
+// ligados: cada pessoa conta 1 e qualquer situação diferente de "todas" conta 1.
 function filtrosLigadosNaLista(pessoas,situacao){
   return (pessoas||[]).length+(situacao&&situacao!=='todas'?1:0);
 }
@@ -4310,7 +4279,6 @@ function renderLista(){
   }
   el('lista-cab').hidden=!vistos;
   pintarIndice();
-  pintarPendencias();
   marcarAberta();
   renderCabecalho();
 }
@@ -4543,47 +4511,12 @@ function abrirIrPara(){
   });
 }
 el('btn-ir-para').onclick=abrirIrPara;
-
-/* ===== pendências no menu ===== */
-// Plano 07 da Fase 3: o botão de pendências do menu, com o número do setlist aberto, leva à Lista com o filtro
-// "Minhas pendências" ligado. Enquanto o filtro está ligado na Lista, o menu marca este botão, e não "Lista".
-
-// função pintarPendencias: escreve o número de pendências no botão e marca no menu o botão certo (Lista ou pendências).
-// Roda a cada renderLista e a cada troca de modo.
-function pintarPendencias(){
-  var eu=quemSou(),n=eu?contarPendencias(estado.itens,eu):0,b=el('btn-pendencias');
-  el('pend-n').textContent=n?String(n):'';
-  b.setAttribute('aria-label','Minhas pendências'+(n?', '+n:''));
-  // na Lista, a marca fica em "Pendências" com o filtro ligado e volta para "Lista" quando ele desliga por qualquer
-  // caminho (chip da Lista, filtro zerado ao chegar mudança)
-  var marcado=modoAtual==='lista'&&filtroSituacao==='pend';
-  if(marcado){b.setAttribute('aria-current','page');el('btn-lista').removeAttribute('aria-current');}
-  else{
-    b.removeAttribute('aria-current');
-    if(modoAtual==='lista')el('btn-lista').setAttribute('aria-current','page');
-  }
-}
 // função irParaALista: troca para a Lista, se ainda não está nela, e diz se está; trocarModo não troca quando há
-// formulário aberto e a pessoa não sai dele. Serve ao índice dos blocos e às pendências.
+// formulário aberto e a pessoa não sai dele. Serve ao índice dos blocos.
 function irParaALista(){
   if(modoAtual!=='lista')trocarModo('lista');
   return modoAtual==='lista';
 }
-// função abrirPendencias: leva à Lista com o filtro de pendências. Sem ninguém escolhido em "Quem é você?", pergunta
-// antes, como o filtro da Lista.
-function abrirPendencias(){
-  // função ir: vai para a Lista e liga o filtro de pendências
-  function ir(){
-    // sair do Organizar com o rascunho mudado pergunta antes, e a resposta ("Descartar" ou "Salvar") volta para cá: a
-    // Lista abre já com o filtro. Na mesma ordem de trocarModo: o formulário aberto primeiro, o rascunho depois
-    if(modoAtual!=='lista'&&(!podeSairDoForm()||!podeSairDoOrganizar(ir)))return;
-    if(!irParaALista())return;
-    filtroSituacao='pend';renderChips();renderLista();marcarModo();window.scrollTo(0,0);
-  }
-  if(!quemSou()){modalQuem(ir);return;}
-  ir();
-}
-el('btn-pendencias').onclick=abrirPendencias;
 
 /* ===== modos ===== */
 // O app tem três modos: Palco (dia do show, só as músicas prontas), Lista (ensaio: abrir e alterar cada música)
@@ -4646,7 +4579,6 @@ function marcarModo(){
   document.body.classList.toggle('modo-lista',modoAtual==='lista');
   document.body.classList.toggle('modo-musicas',modoAtual==='musicas');
   pintarIndice();
-  pintarPendencias();
 }
 // palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
 var palcoSemArvore=false;
@@ -4901,12 +4833,6 @@ function trocarModoComTransicao(modo){
 }
 Array.prototype.forEach.call(el('rodape-lista').querySelectorAll('[data-modo]'),function(b){
   b.onclick=function(){
-    // "Lista" com o filtro de pendências ligado volta para a Lista inteira (plano 07 da Fase 3)
-    if(b.dataset.modo==='lista'&&filtroSituacao==='pend'){
-      // o formulário aberto pergunta antes; se a pessoa ficar nele, nada muda
-      if(!podeSairDoForm())return;
-      filtroSituacao='todas';renderChips();renderLista();
-    }
     trocarModoComTransicao(b.dataset.modo);
   };
 });
@@ -5004,10 +4930,10 @@ function linhaDeMusica(arv,id,pessoas,shows){
     shows:dentro.map(function(sh){return sh.id;}),showsNomes:dentro.map(function(sh){return sh.nome||'Setlist App';}),
     showsTexto:dentro.map(function(sh){return sh.nome||'Setlist App';}).join(', ')};
 }
-// função filtrarMusicas: recebe a árvore e os filtros ({show, genero, cantor, situacao, quem, sempre, area, regras,
-// soFora}) e devolve as linhas da tabela. Sem show, são as músicas do banco em ordem alfabética. Com show, são os
+// função filtrarMusicas: recebe a árvore e os filtros ({show, genero, cantor, situacao, sempre, area, regras, soFora})
+// e devolve as linhas da tabela. Sem show, são as músicas do banco em ordem alfabética. Com show, são os
 // itens da lista dele, na ordem, com a posição de cada música; blocos e pausas entram como linhas, mas só quando não
-// há outro filtro. situacao pode ser 'todas', uma situação ou 'pend' (minhas pendências de quem). sempre são ids de
+// há outro filtro. situacao pode ser 'todas' ou uma situação. sempre são ids de
 // músicas que entram no fim mesmo fora do filtro (as que acabaram de ser criadas na tela).
 // Com area 'banco' ("Todas as músicas") o show só escolhe quais músicas aparecem: a saída é sempre alfabética, sem
 // blocos, pausas, posição nem item. Com soFora, ficam só as músicas que não se encaixam em regras (as do setlist).
@@ -5035,8 +4961,7 @@ function filtrarMusicas(arv,filtros){
   if(filtros.soFora)ms=ms.filter(function(l){return !encaixaNoSetlist(doBanco[l.id],filtros.regras);});
   if(filtros.genero)ms=ms.filter(function(l){return l.genero===filtros.genero;});
   if(filtros.cantor)ms=ms.filter(function(l){return l.cantores.indexOf(filtros.cantor)>=0;});
-  if(sit==='pend')ms=minhasPendencias(ms,filtros.quem);
-  else if(sit!=='todas')ms=filtrarPorSituacao(ms,sit);
+  if(sit!=='todas')ms=filtrarPorSituacao(ms,sit);
   var saida=linhas.filter(function(l){return l.tipo==='musica'?ms.indexOf(l)>=0:!soMusicas;});
   (filtros.sempre||[]).forEach(function(id){
     if(doBanco[id]&&!saida.some(function(l){return l.id===id;}))saida.push(linhaDeMusica(arv,id,pessoas,shows));
@@ -5180,7 +5105,7 @@ function temFiltroOrg(){
 function linhasDoOrganizar(){
   var banco=modoAtual==='musicas';
   return ordenarMusicas(filtrarMusicas(arvoreDaTabela(),{area:banco?'banco':'',show:banco?filtrosOrg.show:setlistDoOrganizar(),
-    genero:filtrosOrg.genero,cantor:filtrosOrg.cantor,situacao:filtrosOrg.situacao,quem:quemSou(),sempre:banco?novasOrg:[],
+    genero:filtrosOrg.genero,cantor:filtrosOrg.cantor,situacao:filtrosOrg.situacao,sempre:banco?novasOrg:[],
     regras:estado.show.regras,soFora:!banco&&filtrosOrg.soFora}),ordemOrg.coluna,ordemOrg.sentido);
 }
 // função rotuloCurtoDaSituacao: devolve o texto curto do selo no Organizar, para caber na coluna
@@ -5431,7 +5356,7 @@ function pintarFiltrosOrg(){
       ordenarShows(arvore&&arvore.shows,hoje()).map(function(sh){return [sh.id,sh.nome||'Setlist App'];})),filtrosOrg.show)+'</select>':'')+
     '<select id="o-f-genero" aria-label="Gênero">'+opcoes([['','Todos os gêneros']].concat(
       op.generos.map(function(n){return [n,n];})),filtrosOrg.genero)+'</select>'+
-    '<select id="o-f-situacao" aria-label="Situação">'+opcoes([['todas','Todas as situações'],['pend','Minhas pendências'],
+    '<select id="o-f-situacao" aria-label="Situação">'+opcoes([['todas','Todas as situações'],
       ['treino',NOME_SITUACAO.treino],['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]],filtrosOrg.situacao)+'</select>'+
     '<select id="o-f-cantor" aria-label="Quem canta">'+opcoes([['','Todos']].concat(
       op.pessoas.map(function(q){return [q.id,q.nome];})),filtrosOrg.cantor)+'</select>';
@@ -5481,7 +5406,6 @@ function pintarOrganizar(){
   var banco=modoAtual==='musicas',show=setlistDoOrganizar(),tela=el('tela-organizar'),arv=arvoreDaTabela();
   // filtro de algo que deixou de existir volta para "todos"
   if(filtrosOrg.show&&(!banco||!((arvore&&arvore.shows)||{})[filtrosOrg.show]))filtrosOrg.show='';
-  if(arvore&&filtrosOrg.situacao==='pend'&&!quemSou())filtrosOrg.situacao='todas';
   if(banco)filtrosOrg.soFora=false;
   if(!show&&ordemOrg.coluna==='ordem')ordemOrg.coluna='';
   var fora=show?foraDasRegras(arv,show).length:0;
@@ -5934,12 +5858,6 @@ el('o-filtros').onchange=function(e){
   if(!f)return;
   // a música criada agora só fica fora do filtro até ele mudar
   novasOrg=[];
-  // "minhas pendências" precisa saber quem é a pessoa: pergunta antes e só então filtra
-  if(f==='situacao'&&e.target.value==='pend'&&!quemSou()){
-    pintadoFiltrosOrg='';
-    modalQuem(function(){filtrosOrg.situacao='pend';pintarOrganizar();});
-    pintarOrganizar();return;
-  }
   filtrosOrg[f]=e.target.value;
   el('tela-organizar').scrollTop=0;
   pintarOrganizar();
@@ -9780,14 +9698,6 @@ function verificar(){
   caso('filtro por quem canta e por gênero juntos',nomesOrg(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'})),['Beta','Céu']);
   caso('a contagem é só do que está na tela',contar(filtrarMusicas(org(),{cantor:'mano',genero:'Sertanejo'}),pessoasOrg).total,2);
   caso('filtro por situação',nomesOrg(filtrarMusicas(org(),{situacao:'ensaio'})),['Alfa']);
-  // minhasPendencias lê o tipo da pessoa no estado do app: os casos usam pessoas de mentira, sem tipo (Musicista), para não
-  // depender de quem é Cantor no banco de verdade
-  var gEstPend=estado;
-  try{
-    estado=montarEstado({pessoas:{mano:{nome:'Manô',ordem:1},leo:{nome:'Leo',ordem:2}}},null);
-    caso('minhas pendências da Manô no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'mano'})),['Beta','Dó']);
-    caso('minhas pendências do Leo no Organizar',nomesOrg(filtrarMusicas(org(),{situacao:'pend',quem:'leo'})),['Dó']);
-  }finally{estado=gEstPend;}
   caso('setlist que não existe no filtro vale como todos',nomesOrg(filtrarMusicas(org(),{show:'nada'})),['Alfa','Beta','Céu','Dó']);
   caso('música criada agora fica na tela mesmo fora do filtro',
     nomesOrg(filtrarMusicas(org(),{show:'S',sempre:['d']})),['bloco','Céu','pausa','Alfa','Dó']);
@@ -10364,13 +10274,8 @@ function verificar(){
   caso('passar para Ensaio não cita quem não participa',
     pedidoDeSituacao({cantores:{mano:true},treino:{mano:true,dan:true,ph:true}},banda,'i05','ensaio').pergunta,
     'Falta Jonas. Passar para Ensaio mesmo assim?');
-  var mx={id:'x',tipo:'musica',situacao:'treino',cantores:['mano'],treino:{}};
   var guardadasPessoas=estado.pessoas;estado.pessoas=banda;
   try{
-  caso('pendência: Leo, só Cantor, não tem a música em que não canta',minhasPendencias([mx],'leo'),[]);
-  caso('pendência: Musicista sem marca tem a música',minhasPendencias([mx],'dan').length,1);
-  caso('contar pendências do setlist ignora blocos, pausas e músicas fora de treino',
-    contarPendencias([{id:'b',tipo:'bloco'},mx,{id:'y',tipo:'musica',situacao:'ensaio',cantores:[]},{id:'p',tipo:'pausa'}],'dan'),1);
   caso('quem canta oferece os cantores e quem já está marcado',
     quemPodeCantar(banda,{cantores:['dan']}).map(function(p){return p.id;}),['leo','mano','dan']);
   caso('quem canta sem música: só os cantores',quemPodeCantar(banda,null).map(function(p){return p.id;}),['leo','mano']);
@@ -10431,13 +10336,6 @@ function verificar(){
   var tres=[{id:'a',situacao:'treino',treino:{mano:true}},{id:'b',situacao:'treino',treino:{leo:true}},{id:'c',situacao:'pronta',treino:{}},
     {id:'d',situacao:'ensaio'}];
   caso('filtro por ensaio',filtrarPorSituacao(tres,'ensaio').map(function(m){return m.id;}),['d']);
-  var gEstPend2=estado;
-  try{
-    // pessoas de mentira, sem tipo (Musicista): o caso não depende do banco de verdade
-    estado=montarEstado({pessoas:{mano:{nome:'Manô',ordem:1},leo:{nome:'Leo',ordem:2}}},null);
-    caso('minhas pendências do Leo',minhasPendencias(tres,'leo').map(function(m){return m.id;}),['a']);
-  }finally{estado=gEstPend2;}
-  caso('sem pessoa escolhida não há pendência',minhasPendencias(tres,''),[]);
   caso('música nova nasce em treino, sem ninguém marcado',
     [registroDeMusica({titulo:'Nova'}).situacao,registroDeMusica({titulo:'Nova'}).treino],['treino',undefined]);
   caso('quem saiu da banda deixa de ser "quem sou"',[quemValido('leo',cinco),quemValido('saiu',cinco),quemValido('',cinco)],['leo','','']);
@@ -10445,7 +10343,6 @@ function verificar(){
   caso('nenhum filtro ligado',filtrosLigadosNaLista([],'todas'),0);
   caso('uma pessoa marcada conta 1',filtrosLigadosNaLista(['leo'],'todas'),1);
   caso('duas pessoas e uma situação contam 3',filtrosLigadosNaLista(['leo','mano'],'ensaio'),3);
-  caso('"Minhas pendências" conta como filtro de situação',filtrosLigadosNaLista([],'pend'),1);
   caso('botão sem filtro ligado',textoDeFiltrar(0),'Filtrar');
   caso('botão com 2 filtros ligados',textoDeFiltrar(2),'Filtrar · 2');
   a=montarEstado((function(){var x=exemplo();x.musicas.i05.treino={mano:true};delete x.musicas.i01.situacao;return x;})(),'2026-11-07');
@@ -11043,15 +10940,13 @@ function verificar(){
       memoriaDeTeste=gMem2;avisoDeEncolher=gEnc.pendente;encolheuAvisado=gEnc.avisado;
       arvore=gEnc.arvore;estado=gEnc.estado;idShowAberto=gEnc.id;showFixo=gEnc.fixo;diaFalso='2026-12-23';
     }
-    // filtros na lista: só as músicas da situação escolhida, e as pendências de quem usa o aparelho
+    // filtros na lista: só as músicas da situação escolhida
     arvore.musicas.i05.situacao='ensaio';arvore.musicas.i05.treino={mano:true};
     estado=montarEstado(arvore,idShowAberto);
     filtroSituacao='ensaio';renderLista();
     caso('lista filtrada por Ensaio',el('lista').querySelectorAll('.item-titulo').length+' '+el('lista').querySelector('.item-titulo').textContent,'1 Infiel');
-    filtroSituacao='pend';renderLista();
-    caso('lista com as pendências do Leo',el('lista').querySelector('.item-titulo').textContent,'A Hora É Agora');
-    arvore.musicas.i01.treino={leo:true};estado=montarEstado(arvore,idShowAberto);renderLista();
-    caso('lista sem pendência nenhuma',el('lista').textContent,'Nenhuma música com esse filtro.');
+    filtroSituacao='pronta';renderLista();
+    caso('lista sem música no filtro',el('lista').textContent,'Nenhuma música com esse filtro.');
     filtroSituacao='todas';
     // "Quem é você?" aberta com a lista antiga: quando chega quem entrou na banda, o nome aparece na janela
     quemGuardado='';pintarQuem=null;
@@ -11064,11 +10959,11 @@ function verificar(){
     caso('chegou gente nova: a janela mostra o nome',nomesNaJanela(),['Leo','Manô','PH','Jonas']);
     janelaQuem.remove();pintarQuem=null;
     delete arvore.pessoas.jonas;atualizarTela();
-    // sem ninguém escolhido (plano 12 da Fase 3): marcar o treino, "Minhas pendências" na Lista e no Organizar e
-    // "Pendências" do menu abrem "Quem é você?" e, escolhida a pessoa, seguem. guardarQuem é de mentira, para a escolha
+    // sem ninguém escolhido (plano 12 da Fase 3): marcar o treino abre "Quem é você?" e, escolhida a pessoa, segue.
+    // guardarQuem é de mentira, para a escolha
     // dos casos não ir para o aparelho, e as gravações são contadas e nunca respondem
     var gQuem={guardar:guardarQuem,fetch:window.fetch,modo:modoAtual,rolar:window.scrollTo,con:conectado,
-      filtrosOrg:filtrosOrg,janelas:el('modais').children.length},corposQuem=[];
+      janelas:el('modais').children.length},corposQuem=[];
     // função tituloDaJanela: devolve o título da última janela aberta, ou vazio.
     var tituloDaJanela=function(){var j=el('modais').lastChild,h=j&&j.querySelector&&j.querySelector('h2');return h?h.textContent:'';};
     // função escolherNaJanela: toca no nome da pessoa na janela "Quem é você?" aberta e diz se achou o nome.
@@ -11092,25 +10987,12 @@ function verificar(){
       caso('marcar o treino sem ninguém escolhido abre "Quem é você?" e não grava',[corposQuem.length,tituloDaJanela()],[0,'Quem é você?']);
       caso('escolhida a pessoa, o treino dela é marcado',[escolherNaJanela('leo'),quemGuardado,corposQuem],
         [true,'leo',[{'musicas/i05/treino/leo':true}]]);
-      quemGuardado='';filtroSituacao='todas';renderFiltrosDeSituacao();
-      var chipPend=Array.prototype.filter.call(el('chips-situacao').querySelectorAll('button'),function(b){return b.textContent==='Minhas pendências';})[0];
-      if(chipPend)chipPend.click();
-      caso('"Minhas pendências" sem ninguém escolhido pergunta antes de filtrar',[filtroSituacao,tituloDaJanela()],['todas','Quem é você?']);
-      caso('escolhida a pessoa, o filtro de pendências liga',[escolherNaJanela('mano'),filtroSituacao],[true,'pend']);
-      quemGuardado='';filtroSituacao='todas';
-      abrirPendencias();
-      caso('"Pendências" do menu sem ninguém escolhido pergunta antes',[filtroSituacao,tituloDaJanela()],['todas','Quem é você?']);
-      caso('escolhida a pessoa, a Lista fica com as pendências',[escolherNaJanela('leo'),filtroSituacao],[true,'pend']);
-      quemGuardado='';filtroSituacao='todas';filtrosOrg=filtrosVazios();
-      el('o-filtros').onchange({target:{id:'o-f-situacao',value:'pend'}});
-      caso('"Minhas pendências" do Organizar sem ninguém escolhido pergunta antes',[filtrosOrg.situacao,tituloDaJanela()],['todas','Quem é você?']);
-      caso('escolhida a pessoa, o filtro do Organizar liga',[escolherNaJanela('leo'),filtrosOrg.situacao],[true,'pend']);
     }finally{
       // janelas que um caso que falhou deixou abertas
       while(el('modais').children.length>gQuem.janelas)el('modais').lastChild.remove();
       pintarQuem=null;
       guardarQuem=gQuem.guardar;window.fetch=gQuem.fetch;modoAtual=gQuem.modo;window.scrollTo=gQuem.rolar;conectado=gQuem.con;
-      filtrosOrg=gQuem.filtrosOrg;filtroSituacao='todas';quemGuardado='leo';renderChips();renderLista();
+      filtroSituacao='todas';quemGuardado='leo';renderChips();renderLista();
     }
     // tutorial depois de "Quem é você?" e na primeira árvore inteira de cada abertura (plano 12 da Fase 3). abrirTutorial
     // é de mentira (só conta), e a guarda das verificações fica desligada só aqui
@@ -11171,9 +11053,6 @@ function verificar(){
       [1,'Importar cifra','m-links']);
     caso('fora do palco há o botão de editar',el('m-editar').hidden,false);
     el('tela-musica').hidden=telaFechada;atualId=idAntes;copiaAtual=copiaAntes;
-    // "minhas pendências" de quem deixou de existir volta para todas as situações
-    quemGuardado='ph';filtroSituacao='pend';delete arvore.pessoas.ph;atualizarTela();
-    caso('pendências de quem saiu voltam para todas',filtroSituacao,'todas');
     // Organizar desenhado com um item de tipo malicioso, só na página: o tipo não vira atributo nem classe nova
     var gOrg={no:noOrganizar,filtros:filtrosOrg,ordem:ordemOrg,novas:novasOrg,editando:editandoOrg,html:el('o-corpo').innerHTML,
       modo:modoAtual,classes:document.body.className,abertos:filtrosAbertosOrg};
@@ -11619,7 +11498,7 @@ function verificar(){
       abrirPelaTabela('c');
       caso('abrir uma música pelo Organizar fecha o aviso com "Desfazer"',[el('toast').hidden,avisoComAcao],[true,false]);
       esconderMusica();
-      // revisão 6 (merge com o login): o índice dos blocos e "Pendências" com o Organizar aberto. Os casos de cima
+      // revisão 6 (merge com o login): o índice dos blocos com o Organizar aberto. Os casos de cima
       // trocaram o redesenho do Organizar por um contador: aqui ele volta a ser o de verdade
       pintarOrganizar=gTab.pintar;
       // função rzIndice: devolve os títulos dos blocos que o índice do menu mostra agora
@@ -11658,18 +11537,6 @@ function verificar(){
       }
       rzSair='descartar';trocarModo('lista');
       caso('fora do Organizar, o índice volta a ser o do banco',rzIndice(),['Abre']);
-      // "Pendências" com o rascunho mudado: depois de "Descartar" ou de "Salvar", a Lista abre com o filtro ligado. A
-      // janela de verdade responde depois do toque, e não durante abrirPendencias: a resposta fica guardada e vem depois
-      var rzResponder=null;perguntarSairSemSalvar=function(fazer){rzPerguntou++;rzResponder=fazer;};
-      rzVolta();estado=montarEstado(arvore,'S');filtroSituacao='todas';
-      abrirPendencias();rzResponder('descartar');
-      caso('"Pendências" no Organizar mudado, "Descartar": a Lista abre com o filtro de pendências',
-        [rzPerguntou,modoAtual,filtroSituacao,lerRascunho('S'),rzPedidos.length],[1,'lista','pend',null,0]);
-      rzVolta();estado=montarEstado(arvore,'S');filtroSituacao='todas';
-      abrirPendencias();rzResponder('salvar');
-      caso('"Pendências" no Organizar mudado, "Salvar": grava e a Lista abre com o filtro de pendências',
-        [rzPerguntou,modoAtual,filtroSituacao,lerRascunho('S'),rzPedidos.length],[1,'lista','pend',null,1]);
-      filtroSituacao='todas';
     }finally{
       memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
       perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;perguntarSairSemSalvar=gTab.sair;
