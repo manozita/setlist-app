@@ -68,6 +68,16 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 /* no celular os filtros de pessoa e de situação ficam atrás do botão "Filtrar", ao lado da busca, como no Organizar
    (plano 06 da Fase 2); continuam valendo fechados. A partir de 720 px o botão some e as fileiras voltam (bloco @media) */
 #btn-filtrar-lista{flex:0 0 auto;white-space:nowrap}
+/* "Ir para" (plano 06 da Fase 3): no celular, ao lado de "Filtrar"; no computador o índice fica no menu lateral */
+#btn-ir-para{flex:0 0 auto;white-space:nowrap}
+/* um bloco do índice: título à esquerda, cortado com reticências, e o número de músicas à direita */
+.bloco-ir{display:flex;align-items:center;gap:8px;width:100%;min-height:var(--toque);padding:0 12px;border:0;
+  border-radius:10px;background:transparent;color:var(--tinta);font-size:16px;font-weight:600;text-align:left}
+.bloco-ir:hover{background:var(--papel)}
+.bloco-ir-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bloco-ir-n{flex:0 0 auto;color:var(--tinta2);font-variant-numeric:tabular-nums}
+.ir-para-lista{display:flex;flex-direction:column;gap:4px}
+#menu-blocos{display:none}
 #topo-lista:not(.filtros-abertos) .chips{display:none}
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 
@@ -696,6 +706,10 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .rodape .ico{display:block}
   #btn-ajustes{display:flex;margin-top:auto}
   #btn-musicas{display:flex}
+  /* o índice dos blocos fica logo abaixo de "Lista", recuado, e rola junto com o menu quando há muitos blocos */
+  #menu-blocos{display:flex;flex-direction:column;gap:0;flex:0 1 auto;min-height:0;overflow-y:auto;margin:-4px 0 0 12px}
+  #menu-blocos .bloco-ir{font-size:14px}
+  .menu-recolhido #menu-blocos{display:none}
   .menu-sep{display:block;width:100%;margin:8px 0;border:0;border-top:1px solid var(--linha)}
   .modo-musicas #btn-setlist{border:1px solid var(--linha)}
   .modo-musicas #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
@@ -730,7 +744,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   /* a Lista ocupa o espaço ao lado do menu */
   #tela-lista{padding-bottom:24px}
   /* no computador os filtros da Lista ficam sempre à vista, sem o botão "Filtrar" */
-  #btn-filtrar-lista{display:none}
+  #btn-filtrar-lista,#btn-ir-para{display:none}
   #topo-lista:not(.filtros-abertos) .chips{display:flex}
   #tela-lista .gutter{padding-inline:40px}
   #tela-lista .faixa{margin-inline:-40px;padding-inline:40px}
@@ -802,6 +816,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   </div>
   <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span></button>
   <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <!-- índice dos blocos (plano 06 da Fase 3): só no computador; desenhado por pintarIndice -->
+  <div id="menu-blocos" role="group" aria-label="Partes do setlist" hidden></div>
   <button id="btn-organizar" data-modo="organizar" aria-label="Organizar"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/></svg><span class="rot">Organizar</span></button>
   <hr class="menu-sep">
   <button id="btn-musicas" data-modo="musicas" aria-label="Todas as músicas"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/></svg><span class="rot">Todas as músicas</span></button>
@@ -836,6 +852,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
     <div class="busca-caixa">
       <input id="busca" type="search" placeholder="Buscar música ou artista" autocomplete="off">
       <button class="texto-btn" id="btn-filtrar-lista" aria-expanded="false" aria-controls="chips chips-situacao">Filtrar</button>
+      <button class="texto-btn" id="btn-ir-para" aria-haspopup="dialog" hidden>Ir para</button>
     </div>
     <div class="chips" id="chips"></div>
     <div class="chips" id="chips-situacao"></div>
@@ -3912,6 +3929,7 @@ function renderLista(){
     if(li.textContent)ol.appendChild(li);
   }
   el('lista-cab').hidden=!vistos;
+  pintarIndice();
   marcarAberta();
   renderCabecalho();
 }
@@ -4049,6 +4067,68 @@ function linhaBloco(it){
   li.appendChild(row);return li;
 }
 
+/* ===== índice dos blocos ===== */
+// Plano 06 da Fase 3: os blocos do setlist aberto com quantas músicas cada um tem, no menu lateral (computador) e na
+// janela "Ir para" (celular). Tocar num bloco leva a Lista até ele.
+
+// função blocosDoSetlist: recebe os itens do setlist em ordem e devolve os blocos ({id, titulo, n}), onde n é quantas
+// músicas há entre o bloco e o próximo. Músicas antes do primeiro bloco e pausas ficam de fora; título vazio é "Bloco",
+// como na Lista.
+function blocosDoSetlist(itens){
+  var saida=[],atual=null;
+  (itens||[]).forEach(function(it){
+    if(it.tipo==='bloco'){atual={id:it.id,titulo:it.titulo||'Bloco',n:0};saida.push(atual);}
+    else if(it.tipo==='musica'&&atual)atual.n++;
+  });
+  return saida;
+}
+// função rotuloDoBloco: recebe um bloco do índice e devolve o que o leitor de tela lê ("Sertanejo, 8 músicas").
+function rotuloDoBloco(b){
+  return b.titulo+', '+b.n+' música'+(b.n===1?'':'s');
+}
+// função botaoDeBloco: recebe um bloco do índice e o que fazer ao tocar e devolve o botão dele: título (cortado com
+// reticências pelo CSS) e o número à direita; o leitor de tela lê o rótulo inteiro.
+function botaoDeBloco(b,depois){
+  var bt=document.createElement('button');bt.className='bloco-ir';bt.type='button';
+  bt.setAttribute('aria-label',rotuloDoBloco(b));bt.title=b.titulo;
+  bt.innerHTML='<span class="bloco-ir-nome" aria-hidden="true">'+esc(b.titulo)+'</span>'+
+    '<span class="bloco-ir-n" aria-hidden="true">'+b.n+'</span>';
+  bt.onclick=function(){if(depois)depois();irParaBloco(b.id);};
+  return bt;
+}
+// função pintarIndice: desenha o índice do menu lateral e mostra ou esconde o botão "Ir para" da Lista. Roda a cada
+// renderLista, então acompanha o que chega de outros aparelhos e a troca de setlist.
+function pintarIndice(){
+  var blocos=blocosDoSetlist(estado.itens),c=el('menu-blocos');
+  c.innerHTML='';
+  blocos.forEach(function(b){c.appendChild(botaoDeBloco(b));});
+  // no Palco o índice some: o Palco mostra só as prontas, com outros blocos
+  c.hidden=!blocos.length||modoAtual==='palco';
+  el('btn-ir-para').hidden=!blocos.length;
+}
+// função irParaBloco: leva a Lista até o bloco. Vindo de outro modo, troca para a Lista antes (trocarModo já pergunta se
+// há formulário aberto). A busca e os filtros escondem os blocos, então são desligados antes de rolar.
+function irParaBloco(id){
+  if(modoAtual!=='lista'){trocarModo('lista');if(modoAtual!=='lista')return;}
+  el('busca').value='';filtro=[];filtroSituacao='todas';
+  renderChips();renderLista();marcarModo();
+  var li=null;
+  Array.prototype.forEach.call(el('lista').children,function(x){if(x.dataset.id===String(id))li=x;});
+  if(!li)return;
+  // o topo da Lista fica preso no alto da janela: a linha do bloco para logo abaixo dele, como em mostrarLinhaAberta
+  var alto=document.querySelector('#tela-lista .topo').getBoundingClientRect().bottom;
+  window.scrollBy(0,li.getBoundingClientRect().top-alto-8);
+}
+// função abrirIrPara: no celular, abre a janela "Ir para" com os blocos; tocar num bloco fecha a janela e vai até ele.
+function abrirIrPara(){
+  var blocos=blocosDoSetlist(estado.itens);
+  abrirModal('Ir para','<div class="ir-para-lista"></div>',function(m){
+    var c=m.querySelector('.ir-para-lista');
+    blocos.forEach(function(b){c.appendChild(botaoDeBloco(b,function(){m.remove();}));});
+  });
+}
+el('btn-ir-para').onclick=abrirIrPara;
+
 /* ===== modos ===== */
 // O app tem três modos: Palco (dia do show, só as músicas prontas), Lista (ensaio: abrir e alterar cada música)
 // e Organizar (montar o repertório). modoAtual diz qual está na tela; o app abre na Lista.
@@ -4106,6 +4186,7 @@ function marcarModo(){
   // o CSS precisa saber o modo: em tela larga, só a Lista fica lado a lado com a música
   document.body.classList.toggle('modo-lista',modoAtual==='lista');
   document.body.classList.toggle('modo-musicas',modoAtual==='musicas');
+  pintarIndice();
 }
 // palcoSemArvore: a tela do Palco sem música foi escrita antes de o app ter a lista (abrindo, ou sem conexão).
 var palcoSemArvore=false;
@@ -8892,6 +8973,14 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
+  // índice dos blocos (plano 06 da Fase 3): música antes do primeiro bloco fica fora, pausa não conta, título vazio é "Bloco"
+  caso('blocos com a contagem de músicas até o próximo bloco',
+    blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'b1',tipo:'bloco',titulo:'A'},{id:'m1',tipo:'musica'},{id:'m2',tipo:'musica'},
+      {id:'p1',tipo:'pausa'},{id:'b2',tipo:'bloco',titulo:'B'},{id:'b3',tipo:'bloco',titulo:''},{id:'m3',tipo:'musica'}]),
+    [{id:'b1',titulo:'A',n:2},{id:'b2',titulo:'B',n:0},{id:'b3',titulo:'Bloco',n:1}]);
+  caso('setlist sem bloco não tem índice',blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'m1',tipo:'musica'}]),[]);
+  caso('rótulo do bloco para o leitor de tela',[rotuloDoBloco({titulo:'A',n:1}),rotuloDoBloco({titulo:'A',n:0})],
+    ['A, 1 música','A, 0 músicas']);
   // situação de aprendizado: cinco integrantes, como na banda
   var cinco=[{id:'leo',nome:'Leo'},{id:'mano',nome:'Manô'},{id:'dan',nome:'Daniel'},{id:'ph',nome:'PH'},{id:'jonas',nome:'Jonas'}];
   caso('só Manô marcou: 1 de 5 e os outros quatro faltam',resumoTreino({treino:{mano:true}},cinco),
