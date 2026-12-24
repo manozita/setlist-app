@@ -1,6 +1,8 @@
 # Plano técnico: Login e banco fechado só para a banda
 Planejamento: [01-login-e-banco-fechado.md](01-login-e-banco-fechado.md) · Entrega: Fase 3 · Login (01) · Atualizado em 24/12/2026
 
+> Desfeito em 24/12/2026, por decisão de Manoela: o app voltou ao banco aberto e ao "Quem é você?" em cada aparelho. Ver [12-tirar-o-login-plano.md](12-tirar-o-login-plano.md).
+
 Plano escrito em 24/12/2026 pela sessão "[10] Execução da Fase 3", com a regra de Manoela para esta execução: seguir sempre a opção recomendada. As escolhas marcadas "(escolhida pela recomendação)" ficam pendentes de validação (Manoela). Planejado junto com o documento 02 (app sem internet): nada aqui impede a página guardada de abrir sem rede.
 
 ## Resumo da solução
