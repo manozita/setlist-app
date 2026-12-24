@@ -88,7 +88,11 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .ponto{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
 /* filtros (plano 13): Cantor, Status e Cifra e letra, lado a lado e da mesma largura; cada botão abre uma lista com
    caixas de marcar, por cima da tela. Com opção marcada, a borda e o fundo de marcado */
-.filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.filtros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;container-type:inline-size}
+/* "Cifra e letra" vira "Cifra" quando a fileira dos filtros é estreita: no celular e na Lista ao lado da música, onde o
+   nome inteiro seria cortado. Quem decide é a largura da própria fileira, não a da janela */
+.filtro-btn .rot-curto{display:none}
+@container (max-width:419px){.filtro-btn .rot-longo{display:none}.filtro-btn .rot-curto{display:inline}}
 .filtro{position:relative;display:flex;min-width:0}
 .filtro-btn{flex:1;min-width:0;min-height:var(--toque);padding:0 12px;border-radius:10px;border:1px solid var(--linha);
   background:var(--cartao);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:14px;font-weight:600;
@@ -4126,7 +4130,7 @@ function vazioComBotao(caixa,texto,rotulo,acao){
 function pintarFiltrosLista(){
   var c=el('filtros-lista');
   c.hidden=!estado.pessoas.length&&!estado.itens.length;
-  pintarFiltros(c,filtrosLista,quemPodeCantar(quemParticipa(),null),!LARGURA_MENU.matches,renderLista);
+  pintarFiltros(c,filtrosLista,quemPodeCantar(quemParticipa(),null),renderLista);
 }
 function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
@@ -4328,16 +4332,16 @@ function cantoresQueFicam(ids,pessoas){
 // filtrosDaCaixa: para cada caixa de filtros (pelo id), os filtros que ela mostra e o que fazer quando mudam. Fica fora
 // da caixa porque a tela troca o objeto dos filtros (filtrosVazios) sem redesenhar o componente.
 var filtrosDaCaixa={};
-// função pintarFiltros: recebe a caixa, os filtros (formato de filtrosVazios), as pessoas que são opção de Cantor, se o
-// terceiro filtro usa o nome curto ("Cifra") e a função chamada quando uma opção muda. Desenha os três botões, cada um
+// função pintarFiltros: recebe a caixa, os filtros (formato de filtrosVazios), as pessoas que são opção de Cantor e a
+// função chamada quando uma opção muda. Desenha os três botões, cada um
 // com a sua lista de caixas de marcar. Só redesenha quando as opções mudam: senão, só acerta o que está marcado, para a
 // lista que o músico abriu continuar aberta e com o foco onde estava.
-function pintarFiltros(caixa,filtros,opcoes,curto,aoMudar){
+function pintarFiltros(caixa,filtros,opcoes,aoMudar){
   filtrosDaCaixa[caixa.id]={filtros:filtros,aoMudar:aoMudar};
   var tipos=[
     ['cantores','Cantor',opcoes.map(function(p){return [p.id,p.nome,p.cor];})],
     ['status','Status',[['treino',NOME_SITUACAO.treino],['ensaio',NOME_SITUACAO.ensaio],['pronta',NOME_SITUACAO.pronta]]],
-    ['tem',curto?'Cifra':'Cifra e letra',[['cifra','Com cifra'],['letra','Com letra']]]];
+    ['tem','Cifra e letra',[['cifra','Com cifra'],['letra','Com letra']],'Cifra']];
   var assinatura=JSON.stringify(tipos);
   if(caixa.dataset.assinatura!==assinatura){
     var aberto=caixa.querySelector('.filtro-btn[aria-expanded="true"]');
@@ -4346,7 +4350,10 @@ function pintarFiltros(caixa,filtros,opcoes,curto,aoMudar){
     caixa.innerHTML=tipos.map(function(t){
       var idLista=caixa.id+'-'+t[0];
       return '<div class="filtro" data-tipo="'+t[0]+'">'+
-        '<button type="button" class="filtro-btn" aria-expanded="false" aria-controls="'+idLista+'"><span>'+esc(t[1])+'</span>'+
+        // com nome curto (t[3]), o botão leva os dois nomes e o leitor de tela lê sempre o inteiro
+        '<button type="button" class="filtro-btn" aria-expanded="false" aria-controls="'+idLista+'"'+
+        (t[3]?' aria-label="'+esc(t[1])+'"><span class="rot-longo" aria-hidden="true">'+esc(t[1])+'</span>'+
+          '<span class="rot-curto" aria-hidden="true">'+esc(t[3])+'</span>':'><span>'+esc(t[1])+'</span>')+
         '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button>'+
         '<div class="filtro-lista" id="'+idLista+'" role="group" aria-label="'+esc(t[1])+'" hidden>'+
         t[2].map(function(o){
@@ -5352,7 +5359,7 @@ function opcoes(lista,escolhido){
 // quem participa do setlist, no Organizar, e da banda toda, em "Todas as músicas".
 function pintarFiltrosOrg(){
   var banco=modoAtual==='musicas';
-  pintarFiltros(el('o-filtros'),filtrosOrg,quemPodeCantar(banco?estado.pessoas:quemParticipa(),null),!LARGURA_MENU.matches,function(){
+  pintarFiltros(el('o-filtros'),filtrosOrg,quemPodeCantar(banco?estado.pessoas:quemParticipa(),null),function(){
     // a música criada agora só fica fora do filtro até ele mudar
     novasOrg=[];
     el('tela-organizar').scrollTop=0;
