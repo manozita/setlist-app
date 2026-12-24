@@ -1021,6 +1021,7 @@ function atualizarTela(){
   pintarOrganizar();
   pintarPalco();
   mostrarAvisoDeEncolher();
+  conferirSaidaDaLeitura();
 }
 
 /* ===== banco ===== */
@@ -1072,7 +1073,7 @@ function receberAviso(tipo,caminho,dados){
   // o primeiro aviso de cada conexão é um put na raiz, com a árvore inteira
   var inteira=tipo==='put'&&!String(caminho||'').split('/').filter(Boolean).length;
   arvore=aplicarEvento(arvore,tipo,caminho,dados);
-  conectado=true;semConexao=false;ultimoAviso=Date.now();
+  conectado=true;semConexao=false;ultimoAviso=Date.now();tentativasDeReabrir=0;
   guardarCopia();
   cuidarDasCopias(velha,resumoAntes,inteira,desde);
   veioDoBanco=true;
@@ -1095,8 +1096,11 @@ function ouvirBanco(){
   if(fonte)fonte.close();
   fonte=null;
   // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
-  // vai para Entrar
-  if(!entrada){if(soLeitura&&navigator.onLine!==false)sairDaLeitura();return;}
+  // vai para Entrar; com o Palco, uma música ou uma janela na frente, a saída espera a Lista voltar (conferirSaidaDaLeitura)
+  if(!entrada){
+    if(soLeitura&&navigator.onLine!==false){redeVoltouNaLeitura=true;conferirSaidaDaLeitura();}
+    return;
+  }
   if(!('EventSource' in window)){perderConexao();return;}
   comToken(abrirFonte,recusaDaEntrada);
 }
@@ -1453,6 +1457,8 @@ function gravar(caminhos,txtFalha){
   // o pedido leva o token; sem token que valha (renovação recusada), não envia e avisa como uma falha
   return comToken(function(token){
     return fetch(comAuth(BANCO+'.json',token),{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
+      // a resposta chegou depois do "Sair" (ou do acesso tirado): a árvore e o espelho apagados não voltam
+      if(!entrada)return false;
       if(!r.ok)return falhou();
       // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
       arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
@@ -1470,6 +1476,8 @@ function gravarSeNaoExiste(caminho,valor){
   function falhou(){aviso(TXT_NAO_GUARDOU);return 'falhou';}
   // função guardou: põe o valor na árvore, como gravar faz, e devolve 'ok'.
   function guardou(){
+    // a resposta chegou depois do "Sair" (ou do acesso tirado): a árvore e o espelho apagados não voltam
+    if(!entrada)return 'falhou';
     arvore=aplicarEvento(arvore,'put','/'+caminho,clonar(valor));
     guardarCopia();atualizarTela();
     return 'ok';
@@ -1549,7 +1557,8 @@ function codigoDoErro(d){
   return msg.split(' : ')[0].trim()||'ERRO';
 }
 // função lerResposta: recebe a resposta de um fetch ao Auth e devolve o corpo dela; resposta de erro vira uma recusa
-// com o código do Firebase. Usa só then e throw (sem Promise.reject), como o resto do caminho até o banco.
+// com o código do Firebase. Corpo que não é JSON: recusa com 'ERRO' se a resposta é de erro; senão, devolve {}.
+// Recusa com throw, e não com Promise.reject, para a promessa de mentira dos casos de regra (naHora) rodar na hora.
 function lerResposta(r){
   return r.json().then(function(d){
     if(!r.ok)throw codigoDoErro(d);
@@ -1559,7 +1568,7 @@ function lerResposta(r){
     return {};
   });
 }
-// função semConexaoNoPedido: devolve o tratador de falha do fetch: sem resposta nenhuma (rede caída), recusa com 'SEM_CONEXAO'.
+// função semConexaoNoPedido: é o tratador de falha do fetch (sem resposta nenhuma, rede caída): recusa com 'SEM_CONEXAO'.
 function semConexaoNoPedido(){throw 'SEM_CONEXAO';}
 // função pedirAuth: recebe a ação do Auth ('signInWithPassword', 'signUp', 'sendOobCode'), o corpo e, se preciso,
 // cabeçalhos a mais, e faz o POST em identitytoolkit. Devolve uma promessa com a resposta, ou recusada com o código.
@@ -1696,8 +1705,24 @@ function oQueFazerNaRecusa(resposta){
 function fazerNaRecusa(acao){
   if(acao==='apagar'){apagarDoAparelho();return;}
   if(acao==='entrar-de-novo'){conectado=false;entradaNaoConfirmada=true;mostrarConexao();return;}
-  if(acao==='reabrir'){conectado=false;clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);return;}
+  if(acao==='reabrir'){
+    // o acesso está ativo mas o banco recusou: tenta de novo com espera crescente, mostrando a faixa de sem conexão
+    conectado=false;semConexao=true;mostrarConexao();
+    clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,esperaParaReabrir(tentativasDeReabrir));
+    tentativasDeReabrir++;
+    return;
+  }
   perderConexao();
+  // a renovação falhou antes de a conexão abrir (fonte nula): perderConexao não tem conexão encerrada para reabrir,
+  // então a nova tentativa é marcada aqui, como a de readyState 2
+  if(entrada&&!fonte){clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);}
+}
+// tentativasDeReabrir: quantas vezes seguidas o banco recusou com o acesso ativo; volta a 0 a cada aviso do banco.
+var tentativasDeReabrir = 0;
+// função esperaParaReabrir: recebe quantas tentativas seguidas já houve e devolve a espera até a próxima, em
+// milissegundos: 5, 10, 20 e 40 segundos, e depois sempre 60. Uma recusa que se repete não vira um pedido a cada 5 segundos.
+function esperaParaReabrir(tentativas){
+  return Math.min(5000*Math.pow(2,Math.max(0,tentativas)),60000);
 }
 // função recusaDaEntrada: recebe o código de uma renovação de token que falhou e faz o que ele pede.
 function recusaDaEntrada(codigo){
@@ -1841,6 +1866,8 @@ function liberar(email,pessoa){
 // faz: quem liberou um integrante novo o vê na hora.
 function aplicarDaRaiz(caminhos){
   var local={};
+  // liberar que terminou depois do "Sair": a árvore e o espelho apagados não voltam
+  if(!entrada)return;
   Object.keys(caminhos).forEach(function(k){if(k.indexOf('setlistApp/')===0)local[k.slice(11)]=caminhos[k];});
   if(!Object.keys(local).length)return;
   arvore=aplicarEvento(arvore,'patch','/',clonar(local));
@@ -1858,8 +1885,8 @@ function caminhosDeTirarAcesso(uid){
   c['acesso/'+uid+'/ativo']=false;
   return c;
 }
-// função podeTirarAcesso: diz se quem usa o app (meuUid) pode tirar o acesso de uid: ninguém tira o próprio, e por
-// isso a banda nunca fica sem ninguém com acesso.
+// função podeTirarAcesso: diz se quem usa o app (meuUid) pode tirar o acesso de uid: ninguém tira o próprio (as
+// regras do banco também recusam). Isso não impede que duas pessoas tirem o acesso uma da outra ao mesmo tempo.
 function podeTirarAcesso(uid,meuUid){
   return !!uid&&uid!==meuUid;
 }
@@ -1897,10 +1924,23 @@ function abrirSoParaLer(){
   atualizarTela();
   diaDaEscolha=hoje();
 }
+// redeVoltouNaLeitura: a rede voltou com o espelho só para ler na tela; a saída para Entrar espera a Lista na frente.
+var redeVoltouNaLeitura = false;
+// função podeSairDaLeitura: recebe se a rede voltou durante o modo só para ler, se há internet agora e se a Lista está
+// na frente, e diz se o app já pode tirar o espelho e ir para Entrar. Nunca com o Palco, a música ou uma janela
+// abertos: a estreia não pode tirar a cifra de quem está tocando.
+function podeSairDaLeitura(redeVoltou,online,naLista){
+  return !!redeVoltou&&online&&!!naLista;
+}
+// função conferirSaidaDaLeitura: no modo só para ler, sai para Entrar quando podeSairDaLeitura deixa. É chamada quando a
+// rede volta e sempre que a Lista pode ter voltado à frente (atualizarTela, retomarEscolhaDoShow).
+function conferirSaidaDaLeitura(){
+  if(soLeitura&&podeSairDaLeitura(redeVoltouNaLeitura,navigator.onLine!==false,listaNaFrente()))sairDaLeitura();
+}
 // função sairDaLeitura: tira da tela o espelho mostrado só para ler e vai para Entrar. O espelho continua guardado:
 // depois de entrar, ele é o que abre até o banco responder.
 function sairDaLeitura(){
-  soLeitura=false;
+  soLeitura=false;redeVoltouNaLeitura=false;
   arvore=null;
   atualizarTela();
   mostrarEntrar();
@@ -2078,6 +2118,7 @@ function fixarShow(){
 // e redesenha a lista com ele.
 function retomarEscolhaDoShow(){
   if(fixarShow())atualizarTela();
+  conferirSaidaDaLeitura();
 }
 // função conferirDia: se o dia virou desde a escolha do show, passa a mostrar o próximo show do dia novo.
 // É chamada quando a página volta a ficar visível e a cada sinal do banco; fechar a música, sair do palco e
@@ -9983,7 +10024,7 @@ function verificar(){
       respostas={'signInWithPassword':[200,LOGIN],'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:false}]};
       var motivo=null;
       entrar('leo@banda.test','x').then(null,function(c){motivo=c;});
-      caso('entrar com o acesso tirado não guarda a entrada',[entrada,lerEntrada(),erroDeEntrar(motivo)],[null,null,TXT_NAO_CONFEREM]);
+      caso('entrar com o acesso tirado não guarda a entrada',[entrada,lerEntrada(),motivo,erroDeEntrar(motivo)],[null,null,'SEM_ACESSO',TXT_NAO_CONFEREM]);
       caso('a leitura do acesso leva o token novo',pedidos[1].url,RAIZ_BANCO+'/acesso/u-leo.json?auth=tok-1');
       // entrar com e-mail errado: o Firebase recusa e nada é guardado
       respostas={'signInWithPassword':[400,{error:{message:'INVALID_LOGIN_CREDENTIALS'}}]};motivo=null;
@@ -9992,7 +10033,7 @@ function verificar(){
       // entrar sem rede
       respostas={};motivo=null;
       entrar('leo@banda.test','x').then(null,function(c){motivo=c;});
-      caso('entrar sem rede',[motivo,erroDeEntrar(motivo)],['SEM_CONEXAO',TXT_SEM_CONEXAO_ENTRAR]);
+      caso('entrar sem rede',[motivo,erroDeEntrar(motivo)],['SEM_CONEXAO','Sem conexão. Para entrar pela primeira vez, conecte à internet.']);
       // entrar com acesso: guarda a entrada e, na primeira vez, grava entrouEm
       pedidos.length=0;
       respostas={'signInWithPassword':[200,LOGIN],'acesso/u-leo':[200,{pessoa:'leo',email:'leo@banda.test',ativo:true}],'/.json':[200,{}]};
@@ -10016,8 +10057,9 @@ function verificar(){
       entrada.venceEm=Date.now()+2*60000;
       tokenAtual().then(function(t){token=t;});
       caso('token com 2 minutos renova uma vez e guarda o token novo',
-        [pedidos.length,pedidos[0]&&pedidos[0].corpo,pedidos[0]&&pedidos[0].cabecalhos['Content-Type'],token,lerEntrada().token,lerEntrada().renovacao],
-        [1,'grant_type=refresh_token&refresh_token=ren-1','application/x-www-form-urlencoded','tok-2','tok-2','ren-2']);
+        [pedidos.length,pedidos[0]&&pedidos[0].url,pedidos[0]&&pedidos[0].corpo,pedidos[0]&&pedidos[0].cabecalhos['Content-Type'],token,lerEntrada().token,lerEntrada().renovacao],
+        [1,'https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(CHAVE_API),'grant_type=refresh_token&refresh_token=ren-1',
+         'application/x-www-form-urlencoded','tok-2','tok-2','ren-2']);
       // banco com token: gravar leva ?auth=; com o token para vencer, renova antes e grava com o token novo
       pedidos.length=0;conectado=true;
       respostas={'securetoken':[200,{id_token:'tok-3',refresh_token:'ren-3',expires_in:'3600'}],'setlistApp.json':[200,{}],
@@ -10093,7 +10135,7 @@ function verificar(){
         pedidos.length=0;motivo=null;
         respostas={'signUp':[400,{error:{message:'EMAIL_EXISTS'}}],'acesso.json':[200,{'u-bia':{pessoa:'mano',email:'bia@banda.test',ativo:true}}]};
         liberar('bia@banda.test',{id:'mano'}).then(null,function(c){motivo=c;});
-        caso('e-mail ativo: já está liberado, sem gravar',[erroDeLiberar(motivo),pedidos.filter(function(x){return x.metodo==='PATCH';}).length],[TXT_JA_LIBERADO,0]);
+        caso('e-mail ativo: já está liberado, sem gravar',[erroDeLiberar(motivo),pedidos.filter(function(x){return x.metodo==='PATCH';}).length],['Este e-mail já está liberado.',0]);
         // conta nova de um integrante novo: os tokens da conta nova são descartados e a pessoa entra na árvore
         pedidos.length=0;
         respostas={'signUp':[200,{idToken:'tok-novo',refreshToken:'ren-novo',localId:'u-bia',expiresIn:'3600'}],'/.json':[200,{}],'sendOobCode':[200,{}]};
@@ -10103,6 +10145,33 @@ function verificar(){
           [RAIZ_BANCO+'/.json?auth=tok-l',['acesso/u-bia','setlistApp/pessoas/p9']]);
         caso('a pessoa nova aparece na hora, e a entrada continua a de quem libera',[arvore.pessoas.p9&&arvore.pessoas.p9.nome,entrada.token],['Bia','tok-l']);
       }finally{arvore=gLib.arvore;estado=gLib.estado;idShowAberto=gLib.id;}
+      // modo só para ler: sai para Entrar só com a Lista na frente, depois de a rede voltar
+      caso('só para ler: rede voltou com a Lista na frente, sai',podeSairDaLeitura(true,true,true),true);
+      caso('só para ler: rede voltou com Palco, música ou janela na frente, espera',podeSairDaLeitura(true,true,false),false);
+      caso('só para ler: rede caiu de novo antes de a Lista voltar, espera',podeSairDaLeitura(true,false,true),false);
+      caso('só para ler: a rede não voltou, fica',podeSairDaLeitura(false,true,true),false);
+      // espera para reabrir depois de recusas com o acesso ativo
+      caso('espera crescente para reabrir, com teto de 60 segundos',[0,1,2,3,4,5,10].map(esperaParaReabrir),
+        [5000,10000,20000,40000,60000,60000,60000]);
+      // resposta de gravação que chega depois do "Sair": a árvore não volta
+      var gSair={arvore:arvore,estado:estado,id:idShowAberto};
+      try{
+        var segura=null;
+        window.fetch=function(){return {then:function(ok){segura=ok;return naHora(undefined);}};};
+        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000};
+        conectado=true;arvore=null;
+        gravar({'musicas/i05/tomShow':'Gm'});
+        entrada=null;
+        segura({ok:true,status:200});
+        caso('gravação que termina depois do Sair não recria a árvore',arvore,null);
+        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000};
+        gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
+        entrada=null;
+        segura({ok:true,status:200});
+        caso('criar setlist que termina depois do Sair não recria a árvore',arvore,null);
+        aplicarDaRaiz({'setlistApp/pessoas/p9':{nome:'Bia'}});
+        caso('liberar que termina depois do Sair não recria a árvore',arvore,null);
+      }finally{arvore=gSair.arvore;estado=gSair.estado;idShowAberto=gSair.id;window.fetch=fetchDeMentira(responderPor,pedidos);}
       // comoAbrir
       caso('sem entrada, com espelho e sem internet: o espelho só para ler',comoAbrir(null,true,false),'espelho-so-ler');
       caso('sem entrada, com espelho e com internet: Entrar',comoAbrir(null,true,true),'entrar');
