@@ -7184,10 +7184,14 @@ function abrirAjuda(){
       if(seq)c.querySelector('[data-proximo]').onclick=function(){if(ultimo)m.remove();else passo(i+1,true);};
     }
     lista();
-    // o celular girou ou a janela mudou de tamanho: as miniaturas são reduzidas de novo; com a Ajuda fechada, para
-    function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
-    window.addEventListener('resize',aoMudar);
+    reajustarAoGirar(m,c);
   });
+}
+// função reajustarAoGirar: recebe a janela e a parte com as miniaturas e reduz as miniaturas de novo quando o celular
+// gira ou a janela muda de tamanho; com a janela fechada, para de ouvir.
+function reajustarAoGirar(m,c){
+  function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
+  window.addEventListener('resize',aoMudar);
 }
 
 el('btn-ajuda').onclick=abrirAjuda;
@@ -7206,24 +7210,30 @@ function caminhosDeTipos(id,marcados){
   if(id)c['pessoas/'+id+'/tipos']=tiposParaGravar(marcados);
   return c;
 }
+// função pessoaNoBanco: recebe a árvore e o id de uma pessoa e devolve o registro dela no banco, ou null.
+function pessoaNoBanco(arv,idPessoa){
+  var p=arv&&ehMapa(arv.pessoas)&&idPessoa&&tem(arv.pessoas,idPessoa)?arv.pessoas[idPessoa]:null;
+  return ehMapa(p)?p:null;
+}
 // função devePerguntarTipo: recebe a árvore e o id da pessoa e diz se ela ainda não tem tipo marcado no banco. Olha o
 // banco, e não tiposSeguros, porque ele completa o que falta com Musicista.
 function devePerguntarTipo(arv,idPessoa){
-  var p=arv&&ehMapa(arv.pessoas)&&idPessoa&&tem(arv.pessoas,idPessoa)?arv.pessoas[idPessoa]:null;
-  if(!ehMapa(p))return false;
+  var p=pessoaNoBanco(arv,idPessoa);
+  if(!p)return false;
   return !(ehMapa(p.tipos)&&(p.tipos.cantor===true||p.tipos.musicista===true));
 }
 // função tiposDoPasso: recebe a árvore e o id da pessoa e devolve o que o passo do tipo mostra marcado: nada para quem
 // nunca marcou (a pessoa precisa escolher), o tipo guardado para quem já marcou (só confirma).
 function tiposDoPasso(arv,idPessoa){
   if(devePerguntarTipo(arv,idPessoa))return {cantor:false,musicista:false};
-  return tiposSeguros(arv&&arv.pessoas&&arv.pessoas[idPessoa]&&arv.pessoas[idPessoa].tipos);
+  var p=pessoaNoBanco(arv,idPessoa);
+  return tiposSeguros(p&&p.tipos);
 }
 // função deveAbrirTutorial: recebe a árvore, o id da pessoa e se a Lista está na frente e diz se o tutorial abre: a
 // pessoa está na banda, ainda não viu o tutorial, e nada está na frente da Lista (Palco, música, janela).
 function deveAbrirTutorial(arv,idPessoa,naFrente){
-  var p=arv&&ehMapa(arv.pessoas)&&idPessoa&&tem(arv.pessoas,idPessoa)?arv.pessoas[idPessoa]:null;
-  return !!(naFrente&&ehMapa(p)&&p.tutorialVisto!==true);
+  var p=pessoaNoBanco(arv,idPessoa);
+  return !!(naFrente&&p&&p.tutorialVisto!==true);
 }
 // função caminhosDeTutorialVisto: recebe o id da pessoa e devolve o que gravar quando ela pula ou chega ao fim.
 function caminhosDeTutorialVisto(id){
@@ -7293,9 +7303,7 @@ function abrirTutorial(depois){
       c.querySelector('[data-proximo]').onclick=function(){if(ultimo)fim();else passo(i+1);};
     }
     if(eu)tipo();else passo(0);
-    // função aoMudar: reduz as miniaturas de novo quando o celular gira; com o tutorial fechado, para
-    function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
-    window.addEventListener('resize',aoMudar);
+    reajustarAoGirar(m,c);
   });
 }
 
@@ -9468,10 +9476,10 @@ function verificar(){
   caso('pular ou chegar ao fim grava a marca de visto na pessoa',caminhosDeTutorialVisto('leo'),{'pessoas/leo/tutorialVisto':true});
   // roteiro do tutorial: Leo já tem tipo (só confirma, sem gravar); "Pular" grava a marca de visto e fecha. As gravações
   // são contadas e nunca respondem, para nada voltar a mexer na árvore depois que os casos terminam.
-  var gTut={quem:quemGuardado,arv:arvore,est:estado,fetch:window.fetch},gravTut=[];
+  var gTut={quem:quemGuardado,arv:arvore,est:estado,fetch:window.fetch,conectado:conectado},gravTut=[];
   window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravTut.push(String(o.body));return new Promise(function(){});}return gTut.fetch.apply(this,arguments);};
   try{
-    arvore=exemplo();arvore.pessoas.leo.tipos={cantor:true};estado=montarEstado(arvore,'2026-11-07');quemGuardado='leo';
+    conectado=true;arvore=exemplo();arvore.pessoas.leo.tipos={cantor:true};estado=montarEstado(arvore,'2026-11-07');quemGuardado='leo';
     abrirTutorial();var mTut=el('modais').lastChild;
     caso('tutorial começa pelo tipo, sem ✕, com o tipo guardado marcado e "Próximo" liberado',
       [mTut.querySelector('[data-fechar]').hidden,mTut.querySelector('.ajuda-titulo').textContent,
@@ -9487,7 +9495,7 @@ function verificar(){
     caso('"Pular" fecha e grava só a marca de visto',[mTut.isConnected,gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
   }finally{
     var aberto=el('modais').lastChild;if(aberto&&aberto.querySelector&&aberto.querySelector('.ajuda-corpo'))aberto.remove();
-    window.fetch=gTut.fetch;quemGuardado=gTut.quem;arvore=gTut.arv;estado=gTut.est;
+    window.fetch=gTut.fetch;quemGuardado=gTut.quem;arvore=gTut.arv;estado=gTut.est;conectado=gTut.conectado;
   }
   // abrir a Ajuda e andar pelo tutorial não grava nada (as gravações passam pelo fetch com método diferente de GET)
   var fetchGuardado=window.fetch,gravacoesAjuda=0;
