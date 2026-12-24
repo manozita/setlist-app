@@ -4418,22 +4418,29 @@ function pintarIndice(arvRascunho){
   c.hidden=!blocos.length||modoAtual==='palco';
   el('btn-ir-para').hidden=!blocos.length;
 }
+// função fecharMusicaQueCobre: fecha a música que está por cima da tela (aberta e sem estar lado a lado com a Lista),
+// passando antes pelo formulário alterado (podeSairDoForm). Devolve verdadeiro se a tela ficou livre: sem música, ou
+// com a música lado a lado, que não cobre nada.
+function fecharMusicaQueCobre(){
+  if(el('tela-musica').hidden||ladoALado())return true;
+  if(!podeSairDoForm())return false;
+  fecharMusica();
+  return el('tela-musica').hidden;
+}
 // função irParaBloco: leva a Lista até o bloco. Vindo de outro modo, troca para a Lista antes (trocarModo já pergunta se
 // há formulário aberto). A busca e os filtros escondem os blocos, então são desligados antes de rolar.
 // No Organizar de um setlist, tocar num bloco não é sair (documentos 06 e 11): rola o Organizar até ele, sem perguntar.
-// Com uma música aberta pelo Organizar por cima, ela fecha antes, senão a tabela rolaria escondida atrás dela; o
-// formulário alterado segura (podeSairDoForm), e aí nada muda. Decisão do architect, escolhida pela recomendação,
-// pendente de validação: Manoela.
+// Com uma música por cima (aberta pelo Organizar, ou na Lista entre 720 e 1100 px), ela fecha antes, senão a tela
+// rolaria escondida atrás dela; o formulário alterado segura (podeSairDoForm), e aí nada muda. Lado a lado, a partir
+// de 1100 px, a música fica aberta ao lado da Lista. Decisão do architect, escolhida pela recomendação, pendente de
+// validação: Manoela.
 function irParaBloco(id){
   if(noOrganizarDeSetlist()){
-    if(!el('tela-musica').hidden){
-      if(!podeSairDoForm())return;
-      fecharMusica();
-      if(!el('tela-musica').hidden)return;
-    }
+    if(!fecharMusicaQueCobre())return;
     rolarOrganizarAteBloco(id);return;
   }
   if(!irParaALista())return;
+  if(!fecharMusicaQueCobre())return;
   el('busca').value='';filtrosLista=filtrosVazios();
   retomarTutorial();
   renderChips();renderLista();marcarModo();
@@ -11487,6 +11494,32 @@ function verificar(){
       }
       rzSair='descartar';trocarModo('lista');
       caso('fora do Organizar, o índice volta a ser o do banco',rzIndice(),['Abre']);
+      // plano 13 da Fase 3 (T6): na Lista, entre 720 e 1100 px, a música fica por cima dela; o toque num bloco fecha a
+      // música antes de rolar. Lado a lado (a partir de 1100 px) ela fica aberta. ladoALado e a rolagem são de mentira,
+      // para dar igual em qualquer largura e não mexer na página
+      var gT6={lado:ladoALado,rolar:window.scrollBy};
+      try{
+        window.scrollBy=function(){};
+        ladoALado=function(){return false;};
+        estado=montarEstado(arvore,'S');renderLista();
+        abrirMusica('x2');
+        caso('música por cima da Lista: fecha, e a tela fica livre',[fecharMusicaQueCobre(),el('tela-musica').hidden],[true,true]);
+        caso('sem música aberta, a tela já está livre',fecharMusicaQueCobre(),true);
+        abrirMusica('x2');
+        irParaBloco('x1');
+        caso('bloco tocado com a música por cima da Lista: a música fecha e a Lista fica',[el('tela-musica').hidden,modoAtual],[true,'lista']);
+        // o formulário alterado segura a música aberta. Só roda se o músico não tiver um formulário aberto
+        if(gTab.form){
+          abrirMusica('x2');abrirForm();el('f-titulo').value='Céu (ao vivo)';
+          caso('música por cima com o formulário alterado: não fecha',
+            [fecharMusicaQueCobre(),el('tela-musica').hidden,el('m-form').hidden,el('f-titulo').value],[false,false,false,'Céu (ao vivo)']);
+          fecharForm();esconderMusica();el('toast').hidden=true;
+        }
+        ladoALado=function(){return true;};
+        el('tela-musica').hidden=false;
+        caso('música lado a lado: fica aberta, e a tela já está livre',[fecharMusicaQueCobre(),el('tela-musica').hidden],[true,false]);
+        esconderMusica();
+      }finally{ladoALado=gT6.lado;window.scrollBy=gT6.rolar;}
     }finally{
       memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
       perguntarConflito=gTab.conflito;salvandoRascunho=gTab.salvando;perguntarSairSemSalvar=gTab.sair;
