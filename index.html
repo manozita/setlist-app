@@ -564,7 +564,8 @@ button.treino-linha.eu{border-color:var(--tinta)}
 /* ações da área, em cima da tabela: "+ Músicas", "+ Pausa" e "+ Bloco", numa grade de três colunas iguais, e os filtros
    embaixo; no computador, ações e filtros numa fileira só, todos da mesma largura (bloco @media no fim) */
 .org-acoes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;margin-bottom:12px}
-.area-musicas .org-acoes{display:none}
+/* em "Todas as músicas" a única ação é "Adicionar cifras + letras", com a largura toda no celular */
+#o-adicionar{grid-column:1 / -1}
 /* "n fora das regras": numa linha embaixo da fileira, só quando há música fora das regras do setlist */
 .org-fora{display:block;margin-bottom:12px}
 .org-acoes .forte,.org-salvar .forte{flex:1 1 auto;background:var(--brasa);color:var(--cartao);border-color:var(--brasa);font-weight:700}
@@ -866,7 +867,8 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
      mesma largura. A contagem por pessoa também vai até a borda, em colunas iguais, como no celular (decisão 18) */
   .org-barra{display:flex;align-items:center;gap:8px;margin-bottom:12px}
   .org-barra>.org-acoes,.org-barra>.org-filtros{flex:1 1 0;min-width:0;margin:0}
-  .area-musicas .org-barra>.org-acoes{display:none}
+  /* em "Todas as músicas", "Adicionar cifras + letras" fica com a largura de um filtro */
+  .area-musicas .org-barra>.org-filtros{flex:3 1 0}
 }
 @media(min-width:1100px){
   /* lista e música lado a lado, só no modo Lista: menu, lista e música. 1100 px é a menor largura em que as três
@@ -1015,6 +1017,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
       <button class="texto-btn forte" id="o-musicas" hidden>+ Músicas</button>
       <button class="texto-btn" id="o-pausa" hidden>+ Pausa</button>
       <button class="texto-btn" id="o-bloco" hidden>+ Bloco</button>
+      <button class="texto-btn forte" id="o-adicionar" aria-haspopup="dialog" hidden>Adicionar cifras + letras</button>
     </div>
     <div class="filtros org-filtros" id="o-filtros" role="group" aria-label="Filtros"></div>
     </div>
@@ -5444,6 +5447,7 @@ function pintarOrganizar(){
   // enquanto grava, nada do Organizar grava nem sai (teclado incluído): só o "Salvar" fica à vista, parado
   ['o-corpo','o-cancelar'].forEach(function(i){el(i).inert=salvandoRascunho&&!banco;});
   el('tela-organizar').querySelector('.org-barra').inert=el('o-fora').inert=salvandoRascunho&&!banco;
+  el('o-adicionar').hidden=!banco||!arvore;
   el('o-fora').hidden=!fora;
   el('o-fora').textContent=fora+' fora das regras';
   el('o-fora').setAttribute('aria-pressed',filtrosOrg.soFora?'true':'false');
@@ -5850,6 +5854,18 @@ el('o-fora').onclick=function(){
   pintarOrganizar();
 };
 el('o-nome').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();criarPelaLinha();}};
+// função modalAdicionarCifras: janela de "Adicionar cifras + letras", em "Todas as músicas": "Uma por uma" abre a fila
+// das músicas sem cifra (que também aceita texto sem acordes como letra) e "Várias de uma vez" abre "Colar várias".
+function modalAdicionarCifras(){
+  abrirModal('Adicionar cifras + letras',
+    '<div class="ir-para-lista"><button class="b-largo" type="button" id="ac-uma">Uma por uma</button>'+
+    '<button class="b-largo" type="button" id="ac-varias">Várias de uma vez</button></div>',
+  function(m){
+    el('ac-uma').onclick=function(){m.remove();abrirFilaDeCifras(null);};
+    el('ac-varias').onclick=function(){m.remove();modalLetras(musicasDaArea(arvore,null));};
+  });
+}
+el('o-adicionar').onclick=modalAdicionarCifras;
 el('o-pausa').onclick=function(){criarItemPelaTabela('pausa');};
 el('o-bloco').onclick=function(){criarItemPelaTabela('bloco');};
 el('o-cantores').onclick=function(e){
