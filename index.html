@@ -7153,6 +7153,12 @@ function ajustarMinis(caixa){
     m.style.height=Math.ceil(t.offsetHeight*k)+'px';
   });
 }
+// função htmlDoPasso: recebe um passo, se a tela é larga e o texto da posição ("3 de 10", ou vazio) e devolve o título,
+// a miniatura e a frase do passo. Serve à Ajuda e ao tutorial do primeiro acesso.
+function htmlDoPasso(p,largo,pos){
+  return (pos?'<p class="ajuda-pos">'+esc(pos)+'</p>':'')+
+    '<h3 class="ajuda-titulo" tabindex="-1">'+esc(p.titulo)+'</h3>'+miniDoPasso(p,largo)+'<p class="ajuda-frase">'+esc(p.frase)+'</p>';
+}
 // função abrirAjuda: abre a Ajuda na lista de temas. Um tema mostra o passo dele; "Ver o tutorial" mostra os passos em
 // sequência, com "Voltar" e "Próximo".
 function abrirAjuda(){
@@ -7169,8 +7175,7 @@ function abrirAjuda(){
     // função passo: mostra o passo i; em sequência (o tutorial), com a posição e os botões de andar
     function passo(i,seq){
       var p=PASSOS_AJUDA[i],ultimo=i===PASSOS_AJUDA.length-1;
-      c.innerHTML=(seq?'<p class="ajuda-pos">'+(i+1)+' de '+PASSOS_AJUDA.length+'</p>':'')+
-        '<h3 class="ajuda-titulo" tabindex="-1">'+esc(p.titulo)+'</h3>'+miniDoPasso(p,largo)+'<p class="ajuda-frase">'+esc(p.frase)+'</p>'+
+      c.innerHTML=htmlDoPasso(p,largo,seq?(i+1)+' de '+PASSOS_AJUDA.length:'')+
         '<div class="form-acoes"><button class="b-cancelar" type="button" data-voltar>Voltar</button>'+
         (seq?'<button class="b-salvar" type="button" data-proximo>'+(ultimo?'Fechar':'Próximo')+'</button>':'')+'</div>';
       ajustarMinis(c);
@@ -7184,8 +7189,116 @@ function abrirAjuda(){
     window.addEventListener('resize',aoMudar);
   });
 }
+
 el('btn-ajuda').onclick=abrirAjuda;
 el('sel-ajuda').onclick=function(){fecharSeletor();abrirAjuda();};
+
+/* ===== tutorial do primeiro acesso ===== */
+// Plano 10 da Fase 3: na primeira entrada da pessoa (login, plano 01), o app pergunta "Você canta, toca ou os dois?"
+// (T10 do plano 01, o tipo do plano 07) e mostra os mesmos passos da Ajuda, um por tela, com "Pular". A marca de visto
+// fica na pessoa, no banco, e vale em todos os aparelhos dela. O login chama abrirTutorialSePrecisa no ponto em que
+// confirma a entrada (depoisDeEntrar, no PR do login).
+
+// função caminhosDeTipos: recebe o id da pessoa e o que ela marcou ({cantor, musicista}) e devolve o que gravar: o
+// tipos inteiro, no formato de tiposParaGravar. Sem id, nada.
+function caminhosDeTipos(id,marcados){
+  var c={};
+  if(id)c['pessoas/'+id+'/tipos']=tiposParaGravar(marcados);
+  return c;
+}
+// função devePerguntarTipo: recebe a árvore e o id da pessoa e diz se ela ainda não tem tipo marcado no banco. Olha o
+// banco, e não tiposSeguros, porque ele completa o que falta com Musicista.
+function devePerguntarTipo(arv,idPessoa){
+  var p=arv&&ehMapa(arv.pessoas)&&idPessoa&&tem(arv.pessoas,idPessoa)?arv.pessoas[idPessoa]:null;
+  if(!ehMapa(p))return false;
+  return !(ehMapa(p.tipos)&&(p.tipos.cantor===true||p.tipos.musicista===true));
+}
+// função tiposDoPasso: recebe a árvore e o id da pessoa e devolve o que o passo do tipo mostra marcado: nada para quem
+// nunca marcou (a pessoa precisa escolher), o tipo guardado para quem já marcou (só confirma).
+function tiposDoPasso(arv,idPessoa){
+  if(devePerguntarTipo(arv,idPessoa))return {cantor:false,musicista:false};
+  return tiposSeguros(arv&&arv.pessoas&&arv.pessoas[idPessoa]&&arv.pessoas[idPessoa].tipos);
+}
+// função deveAbrirTutorial: recebe a árvore, o id da pessoa e se a Lista está na frente e diz se o tutorial abre: a
+// pessoa está na banda, ainda não viu o tutorial, e nada está na frente da Lista (Palco, música, janela).
+function deveAbrirTutorial(arv,idPessoa,naFrente){
+  var p=arv&&ehMapa(arv.pessoas)&&idPessoa&&tem(arv.pessoas,idPessoa)?arv.pessoas[idPessoa]:null;
+  return !!(naFrente&&ehMapa(p)&&p.tutorialVisto!==true);
+}
+// função caminhosDeTutorialVisto: recebe o id da pessoa e devolve o que gravar quando ela pula ou chega ao fim.
+function caminhosDeTutorialVisto(id){
+  var c={};c['pessoas/'+id+'/tutorialVisto']=true;
+  return c;
+}
+// função abrirTutorialSePrecisa: abre o tutorial se a pessoa de agora ainda não viu e a Lista está na frente.
+function abrirTutorialSePrecisa(){
+  if(deveAbrirTutorial(arvore,quemSou(),listaNaFrente()))abrirTutorial();
+}
+// função abrirTutorial: abre o tutorial. Com uma pessoa, começa por "Você canta, toca ou os dois?", que não tem
+// "Pular"; depois vêm os passos da Ajuda. "Pular" e "Começar" gravam a marca de visto e chamam depois. A janela não
+// fecha pelo ✕ nem tocando fora: só pelos botões do tutorial.
+function abrirTutorial(depois){
+  var eu=quemSou();
+  abrirModal('Tutorial','<div class="ajuda-corpo"></div>',function(m){
+    m.querySelector('[data-fechar]').hidden=true;m.onclick=null;
+    var c=m.querySelector('.ajuda-corpo'),largo=LARGURA_MENU.matches,total=PASSOS_AJUDA.length;
+    // função fim: grava a marca de visto (se houver pessoa) e fecha
+    function fim(){
+      if(eu)gravar(caminhosDeTutorialVisto(eu),TXT_NAO_GUARDOU_CURTO);
+      m.remove();
+      if(depois)depois();
+    }
+    // função tipo: o passo "Você canta, toca ou os dois?"; "Próximo" só com um marcado, e grava o tipo quando mudou
+    function tipo(){
+      var antes=tiposDoPasso(arvore,eu),t={cantor:antes.cantor,musicista:antes.musicista};
+      c.innerHTML='<h3 class="ajuda-titulo" tabindex="-1">Você canta, toca ou os dois?</h3>'+
+        '<div class="marcadores" role="group" aria-label="Você canta, toca ou os dois?"></div>'+
+        '<div class="form-acoes"><button class="b-salvar" type="button" data-proximo>Próximo</button></div>';
+      var g=c.querySelector('.marcadores'),prox=c.querySelector('[data-proximo]');
+      // função pintar: marca os botões e libera "Próximo" só com pelo menos um tipo
+      function pintar(){
+        g.innerHTML='';
+        [['cantor','Cantor'],['musicista','Musicista']].forEach(function(o){
+          var b=document.createElement('button');b.className='marcador';b.type='button';b.textContent=o[1];
+          b.setAttribute('aria-pressed',t[o[0]]?'true':'false');
+          b.onclick=function(){t[o[0]]=!t[o[0]];pintar();g.querySelectorAll('.marcador')[o[0]==='cantor'?0:1].focus();};
+          g.appendChild(b);
+        });
+        prox.disabled=!t.cantor&&!t.musicista;
+      }
+      pintar();
+      c.querySelector('.ajuda-titulo').focus();
+      prox.onclick=function(){
+        var mudou=devePerguntarTipo(arvore,eu)||JSON.stringify(tiposParaGravar(t))!==JSON.stringify(tiposParaGravar(antes));
+        if(!mudou){passo(0);return;}
+        // o botão fica parado enquanto grava; em falha o passo continua aberto (gravar já avisa)
+        prox.disabled=true;
+        gravar(caminhosDeTipos(eu,t),TXT_NAO_GUARDOU_CURTO).then(function(ok){if(ok)passo(0);else prox.disabled=false;});
+      };
+    }
+    // função passo: mostra o passo i da Ajuda, com a posição, "Voltar", "Pular" e "Próximo" ("Começar" no último)
+    function passo(i){
+      var ultimo=i===total-1;
+      c.innerHTML=htmlDoPasso(PASSOS_AJUDA[i],largo,(i+1)+' de '+total)+
+        '<div class="form-acoes"><button class="b-cancelar" type="button" data-voltar>Voltar</button>'+
+        '<button class="b-cancelar" type="button" data-pular>Pular</button>'+
+        '<button class="b-salvar" type="button" data-proximo>'+(ultimo?'Começar':'Próximo')+'</button></div>';
+      ajustarMinis(c);
+      c.querySelector('.ajuda-titulo').focus();
+      var voltar=c.querySelector('[data-voltar]');
+      // no primeiro passo, "Voltar" leva ao tipo; sem pessoa (sem tipo a perguntar), não há para onde voltar
+      if(i===0&&!eu)voltar.hidden=true;
+      voltar.onclick=function(){if(i>0)passo(i-1);else tipo();};
+      c.querySelector('[data-pular]').onclick=fim;
+      c.querySelector('[data-proximo]').onclick=function(){if(ultimo)fim();else passo(i+1);};
+    }
+    if(eu)tipo();else passo(0);
+    // função aoMudar: reduz as miniaturas de novo quando o celular gira; com o tutorial fechado, para
+    function aoMudar(){if(!m.isConnected){window.removeEventListener('resize',aoMudar);return;}ajustarMinis(c);}
+    window.addEventListener('resize',aoMudar);
+  });
+}
+
 
 /* ===== ações ===== */
 el('btn-ajustes').onclick=modalAjustes;
@@ -9332,6 +9445,50 @@ function verificar(){
   caso('nenhuma miniatura mostra música ou integrante do banco',PASSOS_AJUDA.filter(function(p){
     var h=miniDoPasso(p,false)+miniDoPasso(p,true);
     return doBanco.some(function(t){return h.indexOf(esc(t))>=0;});}).map(function(p){return p.id;}),[]);
+  // tutorial do primeiro acesso (plano 10 da Fase 3) e o passo "Você canta, toca ou os dois?" (T10 do plano 01)
+  caso('gravar o tipo: só as chaves verdadeiras',
+    [caminhosDeTipos('leo',{cantor:true,musicista:false}),caminhosDeTipos('leo',{cantor:true,musicista:true}),caminhosDeTipos('leo',{musicista:true})],
+    [{'pessoas/leo/tipos':{cantor:true}},{'pessoas/leo/tipos':{cantor:true,musicista:true}},{'pessoas/leo/tipos':{musicista:true}}]);
+  caso('sem pessoa, nada é gravado',caminhosDeTipos('',{cantor:true}),{});
+  caso('pergunta o tipo a quem está na banda sem tipo marcado',
+    [devePerguntarTipo({pessoas:{leo:{nome:'Leo'}}},'leo'),devePerguntarTipo({pessoas:{leo:{tipos:{cantor:false}}}},'leo'),
+     devePerguntarTipo({pessoas:{leo:{tipos:'x'}}},'leo')],[true,true,true]);
+  caso('não pergunta a quem já marcou, a quem não está na banda nem sem árvore',
+    [devePerguntarTipo({pessoas:{leo:{tipos:{musicista:true}}}},'leo'),devePerguntarTipo({pessoas:{leo:{tipos:{cantor:true}}}},'leo'),
+     devePerguntarTipo({pessoas:{leo:{}}},'bia'),devePerguntarTipo({pessoas:{}},'constructor'),devePerguntarTipo(null,'leo'),devePerguntarTipo({pessoas:{leo:{}}},'')],
+    [false,false,false,false,false,false]);
+  caso('o passo do tipo começa vazio para quem nunca marcou e com o tipo guardado para quem já marcou',
+    [tiposDoPasso({pessoas:{leo:{}}},'leo'),tiposDoPasso({pessoas:{leo:{tipos:{cantor:true}}}},'leo')],
+    [{cantor:false,musicista:false},{cantor:true,musicista:false}]);
+  caso('tutorial abre na primeira entrada, com a Lista na frente',deveAbrirTutorial({pessoas:{leo:{nome:'Leo'}}},'leo',true),true);
+  caso('tutorial não abre: já visto, Lista fora da frente, sem pessoa ou pessoa fora da banda',
+    [deveAbrirTutorial({pessoas:{leo:{tutorialVisto:true}}},'leo',true),deveAbrirTutorial({pessoas:{leo:{}}},'leo',false),
+     deveAbrirTutorial({pessoas:{leo:{}}},'',true),deveAbrirTutorial({pessoas:{leo:{}}},'bia',true),deveAbrirTutorial(null,'leo',true)],
+    [false,false,false,false,false]);
+  caso('pular ou chegar ao fim grava a marca de visto na pessoa',caminhosDeTutorialVisto('leo'),{'pessoas/leo/tutorialVisto':true});
+  // roteiro do tutorial: Leo já tem tipo (só confirma, sem gravar); "Pular" grava a marca de visto e fecha. As gravações
+  // são contadas e nunca respondem, para nada voltar a mexer na árvore depois que os casos terminam.
+  var gTut={quem:quemGuardado,arv:arvore,est:estado,fetch:window.fetch},gravTut=[];
+  window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravTut.push(String(o.body));return new Promise(function(){});}return gTut.fetch.apply(this,arguments);};
+  try{
+    arvore=exemplo();arvore.pessoas.leo.tipos={cantor:true};estado=montarEstado(arvore,'2026-11-07');quemGuardado='leo';
+    abrirTutorial();var mTut=el('modais').lastChild;
+    caso('tutorial começa pelo tipo, sem ✕, com o tipo guardado marcado e "Próximo" liberado',
+      [mTut.querySelector('[data-fechar]').hidden,mTut.querySelector('.ajuda-titulo').textContent,
+       mTut.querySelectorAll('.marcador[aria-pressed="true"]').length,mTut.querySelector('[data-proximo]').disabled],
+      [true,'Você canta, toca ou os dois?',1,false]);
+    mTut.querySelectorAll('.marcador')[0].click();
+    caso('sem nenhum tipo marcado, "Próximo" fica parado',mTut.querySelector('[data-proximo]').disabled,true);
+    mTut.querySelectorAll('.marcador')[0].click();
+    mTut.querySelector('[data-proximo]').click();
+    caso('tipo sem mudança: vai ao primeiro passo sem gravar, com "Pular"',
+      [mTut.querySelector('.ajuda-pos').textContent,!!mTut.querySelector('[data-pular]'),gravTut.length],['1 de 10',true,0]);
+    mTut.querySelector('[data-pular]').click();
+    caso('"Pular" fecha e grava só a marca de visto',[mTut.isConnected,gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
+  }finally{
+    var aberto=el('modais').lastChild;if(aberto&&aberto.querySelector&&aberto.querySelector('.ajuda-corpo'))aberto.remove();
+    window.fetch=gTut.fetch;quemGuardado=gTut.quem;arvore=gTut.arv;estado=gTut.est;
+  }
   // abrir a Ajuda e andar pelo tutorial não grava nada (as gravações passam pelo fetch com método diferente de GET)
   var fetchGuardado=window.fetch,gravacoesAjuda=0;
   window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravacoesAjuda++;return Promise.resolve(new Response('{}'));}return fetchGuardado.apply(this,arguments);};
