@@ -6354,6 +6354,18 @@ function rascunhoCom(rascunho,arv,novos){
   r.caminhos=juntarCaminhos(r.caminhos,novos);
   return r;
 }
+// função conflitoDoRascunho: recebe a árvore do banco, um rascunho e o id do setlist e devolve {apagado, mudou}.
+// apagado: o setlist não existe mais. mudou: desde o começo do rascunho, alguém mudou a lista do setlist (ordem,
+// músicas, blocos, pausas) ou algum lugar que também está no rascunho. O que outra pessoa mudou em outras coisas não
+// conta: continua valendo depois do "Salvar". Com o setlist apagado, mudou é falso: o apagado decide.
+function conflitoDoRascunho(arv,rascunho,idShow){
+  if(!tem((arv&&arv.shows)||{},idShow))return {apagado:true,mudou:false};
+  var antes=rascunho.antes||{};
+  var mudou=!mesmoValor(valorNoCaminho(arv,'itens/'+idShow),rascunho.itensNoInicio==null?null:rascunho.itensNoInicio)||
+    Object.keys(rascunho.caminhos||{}).some(function(k){
+      return !mesmoValor(valorNoCaminho(arv,k),tem(antes,k)?antes[k]:null);});
+  return {apagado:false,mudou:mudou};
+}
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -10140,6 +10152,22 @@ function verificar(){
   rzR2=rascunhoCom(rzR1,org(),{'itens/S/n1/titulo':'Fim'});
   casoIgual('caminho dentro de outro do rascunho não ganha "antes" próprio',[rzR2.caminhos,rzR2.antes],
     [{'itens/S/n1':{tipo:'pausa',ordem:5,titulo:'Fim',notas:''}},{'itens/S/n1':null}]);
+  // conflitoDoRascunho: no rascunho, Alfa (x4) sobe para antes de Céu e o tom do show de Céu vira G
+  var rzR=rascunhoCom(rascunhoNovo(org(),'S'),org(),{'itens/S/x4/ordem':1.5,'musicas/c/tomShow':'G'});
+  caso('ninguém mexeu: sem conflito',conflitoDoRascunho(org(),rzR,'S'),{apagado:false,mudou:false});
+  rzArv=org();rzArv.itens.S.x2.ordem=5;
+  caso('outra pessoa move uma música do setlist: mudou',conflitoDoRascunho(rzArv,rzR,'S'),{apagado:false,mudou:true});
+  rzArv=org();rzArv.musicas.b.tomShow='D';
+  caso('outra pessoa muda o tom de música fora do rascunho e do setlist: não mudou',conflitoDoRascunho(rzArv,rzR,'S'),{apagado:false,mudou:false});
+  rzArv=org();rzArv.musicas.c.tomShow='E';
+  caso('outra pessoa muda o mesmo campo: mudou',conflitoDoRascunho(rzArv,rzR,'S'),{apagado:false,mudou:true});
+  rzArv=org();rzArv.musicas.c.artista='Outro';
+  caso('outra pessoa muda outro campo de uma música do setlist: não mudou',conflitoDoRascunho(rzArv,rzR,'S'),{apagado:false,mudou:false});
+  rzArv=org();delete rzArv.shows.S;delete rzArv.itens.S;
+  caso('setlist apagado',conflitoDoRascunho(rzArv,rzR,'S'),{apagado:true,mudou:false});
+  rzArv=org();rzArv.shows.Z={nome:'Z'};
+  caso('setlist que começou vazio e continua vazio: não mudou',
+    conflitoDoRascunho(rzArv,rascunhoCom(rascunhoNovo(rzArv,'Z'),rzArv,{'musicas/a/tomShow':'C'}),'Z'),{apagado:false,mudou:false});
 
   // os casos abaixo mexem nas variáveis do app; tudo é guardado antes e devolvido depois
   var g4={pintarSituacao:pintarSituacao,filtroSituacao:filtroSituacao};
