@@ -30,12 +30,14 @@ Escolha entre as formas de simular (pedido da conversa: avaliar contra imagens):
 | 6 | Marcar o treino e ver as pendências | Depois de treinar sozinho, toque na situação da música e marque o seu treino. Pendências mostra o que falta para você. | a situação na música; "Pendências" no menu |
 | 7 | Palco | No dia do show, toque em Palco. Só as músicas prontas aparecem, na ordem do show. | "Palco" no menu |
 | 8 | Importar cifra | Na música, toque em Importar cifra e cole a cifra ou escolha o PDF do Cifra Club. | "Importar cifra" |
-| 9 | Organizar | No menu, toque em Organizar para mudar a ordem e os blocos. (Com o documento 11: "Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar.") | botão "Organizar" |
+| 9 | Organizar | No menu, toque em Organizar para mudar a ordem e os blocos. (Com o documento 11: "Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar.") | botão "Organizar" (com o documento 11: no alto da Lista) |
 | 10 | Tamanho da letra | Na música, toque em A+ para aumentar a letra e em A− para diminuir. | "A+" |
 
 Os passos 5, 6 e 9 dependem das entregas do menu (06 e 07) e do Organizar com Salvar (documento 11): se a Ajuda entrar antes delas, esses passos descrevem a tela de hoje (passo 9: "No menu, toque em Organizar") e são revistos na entrega que muda a tela.
 
 Outros textos: "Ajuda", "Ver o tutorial", "Voltar", "Próximo", "<n> de 10", "Fechar". Descrição da miniatura para o leitor de tela: "Exemplo da tela: <título do passo>".
+
+Revisto na entrega do documento 11 (PR #12, 24/12/2026): o passo 9 usa a frase "Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar."; "Organizar" saiu do menu da miniatura (celular e computador) e foi para o alto da miniatura da Lista, onde fica o destaque do passo. Vale para a Ajuda e para o tutorial, que usam o mesmo `PASSOS_AJUDA`.
 
 ## Verificações
 - Casos de regra:

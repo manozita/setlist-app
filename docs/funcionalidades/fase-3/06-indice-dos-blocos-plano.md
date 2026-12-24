@@ -32,6 +32,10 @@ Uma função pura tira dos itens do setlist aberto a lista de blocos com a conta
 - O índice ganhou uma seção própria no `index.html` (`/* ===== índice dos blocos ===== */`), logo depois da seção `lista`.
 - O ramo de `irParaBloco` para o Organizar com Salvar (documento 11) ainda não existe: entra com o 11.
 
+## Como ficou com o Organizar com Salvar (PR #12, revisão de 24/12/2026)
+- O ramo do Organizar entrou: com o Organizar de um setlist aberto, `irParaBloco` não troca de modo nem pergunta nada; `rolarOrganizarAteBloco` desliga os filtros e a ordenação por coluna do Organizar (eles escondem os blocos, como a busca e os filtros na Lista), redesenha e rola `#tela-organizar` até a linha (ou o cartão) do bloco, logo abaixo do cabeçalho preso da tabela. O rascunho não muda.
+- No Organizar, o índice lê a tabela, e não o banco (`itensDoIndice`: `montarEstado(arvoreDaTabela(), setlistDoOrganizar()).itens`), e é redesenhado junto com ela (`pintarOrganizar`): um bloco novo, renomeado ou tirado no rascunho aparece no índice na hora. Fora do Organizar, volta a ser o do setlist aberto.
+
 ## Dados e publicação
 - Formato dos dados: não muda.
 - Depende de internet: não; usa a última lista vista.

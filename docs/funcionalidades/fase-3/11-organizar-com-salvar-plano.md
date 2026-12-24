@@ -87,3 +87,9 @@ Chave `setlist-app:v2:rascunho:<idShow>` no `localStorage`, com o valor:
 - Durante o "Salvar" (`salvandoRascunho`), a tabela não grava e a saída fica parada, sem aviso novo; no fim, sai do rascunho só o que foi gravado e continua igual, e `depois` só roda se a pessoa ainda está no Organizar daquele setlist (`aindaNoOrganizarDe`).
 - Os casos do "Salvar" cancelam o espelho marcado para depois (`clearTimeout(tCopia)`).
 - Abrir uma música pelo Organizar fecha o aviso com "Desfazer".
+
+## Correções da revisão do merge com o login (24/12/2026)
+- Tocar num bloco do índice com o Organizar aberto rola o Organizar até o bloco, sem perguntar e sem sair (documentos 06 e 11); os filtros e a ordenação do Organizar são desligados antes. O comentário de `podeSairDoOrganizar` diz isso.
+- O índice, no Organizar, mostra os blocos do rascunho e é redesenhado junto com a tabela.
+- "Pendências" com o rascunho mudado: depois de "Descartar" ou "Salvar" em "Sair sem salvar?", a Lista abre com o filtro de pendências ligado (`abrirPendencias` passa o próprio destino para `podeSairDoOrganizar`).
+- Ajuda e tutorial: "Organizar" saiu do menu da miniatura e foi para o alto da Lista; o passo 9 usa o texto do plano 09.
