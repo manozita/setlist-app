@@ -2710,6 +2710,21 @@ function tomDasFormas(tom,capo){
   var nome=deslocar(nota,-capo,b)+resto;
   return tomDaLista(nome)?nome:deslocar(nota,-capo,!b)+resto;
 }
+// função tomQueSoa: o caminho inverso de tomDasFormas. Recebe o tom em que os acordes estão escritos e a casa do
+// capotraste e devolve o tom que soa: com capotraste na casa N, N semitons acima (formas de G com capotraste na 3ª casa
+// soam em Bb). O nome sai da forma mais usada de cada tom: os maiores como na lista TONS e os menores com a armadura
+// de menos acidentes (G#m e não Abm, Bbm e não A#m; Ebm e D#m têm 6 cada, e fica Ebm). Fonte: tabela das armaduras
+// em en.wikipedia.org/wiki/Key_signature, lida em 23/12/2026. Sem capotraste devolve o próprio tom; o que não é só
+// nota, sustenido ou bemol e o "m" de menor ("G7", "S#", vazio) devolve vazio.
+var TONS_MENORES=['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'];
+function tomQueSoa(formas,capo){
+  var p=/^([A-G](?:#|b)?)(m)?$/.exec(String(formas==null?'':formas));
+  if(!p||SEMI[p[1]]===undefined)return '';
+  capo=capoSeguro(capo);
+  if(!capo)return formas;
+  var i=(SEMI[p[1]]+capo)%12;
+  return p[2]?TONS_MENORES[i]:TONS[i];
+}
 function semitons(it){
   if(!it.tomOriginal||!it.tomShow)return 0;
   return distanciaDeTons(it.tomOriginal,it.tomShow)||0;
@@ -3981,13 +3996,13 @@ function statusCurto(musica,pessoas){
 // não muda, vazio sem tom).
 // função tomCurto: recebe a música e devolve o tom que a Lista e a faixa da música mostram: original→show quando os
 // dois existem e são diferentes; senão o tom do show. Sem tom do show, vale o tom da cifra guardada ("caso não
-// definido, será o mesmo da cifra", pedido de Manoela, 23/12/2026), menos quando a cifra foi colada sem tom; e, sem
-// os dois, o tom original.
+// definido, será o mesmo da cifra", pedido de Manoela, 23/12/2026), menos quando a cifra foi colada sem tom; com
+// capotraste, o tom que soa, e não o das formas (decisão de Manoela, 23/12/2026). Sem os dois, o tom original.
 function tomCurto(it){
   var s=semitons(it);
   if(it.tomOriginal&&it.tomShow&&s!==0)return it.tomOriginal+'→'+it.tomShow;
   if(it.tomShow)return it.tomShow;
-  if(it.cifra&&it.tomCifra&&it.tomCifra!==TOM_CIFRA_NAO_INFORMADO)return it.tomCifra;
+  if(it.cifra&&it.tomCifra&&it.tomCifra!==TOM_CIFRA_NAO_INFORMADO)return tomQueSoa(it.tomCifra,it.capoCifra)||it.tomCifra;
   return it.tomOriginal||'';
 }
 function linhaMusica(it,num){
@@ -8510,6 +8525,15 @@ function verificar(){
   caso('tom curto: cifra colada sem tom, tom da cifra sem cifra e cifra antiga caem no original',
     [tomCurto({tomOriginal:'G',cifra:'A',tomCifra:TOM_CIFRA_NAO_INFORMADO}),tomCurto({tomOriginal:'G',cifra:'',tomCifra:'A'}),
      tomCurto({tomOriginal:'G',cifra:'A'}),tomCurto({cifra:'A',tomCifra:TOM_CIFRA_NAO_INFORMADO})],['G','G','G','']);
+  // com capotraste, o tom que soa (decisão de Manoela, 23/12/2026): formas de G com capotraste na 3ª casa soam em Bb
+  caso('tom curto sem tom do show, cifra com capotraste: o tom que soa',
+    [tomCurto({cifra:'G  C',tomCifra:'G',capoCifra:3}),tomCurto({cifra:'Em',tomCifra:'Em',capoCifra:1,tomOriginal:'D'}),
+     tomCurto({cifra:'G',tomCifra:'G',capoCifra:3,tomShow:'C'})],['Bb','Fm','C']);
+  caso('tom que soa: maiores pela lista, menores pela armadura de menos acidentes',
+    [tomQueSoa('G',3),tomQueSoa('C',1),tomQueSoa('A',1),tomQueSoa('Am',1),tomQueSoa('Em',4),tomQueSoa('Dm',1),tomQueSoa('Bm',1),tomQueSoa('F#m',4)],
+    ['Bb','C#','Bb','Bbm','G#m','Ebm','Cm','Bbm']);
+  caso('tom que soa: sem capotraste o próprio tom; o que não é tom fica vazio',
+    [tomQueSoa('G',0),tomQueSoa('Am',null),tomQueSoa('G7',2),tomQueSoa('S#',2),tomQueSoa('',2),tomQueSoa(null,2)],['G','Am','','','','']);
   // letra e cifra no mesmo tamanho, na escala do app (pedido de Manoela, 23/12/2026)
   caso('tamanho do texto: valor da escala fica; sem valor ou inválido é 16',
     [12,'14',16,'20',28,32,null,'',undefined,'abc'].map(tamanhoDoTexto),[12,14,16,20,28,32,16,16,16,16]);
