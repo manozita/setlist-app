@@ -71,6 +71,8 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   border-radius:10px;background:transparent;color:var(--tinta);font-size:16px;font-weight:600;text-align:left}
 .bloco-ir:hover{background:var(--papel)}
 .bloco-ir-nome{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* o número do bloco no setlist, pequeno, à esquerda do nome */
+.bloco-ir-num{flex:0 0 auto;min-width:12px;font-size:12px;font-weight:700;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .bloco-ir-n{flex:0 0 auto;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .ir-para-lista{display:flex;flex-direction:column;gap:4px}
 /* Ajuda (plano 09 da Fase 3): a miniatura é a tela de verdade em tamanho real (390 px no celular, 1000 px no computador),
@@ -222,23 +224,28 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
   padding:8px max(16px,env(safe-area-inset-left,0px));
   padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 /* no celular cada modo é só o nome, sem ícone (as dicas "pra tocar" saíram na proposta visual de 23/12/2026) */
-.rodape>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid transparent;
+/* "Lista" fica dentro de .menu-lista, com a seta dos blocos ao lado (plano 13): vale para ele o mesmo que para os
+   outros botões do menu */
+.rodape>button,.menu-lista>button{flex:1 1 0;min-width:0;min-height:var(--toque);border-radius:10px;border:1px solid transparent;
   background:transparent;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;
   white-space:nowrap;line-height:16px}
-.rodape>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
+.rodape>button.forte,.menu-lista>button.forte{background:var(--brasa);color:var(--cartao);border-color:var(--brasa)}
 /* menu de baixo: os botões ficam com a largura do próprio nome (e não todos iguais), o seletor fica com o que sobra, e a
-   folga entre eles é menor, para caberem em 360 px (vem do plano 07 da Fase 3, quando o menu tinha o botão Pendências) */
+   folga entre eles é menor. Só com Setlist, Palco e Lista, cada botão tem 16 px de folga de cada lado (plano 13) */
 .rodape{gap:4px}
-.rodape>button{flex:0 1 auto;padding-inline:6px}
+.rodape>button,.menu-lista>button{flex:0 1 auto;padding-inline:16px}
 /* o modo atual tem fundo de papel e uma barra escura em cima (no computador, à esquerda); o Palco, que já é cheio,
    ganha só a barra */
-.rodape>button[aria-current="page"]{background:var(--papel);box-shadow:inset 0 3px 0 var(--tinta)}
+.rodape>button[aria-current="page"],.menu-lista>button[aria-current="page"]{background:var(--papel);box-shadow:inset 0 3px 0 var(--tinta)}
 .rodape>button.forte[aria-current="page"]{background:var(--brasa)}
+/* no celular .menu-lista não existe para o desenho ("Lista" fica na linha do menu) e a seta dos blocos some */
+.menu-lista{display:contents}
+#btn-blocos{display:none}
 .rodape .ico{display:none;flex:0 0 auto}
 .rodape svg.ico,.set-seta{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* o seletor de setlist no menu: no celular é o primeiro item da linha, com o rótulo em cima do nome */
 .menu-setlist{flex:1.4 1 0;min-width:64px;display:flex}
-.menu-rot,.menu-resumo{display:none}
+.menu-rot{display:none}
 #btn-setlist{flex:1;min-width:0;min-height:var(--toque);padding:0 8px;border-radius:10px;border:1px solid var(--linha);
   background:var(--papel);display:flex;align-items:center;gap:4px;text-align:left}
 #btn-setlist[aria-expanded="true"]{border:2px solid var(--tinta)}
@@ -787,9 +794,17 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .rodape{top:0;right:auto;width:var(--menu-l);flex-direction:column;gap:8px;border-top:none;border-right:1px solid var(--linha);
     padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px}
   /* no computador cada modo é uma linha: ícone e nome */
-  .rodape>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:16px;gap:8px;line-height:1.1}
-  .rodape>button:not(.forte):not([aria-current]){font-weight:600}
-  .rodape>button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--tinta)}
+  .rodape>button,.menu-lista>button{flex:0 0 auto;flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:16px;gap:8px;line-height:1.1}
+  .rodape>button:not(.forte):not([aria-current]),.menu-lista>button:not(.forte):not([aria-current]){font-weight:600}
+  .rodape>button[aria-current="page"],.menu-lista>button[aria-current="page"]{box-shadow:inset 3px 0 0 var(--tinta)}
+  /* "Lista" e, ao lado, a seta que recolhe e abre os blocos (não é lembrada: abre sempre aberta) */
+  .menu-lista{display:flex;align-items:center;gap:4px}
+  .menu-lista>#btn-lista{flex:1 1 auto}
+  #btn-blocos{display:grid;place-items:center;flex:0 0 auto;width:var(--toque);min-height:var(--toque);padding:0;border-radius:10px;
+    color:var(--tinta2)}
+  #btn-blocos svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #btn-blocos[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .blocos-recolhidos #menu-blocos,.menu-recolhido #btn-blocos{display:none}
   .rodape .ico{display:block}
   #btn-ajuda{display:flex;margin-top:auto}
   #btn-ajustes{display:flex}
@@ -804,10 +819,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   .menu-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .menu-nome{font-family:var(--t-display);font-weight:700;font-size:20px;letter-spacing:.04em;text-transform:uppercase;
     white-space:nowrap;overflow:hidden}
-  /* o seletor fica no alto do menu, acima do Palco: rótulo, botão com o nome e, embaixo, a data e o número de músicas */
+  /* o seletor fica no alto do menu, acima do Palco: rótulo e botão com o nome */
   .menu-setlist{flex:0 0 auto;flex-direction:column;gap:4px;margin-bottom:8px}
   .menu-rot{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
-  .menu-resumo{display:block;font-size:14px;color:var(--tinta2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #btn-setlist{flex:0 0 auto;padding:0 12px;gap:8px;justify-content:space-between}
   .set-rot,#btn-setlist .ico{display:none}
   .set-seta{width:18px;height:18px;transform:none}
@@ -815,9 +829,11 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   /* recolhido: só os ícones, com o nome de cada botão guardado no aria-label */
   body.menu-recolhido{--menu-l:78px}
   .menu-recolhido .menu-nome,.menu-recolhido .rodape .rot,.menu-recolhido .menu-rot,
-  .menu-recolhido .menu-resumo,.menu-recolhido .set-txt,.menu-recolhido .set-seta{display:none}
+  .menu-recolhido .set-txt,.menu-recolhido .set-seta{display:none}
+  /* recolhido, o seletor cabe na coluna de 46 px: sem isso o min-width de 64 px do celular o fazia passar da borda */
+  .menu-recolhido .menu-setlist{min-width:0}
   .menu-recolhido #btn-setlist .ico{display:block}
-  .menu-recolhido .rodape>button,.menu-recolhido #btn-setlist{justify-content:center;padding:0}
+  .menu-recolhido .rodape>button,.menu-recolhido .menu-lista>button,.menu-recolhido #btn-setlist{justify-content:center;padding:0}
   .menu-recolhido .menu-topo{justify-content:center}
   .menu-recolhido .ic-seta{transform:rotate(180deg)}
   /* o seletor vira uma lista suspensa embaixo do botão do menu, por cima da tela e sem fundo escuro; a posição do
@@ -895,10 +911,9 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
   <div class="menu-setlist">
     <span class="menu-rot" aria-hidden="true">Setlist</span>
     <button id="btn-setlist" aria-haspopup="dialog" aria-expanded="false" aria-controls="seletor"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 4.5h12v10.5H3zM3 8h12M6 2.5v3M12 2.5v3"/></svg><span class="set-txt"><span class="set-rot" aria-hidden="true">Setlist</span><span class="set-nome" id="setlist-nome"></span></span><svg class="set-seta" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button>
-    <span class="menu-resumo" id="setlist-resumo"></span>
   </div>
   <button id="btn-palco" class="forte" data-modo="palco" aria-label="Palco"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M6 4l8 5-8 5z"/></svg><span class="rot">Palco</span></button>
-  <button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button>
+  <div class="menu-lista"><button id="btn-lista" data-modo="lista" aria-label="Lista" aria-current="page"><svg class="ico" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h12M3 9h12M3 13h12"/></svg><span class="rot">Lista</span></button><button id="btn-blocos" type="button" aria-label="Recolher os blocos" aria-expanded="true" aria-controls="menu-blocos" hidden><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg></button></div>
   <!-- índice dos blocos (plano 06 da Fase 3): só no computador; desenhado por pintarIndice -->
   <div id="menu-blocos" role="group" aria-label="Partes do setlist" hidden></div>
   <hr class="menu-sep">
@@ -4433,12 +4448,14 @@ function numerosDosBlocos(itens){
 function rotuloDoBloco(b){
   return b.titulo+', '+b.n+' música'+(b.n===1?'':'s');
 }
-// função botaoDeBloco: recebe um bloco do índice e o que fazer ao tocar e devolve o botão dele: título (cortado com
-// reticências pelo CSS) e o número à direita; o leitor de tela lê o rótulo inteiro.
-function botaoDeBloco(b,depois){
+// função botaoDeBloco: recebe um bloco do índice, o número dele no setlist (numerosDosBlocos) e o que fazer ao tocar e
+// devolve o botão dele: o número pequeno à esquerda, o título (cortado com reticências pelo CSS) e a contagem à direita;
+// o leitor de tela lê o rótulo inteiro.
+function botaoDeBloco(b,num,depois){
   var bt=document.createElement('button');bt.className='bloco-ir';bt.type='button';
   bt.setAttribute('aria-label',rotuloDoBloco(b));bt.title=b.titulo;
-  bt.innerHTML='<span class="bloco-ir-nome" aria-hidden="true">'+esc(b.titulo)+'</span>'+
+  bt.innerHTML='<span class="bloco-ir-num" aria-hidden="true">'+(num||'')+'</span>'+
+    '<span class="bloco-ir-nome" aria-hidden="true">'+esc(b.titulo)+'</span>'+
     '<span class="bloco-ir-n" aria-hidden="true">'+b.n+'</span>';
   bt.onclick=function(){if(depois)depois();irParaBloco(b.id);};
   return bt;
@@ -4454,11 +4471,12 @@ function itensDoIndice(arvRascunho){
 // desenha o índice do menu lateral e mostra ou esconde o botão "Ir para" da Lista. Roda a cada renderLista e a cada
 // redesenho do Organizar, então acompanha o que chega de outros aparelhos, o rascunho e a troca de setlist.
 function pintarIndice(arvRascunho){
-  var blocos=blocosDoSetlist(itensDoIndice(arvRascunho)),c=el('menu-blocos');
+  var itens=itensDoIndice(arvRascunho),blocos=blocosDoSetlist(itens),nums=numerosDosBlocos(itens),c=el('menu-blocos');
   c.innerHTML='';
-  blocos.forEach(function(b){c.appendChild(botaoDeBloco(b));});
+  blocos.forEach(function(b){c.appendChild(botaoDeBloco(b,nums[b.id]));});
   // no Palco o índice some: o Palco mostra só as prontas, com outros blocos
   c.hidden=!blocos.length||modoAtual==='palco';
+  el('btn-blocos').hidden=c.hidden;
   el('btn-ir-para').hidden=!blocos.length;
 }
 // função fecharMusicaQueCobre: fecha a música que está por cima da tela (aberta e sem estar lado a lado com a Lista),
@@ -4509,13 +4527,20 @@ function rolarOrganizarAteBloco(id){
 }
 // função abrirIrPara: no celular, abre a janela "Ir para" com os blocos; tocar num bloco fecha a janela e vai até ele.
 function abrirIrPara(){
-  var blocos=blocosDoSetlist(itensDoIndice());
+  var itens=itensDoIndice(),blocos=blocosDoSetlist(itens),nums=numerosDosBlocos(itens);
   abrirModal('Ir para','<div class="ir-para-lista"></div>',function(m){
     var c=m.querySelector('.ir-para-lista');
-    blocos.forEach(function(b){c.appendChild(botaoDeBloco(b,function(){m.remove();}));});
+    blocos.forEach(function(b){c.appendChild(botaoDeBloco(b,nums[b.id],function(){m.remove();}));});
   });
 }
 el('btn-ir-para').onclick=abrirIrPara;
+// a seta ao lado de "Lista", no menu lateral, recolhe e abre os blocos. Não é lembrada: o app abre com eles à vista
+el('btn-blocos').onclick=function(){
+  var recolher=!document.body.classList.contains('blocos-recolhidos');
+  document.body.classList.toggle('blocos-recolhidos',recolher);
+  this.setAttribute('aria-expanded',recolher?'false':'true');
+  this.setAttribute('aria-label',recolher?'Abrir os blocos':'Recolher os blocos');
+};
 // função irParaALista: troca para a Lista, se ainda não está nela, e diz se está; trocarModo não troca quando há
 // formulário aberto e a pessoa não sai dele. Serve ao índice dos blocos.
 function irParaALista(){
