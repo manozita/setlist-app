@@ -3969,10 +3969,16 @@ function statusCurto(musica,pessoas){
 }
 // função tomCurto: recebe uma música e devolve o texto do tom para a coluna Tom ("Am→Fm" quando muda, só o tom quando
 // não muda, vazio sem tom).
+// função tomCurto: recebe a música e devolve o tom que a Lista e a faixa da música mostram: original→show quando os
+// dois existem e são diferentes; senão o tom do show. Sem tom do show, vale o tom da cifra guardada ("caso não
+// definido, será o mesmo da cifra", pedido de Manoela, 23/12/2026), menos quando a cifra foi colada sem tom; e, sem
+// os dois, o tom original.
 function tomCurto(it){
   var s=semitons(it);
   if(it.tomOriginal&&it.tomShow&&s!==0)return it.tomOriginal+'→'+it.tomShow;
-  return it.tomShow||it.tomOriginal||'';
+  if(it.tomShow)return it.tomShow;
+  if(it.cifra&&it.tomCifra&&it.tomCifra!==TOM_CIFRA_NAO_INFORMADO)return it.tomCifra;
+  return it.tomOriginal||'';
 }
 function linhaMusica(it,num){
   var li=document.createElement('li');li.dataset.id=it.id;
@@ -8509,6 +8515,15 @@ function verificar(){
   caso('tom curto: muda, não muda, só original, sem tom',
     [tomCurto({tomOriginal:'Am',tomShow:'Fm'}),tomCurto({tomOriginal:'Am',tomShow:'Am'}),tomCurto({tomOriginal:'G',tomShow:''}),tomCurto({})],
     ['Am→Fm','Am','G','']);
+  // "caso não definido, será o mesmo da cifra" (pedido de Manoela, 23/12/2026)
+  caso('tom curto sem tom do show: o tom da cifra guardada vem antes do original',
+    [tomCurto({tomOriginal:'G',tomShow:'',cifra:'A  D',tomCifra:'A'}),tomCurto({tomShow:'',cifra:'A  D',tomCifra:'A'})],['A','A']);
+  caso('tom curto: com tom do show, o tom da cifra não aparece',
+    [tomCurto({tomOriginal:'G',tomShow:'Bb',cifra:'A',tomCifra:'A'}),tomCurto({tomOriginal:'G',tomShow:'G',cifra:'A',tomCifra:'A'}),
+     tomCurto({tomShow:'C',cifra:'A',tomCifra:'A'})],['G→Bb','G','C']);
+  caso('tom curto: cifra colada sem tom, tom da cifra sem cifra e cifra antiga caem no original',
+    [tomCurto({tomOriginal:'G',cifra:'A',tomCifra:TOM_CIFRA_NAO_INFORMADO}),tomCurto({tomOriginal:'G',cifra:'',tomCifra:'A'}),
+     tomCurto({tomOriginal:'G',cifra:'A'}),tomCurto({cifra:'A',tomCifra:TOM_CIFRA_NAO_INFORMADO})],['G','G','G','']);
   // letra e cifra no mesmo tamanho, na escala do app (pedido de Manoela, 23/12/2026)
   caso('tamanho do texto: valor da escala fica; sem valor ou inválido é 16',
     [12,'14',16,'20',28,32,null,'',undefined,'abc'].map(tamanhoDoTexto),[12,14,16,20,28,32,16,16,16,16]);
