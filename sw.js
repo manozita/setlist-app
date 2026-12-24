@@ -17,8 +17,47 @@ self.addEventListener('install', function(event){
   // cache:'reload' busca no servidor, sem passar pelo cache comum do navegador, para guardar a versão publicada agora
   event.waitUntil(caches.open(CACHE_APP).then(function(cache){
     return cache.addAll([new Request(RAIZ, {cache: 'reload'}), new Request(MANIFESTO, {cache: 'reload'})]);
-  }).then(function(){return self.skipWaiting();}));
+  }).then(guardarFontes).then(function(){return self.skipWaiting();}));
 });
+
+// função guardarFontes: guarda já na instalação a folha do Google Fonts que a página usa e os arquivos de fonte dos
+// blocos latin e latin-ext dela. O navegador só baixa cada peso quando a tela o usa: sem isto, a fonte da cifra só
+// ficaria guardada depois de uma cifra aberta com internet. Sem rede, a instalação segue, e as fontes são guardadas
+// na primeira vez que a tela as usa (fonteGuardadaOuRede).
+function guardarFontes(){
+  return Promise.all([caches.open(CACHE_APP).then(function(c){return c.match(RAIZ);}), caches.open(CACHE_FONTES)]).then(function(r){
+    var pagina = r[0], cache = r[1];
+    if(!pagina) return;
+    return pagina.text().then(function(html){
+      // o endereço é o do <link> da página, para não haver duas cópias dele para manter iguais
+      var achado = /href="(https:\/\/fonts\.googleapis\.com\/[^"]+)"/.exec(html);
+      if(!achado) return;
+      var folha = achado[1].replace(/&amp;/g, '&');
+      // modo cors: a resposta pode ser lida (a do <link> vem opaca); é guardada também, no lugar da folha da página
+      return fetch(folha, {mode: 'cors'}).then(function(resposta){
+        if(!resposta.ok) return;
+        return resposta.clone().text().then(function(css){
+          return cache.put(folha, resposta).then(function(){
+            return cache.addAll(arquivosDeFonte(css));
+          });
+        });
+      });
+    });
+  }).catch(function(){
+    // sem rede, ou o Google Fonts não respondeu: a instalação não falha por isso
+  });
+}
+
+// função arquivosDeFonte: recebe o texto da folha do Google Fonts e devolve os endereços (url(...)) dos blocos
+// marcados /* latin */ e /* latin-ext */, os alfabetos do português. Os outros (cirílico, vietnamita…) ficam de fora.
+function arquivosDeFonte(css){
+  var lista = [], bloco = /\/\*\s*(latin|latin-ext)\s*\*\/\s*@font-face\s*\{([^}]*)\}/g, m, u;
+  while((m = bloco.exec(css))){
+    u = /url\(\s*['"]?([^'")]+)['"]?\s*\)/.exec(m[2]);
+    if(u && lista.indexOf(u[1]) < 0) lista.push(u[1]);
+  }
+  return lista;
+}
 
 self.addEventListener('activate', function(event){
   event.waitUntil(caches.keys().then(function(nomes){
