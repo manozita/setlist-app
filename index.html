@@ -331,6 +331,27 @@ body.arrastando,body.arrastando *{cursor:col-resize}
   background:var(--papel);color:var(--tinta);border-color:var(--linha)}
 .modal .b-salvar{background:var(--brasa);color:#FFF}
 .modal .b-cancelar{border-color:var(--linha);color:var(--tinta)}
+/* ---------- TELA ENTRAR (plano 01 da Fase 3) ---------- */
+/* sem entrada, o corpo da página ganha sem-entrada (mostrarEntrar): só a tela Entrar aparece, sem menu, Lista, música,
+   seletor nem janelas, para nada do repertório ficar à vista */
+#tela-entrar{display:none}
+body.sem-entrada #rodape-lista,body.sem-entrada #seletor,body.sem-entrada #tela-lista,body.sem-entrada #alca-lista,
+body.sem-entrada #tela-musica,body.sem-entrada #tela-organizar,body.sem-entrada #tela-palco,
+body.sem-entrada #modais{display:none!important}
+body.sem-entrada #tela-entrar{display:flex;justify-content:center;flex:1 1 auto;width:100%;
+  padding-block:48px calc(24px + env(safe-area-inset-bottom,0px))}
+/* sem o menu de baixo, o aviso fica perto da borda */
+body.sem-entrada #toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.entrar-caixa{width:100%;max-width:400px;display:flex;flex-direction:column;gap:16px}
+.entrar-nome{font-size:32px;line-height:1.05;text-transform:uppercase}
+.entrar-caixa .campo,.entrar-caixa .aviso{margin:0}
+.entrar-caixa .campo input{background:var(--cartao)}
+.entrar-caixa .texto-btn{width:100%}
+/* janela "Quem tem acesso": cada integrante numa linha, como as cópias de segurança (.copias, .copia-linha) */
+.acesso-nome{display:flex;align-items:center;gap:8px;font-weight:700}
+.acesso-dado{display:block;margin-top:4px;color:var(--tinta2);overflow-wrap:anywhere}
+.acesso-dado .etq{margin-left:0}
+.conta-txt{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 /* janela "Importar cifra": de qual música é (e em que ponto da fila), e a fileira de "Colar" e "Importar PDF" */
 .colar-musica{margin:0 0 8px;font-size:16px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .colar-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
@@ -446,11 +467,6 @@ body.seletor-aberto{overflow:hidden}
 button.sit{min-height:38px;padding:0 12px;border-radius:10px;font-size:14px}
 /* filtros de situação: segunda fileira de chips, com a área de toque inteira */
 .chip.alto{min-height:var(--toque);border-radius:calc(var(--toque) / 2)}
-.quem-lista{display:flex;flex-direction:column;gap:9px;margin-top:12px}
-.quem-btn{min-height:54px;border-radius:12px;border:1px solid var(--linha);background:var(--cartao);padding:0 16px;
-  display:flex;align-items:center;gap:12px;font-size:16px;font-weight:600;text-align:left;width:100%}
-.quem-btn .ponto{width:12px;height:12px}
-.quem-btn[aria-pressed="true"]{border-color:var(--tinta)}
 .treinos{display:flex;flex-direction:column;gap:7px;margin:12px 0}
 .treino-linha{min-height:var(--toque);border-radius:10px;border:1px solid var(--linha);background:var(--cartao);padding:0 14px;
   display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;text-align:left;width:100%;color:var(--tinta)}
@@ -618,6 +634,12 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 .faixa{background:var(--tinta);color:var(--papel);font-size:12px;line-height:1.4;
   margin:-12px calc(0px - max(16px,env(safe-area-inset-right,0px))) 12px calc(0px - max(16px,env(safe-area-inset-left,0px)));
   padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px))}
+/* faixa que é um botão ("Entre de novo para ver as mudanças."): a faixa inteira é a área de toque; o sublinhado diz
+   que dá para tocar */
+.faixa-acao{padding-block:0}
+.faixa-acao button{display:flex;align-items:center;width:100%;min-height:var(--toque);padding:0;text-align:left;
+  color:inherit;font-size:12px;font-weight:700;text-decoration:underline}
+.faixa-acao button:focus-visible{outline-color:var(--papel);outline-offset:-2px}
 /* o aviso do palco fica dentro do topo, no lugar do contador e com a altura dos botões, para a letra não sair do lugar */
 .aviso-palco{flex:1;min-width:0;height:var(--toque);background:var(--tinta);color:var(--papel);border-radius:10px;
   padding-left:10px;display:flex;align-items:center;gap:8px;overflow:hidden}
@@ -827,6 +849,7 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 <div id="tela-lista" class="envelope">
   <header class="topo gutter" id="topo-lista">
     <div class="faixa" id="faixa-conexao" role="status" hidden>Sem conexão. Mostrando a última lista vista.</div>
+    <div class="faixa faixa-acao" id="faixa-entrar" hidden><button type="button" id="btn-entrar-de-novo">Entre de novo para ver as mudanças.</button></div>
     <div class="topo-linha">
       <div style="min-width:0">
         <h1 class="titulo-show" id="nome-show">Setlist App</h1>
@@ -932,6 +955,24 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 
 <div id="modais"></div>
 <div id="toast" hidden></div>
+
+<!-- tela Entrar (plano 01 da Fase 3): só aparece com body.sem-entrada, e sem nada do repertório -->
+<main id="tela-entrar" class="gutter">
+  <form class="entrar-caixa" id="en-form" novalidate>
+    <h1 class="entrar-nome">Setlist App</h1>
+    <!-- avisos no alto, antes dos campos: erro de entrar, sem conexão e e-mail mandado -->
+    <p class="aviso" id="en-aviso" role="alert" hidden></p>
+    <div class="campo"><label for="en-email">E-mail</label>
+      <input id="en-email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <p class="campo-erro" id="en-erro-email" hidden></p></div>
+    <div class="campo"><label for="en-senha">Senha</label>
+      <input id="en-senha" type="password" autocomplete="current-password">
+      <p class="campo-erro" id="en-erro-senha" hidden></p></div>
+    <button class="b-largo" id="en-entrar" type="submit">Entrar</button>
+    <button class="texto-btn" id="en-esqueci" type="button">Esqueci a senha</button>
+    <button class="texto-btn" id="en-voltar" type="button" hidden>Voltar</button>
+  </form>
+</main>
 
 <script>
 (function(){
@@ -1520,8 +1561,13 @@ function tentarAteGravar(gravarUm,teto){
   }
   return tentar(1);
 }
-// função mostrarConexao: mostra ou esconde a faixa de sem conexão da lista.
-function mostrarConexao(){el('faixa-conexao').hidden=!(semConexao&&arvore);}
+// função mostrarConexao: mostra na Lista a faixa de sem conexão ou a de "Entre de novo…" (faixaDaLista), ou nenhuma.
+function mostrarConexao(){
+  var f=faixaDaLista({temArvore:!!arvore,semConexao:semConexao,naoConfirmada:entradaNaoConfirmada,soLeitura:soLeitura,
+    online:navigator.onLine!==false});
+  el('faixa-conexao').hidden=f!=='conexao';
+  el('faixa-entrar').hidden=f!=='entrar';
+}
 window.addEventListener('offline',perderConexao);
 window.addEventListener('online',ouvirBanco);
 // ao voltar do segundo plano a conexão pode ter morrido sem avisar: o banco manda um sinal a cada 30 segundos,
@@ -1952,10 +1998,104 @@ function sairDaLeitura(){
   atualizarTela();
   mostrarEntrar();
 }
-// função mostrarEntrar: ponto de ligação da tela Entrar, que é feita na conversa "[08] Front". Por enquanto só marca
-// o corpo da página com sem-entrada; a tela e o CSS que esconde o resto do app vêm com ela.
+// Tela Entrar (#tela-entrar). Textos da tela que não vêm de erroDeEntrar:
+var TXT_PREENCHA_EMAIL='Preencha o e-mail.';
+var TXT_PREENCHA_SENHA='Preencha a senha.';
+// avisoSemConexaoNoEntrar: o aviso do alto da tela Entrar é o de sem conexão; some sozinho quando a rede volta.
+var avisoSemConexaoNoEntrar=false;
+// função mostrarEntrar: mostra a tela Entrar. O corpo da página ganha sem-entrada, que esconde o menu, a Lista, a
+// música, o seletor e as janelas (CSS). Com o repertório ainda na tela (a pessoa veio pela faixa "Entre de novo…"),
+// "Voltar" volta para ele sem apagar nada; sem repertório, não há para onde voltar.
 function mostrarEntrar(){
   document.body.classList.add('sem-entrada');
+  el('en-voltar').hidden=!arvore;
+  el('en-senha').value='';
+  errosDeEntrar({});
+  avisoDeEntrar(navigator.onLine===false?TXT_SEM_CONEXAO_ENTRAR:'',navigator.onLine===false);
+}
+// função textoDeEmailMandado: recebe o e-mail e devolve o aviso de que o e-mail de criar a senha saiu.
+function textoDeEmailMandado(email){
+  return 'Mandamos um e-mail para '+String(email||'').trim()+' para criar uma senha nova.';
+}
+// função faltaParaEntrar: recebe o e-mail, a senha e se a senha conta (em "Esqueci a senha" só o e-mail conta) e
+// devolve os erros de cada campo vazio: {email, senha}, só com os que faltam.
+function faltaParaEntrar(email,senha,comSenha){
+  var f={};
+  if(!String(email||'').trim())f.email=TXT_PREENCHA_EMAIL;
+  if(comSenha&&!senha)f.senha=TXT_PREENCHA_SENHA;
+  return f;
+}
+// função errosDeEntrar: mostra embaixo de cada campo da tela Entrar o erro dele ({email, senha}) e põe o foco no
+// primeiro campo com erro; sem erro, esconde.
+function errosDeEntrar(f){
+  var primeiro=null;
+  [['email','en-email','en-erro-email'],['senha','en-senha','en-erro-senha']].forEach(function(c){
+    var p=el(c[2]);p.textContent=f[c[0]]||'';p.hidden=!f[c[0]];
+    el(c[1]).setAttribute('aria-invalid',f[c[0]]?'true':'false');
+    if(f[c[0]]){el(c[1]).setAttribute('aria-describedby',c[2]);if(!primeiro)primeiro=el(c[1]);}
+    else el(c[1]).removeAttribute('aria-describedby');
+  });
+  if(primeiro)primeiro.focus();
+}
+// função avisoDeEntrar: mostra no alto da tela Entrar o texto (vazio esconde). semConexao marca que é o aviso de sem
+// conexão, que some quando a rede volta; erro (e o sem conexão) ganha a borda de alerta, e o e-mail mandado fica neutro.
+function avisoDeEntrar(txt,semConexao,erro){
+  var p=el('en-aviso');
+  p.textContent=txt||'';p.hidden=!txt;
+  p.classList.toggle('cuidado',!!(txt&&(semConexao||erro)));
+  avisoSemConexaoNoEntrar=!!(txt&&semConexao);
+}
+el('en-form').onsubmit=function(e){
+  e.preventDefault();
+  var email=el('en-email').value.trim(),senha=el('en-senha').value,b=el('en-entrar'),f=faltaParaEntrar(email,senha,true);
+  errosDeEntrar(f);
+  if(f.email||f.senha)return;
+  if(navigator.onLine===false){avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);return;}
+  // o botão fica parado enquanto o pedido vai e volta, para dois toques não mandarem dois pedidos
+  b.disabled=true;avisoDeEntrar('');
+  entrar(email,senha).then(function(){
+    b.disabled=false;el('en-senha').value='';
+    abrirApp();
+  },function(codigo){
+    b.disabled=false;
+    avisoDeEntrar(erroDeEntrar(codigo),codigo==='SEM_CONEXAO',true);
+  });
+};
+// "Esqueci a senha": o aviso é sempre o mesmo, com ou sem conta para o e-mail (o app não diz se o e-mail é da banda);
+// só a falta de rede muda o aviso
+el('en-esqueci').onclick=function(){
+  var email=el('en-email').value.trim(),b=el('en-esqueci'),f=faltaParaEntrar(email,'',false);
+  errosDeEntrar(f);
+  if(f.email)return;
+  if(navigator.onLine===false){avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);return;}
+  b.disabled=true;
+  // função mandou: mostra o aviso de e-mail mandado.
+  function mandou(){b.disabled=false;avisoDeEntrar(textoDeEmailMandado(email));}
+  mandarEmailDeNovo(email).then(mandou,function(codigo){
+    if(codigo==='SEM_CONEXAO'){b.disabled=false;avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);return;}
+    mandou();
+  });
+};
+// "Voltar": só existe quando a tela Entrar abriu por cima do repertório (faixa "Entre de novo…")
+el('en-voltar').onclick=function(){
+  document.body.classList.remove('sem-entrada');
+  conferirSaidaDaLeitura();
+};
+// a faixa da Lista leva à tela Entrar sem apagar nada
+el('btn-entrar-de-novo').onclick=mostrarEntrar;
+// o aviso de sem conexão da tela Entrar segue a rede
+window.addEventListener('offline',function(){
+  if(document.body.classList.contains('sem-entrada'))avisoDeEntrar(TXT_SEM_CONEXAO_ENTRAR,true);
+});
+window.addEventListener('online',function(){if(avisoSemConexaoNoEntrar)avisoDeEntrar('');});
+// função faixaDaLista: recebe {temArvore, semConexao, naoConfirmada, soLeitura, online} e devolve a faixa que a Lista
+// mostra: 'entrar' ("Entre de novo para ver as mudanças.": o espelho só para ler, ou a entrada não confirmada com
+// rede), 'conexao' (sem conexão, que vale mais que a entrada não confirmada) ou vazio. Sem repertório, nenhuma.
+function faixaDaLista(s){
+  if(!s.temArvore)return '';
+  if(s.soLeitura)return 'entrar';
+  if(s.semConexao)return 'conexao';
+  return s.naoConfirmada&&s.online?'entrar':'';
 }
 
 /* ===== shows ===== */
@@ -6861,8 +7001,12 @@ function modalAjustes(irParaCopias){
     '<div class="campo"><label>Quem canta</label><div id="a-pessoas"></div>'+
     '<button class="m-btn" id="a-add" style="width:100%;border-color:var(--linha);color:var(--tinta)">+ Pessoa</button>'+
     '<p class="campo-erro" id="a-erro-pessoa" role="alert" hidden></p></div>'+
-    // "Quem é você?" saiu com o login (plano 01 da Fase 3); "Você entrou como", "Quem tem acesso" e "Sair" vêm com a
-    // tela, no [08] Front
+    // no lugar de "Quem é você?" (plano 01 da Fase 3): com quem a pessoa entrou, "Quem tem acesso" (que não abre no
+    // Palco) e "Sair". Sem entrada (o espelho só para ler), a seção não aparece
+    (entrada?'<div class="campo" id="a-conta"><label>Conta</label>'+
+    '<p class="conta-txt">'+esc(textoDaConta((pessoa(quemSou())||{}).nome,entrada.email))+'</p>'+
+    '<div class="copias-botoes">'+(noPalco||modoAtual==='palco'?'':'<button class="texto-btn" id="a-acessos">Quem tem acesso</button>')+
+    '<button class="texto-btn" id="a-sair">Sair</button></div></div>':'')+
     '<div class="campo"><label>Letras</label>'+
     '<button class="m-btn" id="a-letras" style="width:100%;border-color:var(--brasa);color:var(--brasa)">Colar várias de uma vez</button>'+
     '<p class="ajuda" style="color:var(--tinta2)">Cole as letras de várias músicas juntas, cada uma depois do nome da música.</p></div>'+
@@ -6903,6 +7047,8 @@ function modalAjustes(irParaCopias){
     // a janela procura os nomes nas músicas da área que está na tela: o banco em "Todas as músicas", senão o setlist aberto
     el('a-letras').onclick=function(){m.remove();modalLetras(musicasDaArea(arvore,modoAtual==='musicas'?null:idShowAberto));};
     el('a-copiar').onclick=function(){copiarLista();};
+    if(el('a-acessos'))el('a-acessos').onclick=modalAcessos;
+    if(el('a-sair'))el('a-sair').onclick=modalSair;
     if(el('a-copias'))pintarCopias(m);
     if(irParaCopias===true&&el('a-copias'))el('a-copias').scrollIntoView({block:'start'});
     // função lerAjustes: devolve as pessoas que estão na janela de Ajustes, só as que têm nome.
@@ -6925,6 +7071,193 @@ function modalAjustes(irParaCopias){
       function fim(){m.remove();aviso('Ajustes salvos.');}
       if(!Object.keys(c).length){fim();return;}
       gravar(c).then(function(ok){if(ok)fim();});
+    };
+  });
+}
+// função textoDaConta: recebe o nome da pessoa da conta (vazio se o nome saiu da banda) e o e-mail e devolve
+// "Você entrou como <nome> (<e-mail>)", ou "Você entrou como <e-mail>" sem nome.
+function textoDaConta(nome,email){
+  return 'Você entrou como '+(nome?nome+' ('+email+')':email);
+}
+// função modalSair: pede a confirmação e sai do aparelho: apaga o repertório guardado e volta à tela Entrar.
+function modalSair(){
+  abrirModal('Sair',
+    '<p class="confirma-txt">Sair deste aparelho? O repertório guardado nele será apagado. Para voltar, entre de novo com e-mail e senha.</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-excluir confirma" data-sair>Sair</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    m.querySelector('[data-sair]').onclick=apagarDoAparelho;
+  });
+}
+// função linhasDeAcesso: recebe as pessoas da banda e o mapa de acessos ({uid: registro}) e devolve uma linha por
+// integrante, na ordem da banda: {id, nome, uid, email, situacao} (situacaoDoAcesso; sem registro ativo, sem uid nem
+// e-mail). No fim, os acessos ativos de quem não está mais na banda, com o e-mail no lugar do nome, para dar para
+// tirar o acesso deles. Uma pessoa com mais de um registro fica com o ativo.
+function linhasDeAcesso(pessoas,acessos){
+  var porPessoa={},linhas=[],ids={};
+  pessoas=pessoas||[];acessos=acessos||{};
+  Object.keys(acessos).forEach(function(uid){
+    var r=acessos[uid],antes;
+    if(!ehMapa(r))return;
+    antes=porPessoa[r.pessoa];
+    if(!antes||(r.ativo===true&&acessos[antes].ativo!==true))porPessoa[r.pessoa]=uid;
+  });
+  pessoas.forEach(function(p){
+    var uid=porPessoa[p.id]||'',r=uid?acessos[uid]:null,sit=situacaoDoAcesso(r);
+    ids[p.id]=true;
+    linhas.push({id:p.id,nome:p.nome,uid:sit==='sem-email'?'':uid,email:sit==='sem-email'?'':String(r.email||''),situacao:sit});
+  });
+  Object.keys(acessos).forEach(function(uid){
+    var r=acessos[uid];
+    if(ehMapa(r)&&r.ativo===true&&!ids[r.pessoa])
+      linhas.push({id:'',nome:String(r.email||''),uid:uid,email:String(r.email||''),situacao:situacaoDoAcesso(r)});
+  });
+  return linhas;
+}
+// TXT_ESPERANDO, TXT_SEM_EMAIL: a situação do acesso na janela "Quem tem acesso".
+var TXT_ESPERANDO='Esperando criar a senha', TXT_SEM_EMAIL='Sem e-mail';
+// TXT_LIBERADO_SEM_EMAIL: o acesso foi liberado, mas o e-mail de criar a senha não saiu.
+var TXT_LIBERADO_SEM_EMAIL='Liberado, mas o e-mail não saiu. Toque em Mandar o e-mail de novo.';
+// função modalAcessos: abre a janela "Quem tem acesso": cada integrante com o e-mail e a situação, "Mandar o e-mail de
+// novo" para quem ainda não criou a senha, "Tirar acesso" (menos no próprio nome) e, no alto, "Liberar pessoa". Lê o
+// ramo acesso ao abrir (lerAcessos). Não abre no Palco; sem conexão, só avisa.
+function modalAcessos(){
+  if(noPalco||modoAtual==='palco')return;
+  abrirModal('Quem tem acesso',
+    '<p class="aviso" id="ac-aviso" role="alert" hidden></p>'+
+    '<button class="b-largo" id="ac-liberar" hidden>Liberar pessoa</button>'+
+    '<ul class="copias" id="ac-lista" aria-busy="true"></ul>',
+  function(m){
+    var linhas=[];
+    // função avisar: mostra no alto da janela o texto (vazio esconde).
+    function avisar(txt){var p=m.querySelector('#ac-aviso');p.textContent=txt||'';p.hidden=!txt;}
+    // função pintar: desenha uma linha por integrante, com os botões de cada situação.
+    function pintar(){
+      var lista=m.querySelector('#ac-lista'),meu=entrada?entrada.uid:'';
+      lista.setAttribute('aria-busy','false');
+      lista.innerHTML=linhas.map(function(l,i){
+        var botoes='';
+        if(l.situacao==='esperando')botoes+='<button class="texto-btn" data-de-novo="'+i+'" aria-describedby="ac-l-'+i+'">Mandar o e-mail de novo</button>';
+        if(l.uid&&podeTirarAcesso(l.uid,meu))botoes+='<button class="texto-btn" data-tirar="'+i+'" aria-describedby="ac-l-'+i+'">Tirar acesso</button>';
+        return '<li class="copia-linha"><div class="copia-info" id="ac-l-'+i+'">'+
+          '<span class="acesso-nome">'+(l.id?'<span aria-hidden="true">'+circulosDeCantor([l.id])+'</span>':'')+esc(l.nome)+'</span>'+
+          '<span class="acesso-dado">'+(l.situacao==='sem-email'?esc(TXT_SEM_EMAIL):esc(l.email)+
+          (l.situacao==='esperando'?' <span class="etq">'+esc(TXT_ESPERANDO)+'</span>':''))+'</span></div>'+
+          (botoes?'<div class="copia-acoes">'+botoes+'</div>':'')+'</li>';
+      }).join('');
+      Array.prototype.forEach.call(lista.querySelectorAll('[data-de-novo]'),function(b){
+        b.onclick=function(){
+          var l=linhas[+b.dataset.deNovo];
+          b.disabled=true;
+          mandarEmailDeNovo(l.email).then(function(){b.disabled=false;aviso(textoDeEmailMandado(l.email));},
+            function(codigo){b.disabled=false;aviso(erroDeLiberar(codigo));});
+        };
+      });
+      Array.prototype.forEach.call(lista.querySelectorAll('[data-tirar]'),function(b){
+        b.onclick=function(){modalTirarAcesso(linhas[+b.dataset.tirar],carregar);};
+      });
+      var liberar=m.querySelector('#ac-liberar');
+      liberar.hidden=false;
+      liberar.onclick=function(){
+        modalLiberar(linhas.filter(function(l){return l.id&&l.situacao==='sem-email';}),carregar);
+      };
+    }
+    // função carregar: lê os acessos de novo e redesenha (ao abrir, depois de liberar e de tirar um acesso).
+    function carregar(){
+      if(!conectado||navigator.onLine===false){avisar(TXT_SEM_CONEXAO);m.querySelector('#ac-liberar').hidden=true;
+        m.querySelector('#ac-lista').innerHTML='';return;}
+      lerAcessos().then(function(acessos){
+        // a janela pode ter fechado (ou o app saído) enquanto o pedido ia e voltava
+        if(!m.isConnected)return;
+        avisar('');linhas=linhasDeAcesso(estado.pessoas,acessos);pintar();
+      },function(codigo){if(m.isConnected)avisar(erroDeLiberar(codigo));});
+    }
+    carregar();
+  });
+}
+// função modalTirarAcesso: pede a confirmação e tira o acesso da linha ({nome, uid}); depois chama depois().
+function modalTirarAcesso(linha,depois){
+  abrirModal('Tirar acesso',
+    '<p class="confirma-txt">'+esc('Tirar o acesso de '+linha.nome+'? '+linha.nome+' deixa de abrir o app em todos os aparelhos.')+'</p>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-excluir confirma" data-tirar>Tirar acesso</button></div>',
+  function(m){
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    var b=m.querySelector('[data-tirar]');
+    b.onclick=function(){
+      // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
+      b.disabled=true;
+      tirarAcesso(linha.uid).then(function(){m.remove();depois();},function(codigo){b.disabled=false;aviso(erroDeLiberar(codigo));});
+    };
+  });
+}
+// TXT_CONFIRA_EMAIL, TXT_PREENCHA_NOME: erros dos campos de "Liberar pessoa".
+var TXT_CONFIRA_EMAIL='Confira o e-mail.', TXT_PREENCHA_NOME='Preencha o nome.';
+// NOVO_INTEGRANTE: o valor da opção "Integrante novo" em "Nome na banda" (um id sorteado nunca tem o "+").
+var NOVO_INTEGRANTE='+novo';
+// função faltaParaLiberar: recebe o e-mail, a escolha de "Nome na banda" (o id de um integrante, ou NOVO_INTEGRANTE) e
+// o nome do integrante novo e devolve os erros de cada campo: {email, nome}, só com os que faltam.
+function faltaParaLiberar(email,escolha,nome){
+  var f={};
+  email=String(email||'').trim();
+  if(!email)f.email=TXT_PREENCHA_EMAIL;
+  else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))f.email=TXT_CONFIRA_EMAIL;
+  if(escolha===NOVO_INTEGRANTE&&!String(nome||'').trim())f.nome=TXT_PREENCHA_NOME;
+  return f;
+}
+// função modalLiberar: abre a janela "Liberar pessoa": e-mail e "Nome na banda" (os integrantes sem e-mail, em semEmail,
+// mais "Integrante novo", que pede o nome). "Liberar" chama liberar(); deu certo, fecha e chama depois().
+function modalLiberar(semEmail,depois){
+  abrirModal('Liberar pessoa',
+    '<p class="aviso" id="lb-aviso" role="alert" hidden></p>'+
+    '<div class="campo"><label for="lb-email">E-mail</label>'+
+    '<input id="lb-email" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+    '<p class="campo-erro" id="lb-erro-email" hidden></p></div>'+
+    '<div class="campo"><label for="lb-pessoa">Nome na banda</label><select id="lb-pessoa">'+
+    semEmail.map(function(l){return '<option value="'+esc(l.id)+'">'+esc(l.nome)+'</option>';}).join('')+
+    '<option value="'+NOVO_INTEGRANTE+'">Integrante novo</option></select></div>'+
+    '<div class="campo" id="lb-campo-nome"><label for="lb-nome">Nome</label><input id="lb-nome" type="text" autocomplete="off">'+
+    '<p class="campo-erro" id="lb-erro-nome" hidden></p></div>'+
+    '<div class="form-acoes"><button class="b-cancelar" data-fechar2>Cancelar</button>'+
+    '<button class="b-salvar" id="lb-liberar">Liberar</button></div>',
+  function(m){
+    var escolha=m.querySelector('#lb-pessoa'),b=m.querySelector('#lb-liberar');
+    m.querySelector('[data-fechar2]').onclick=function(){m.remove();};
+    // função mostrarNome: o campo do nome só existe para "Integrante novo".
+    function mostrarNome(){m.querySelector('#lb-campo-nome').hidden=escolha.value!==NOVO_INTEGRANTE;}
+    escolha.onchange=mostrarNome;mostrarNome();
+    // função erros: mostra embaixo de cada campo o erro dele e põe o foco no primeiro.
+    function erros(f){
+      var primeiro=null;
+      [['email','lb-email','lb-erro-email'],['nome','lb-nome','lb-erro-nome']].forEach(function(c){
+        var p=m.querySelector('#'+c[2]),campo=m.querySelector('#'+c[1]);
+        p.textContent=f[c[0]]||'';p.hidden=!f[c[0]];
+        campo.setAttribute('aria-invalid',f[c[0]]?'true':'false');
+        if(f[c[0]]){campo.setAttribute('aria-describedby',c[2]);if(!primeiro)primeiro=campo;}
+        else campo.removeAttribute('aria-describedby');
+      });
+      if(primeiro)primeiro.focus();
+    }
+    // função avisar: mostra no alto da janela o texto (vazio esconde).
+    function avisar(txt){var p=m.querySelector('#lb-aviso');p.textContent=txt||'';p.hidden=!txt;}
+    b.onclick=function(){
+      var email=m.querySelector('#lb-email').value.trim(),nome=m.querySelector('#lb-nome').value.trim(),
+        f=faltaParaLiberar(email,escolha.value,nome);
+      erros(f);avisar('');
+      if(f.email||f.nome)return;
+      if(!conectado||navigator.onLine===false){avisar(TXT_SEM_CONEXAO);return;}
+      b.disabled=true;
+      liberar(email,escolha.value===NOVO_INTEGRANTE?{id:novoId(),nome:nome}:{id:escolha.value}).then(function(r){
+        m.remove();
+        aviso(r.mandou?textoDeEmailMandado(email):TXT_LIBERADO_SEM_EMAIL);
+        depois();
+      },function(codigo){
+        b.disabled=false;
+        // e-mail já liberado é erro do campo; o resto vai para o alto
+        if(codigo==='JA_LIBERADO'||codigo==='EMAIL_EXISTS')erros({email:erroDeLiberar(codigo)});
+        else avisar(erroDeLiberar(codigo));
+      });
     };
   });
 }
@@ -10198,6 +10531,33 @@ function verificar(){
       caso('sem entrada e sem espelho, sem internet: Entrar',comoAbrir(null,false,false),'entrar');
       caso('com entrada, sem espelho e sem internet: o app',comoAbrir({uid:'u-leo'},false,false),'app');
       caso('acesso ativo: abre a conexão de novo',oQueFazerNaRecusa({registro:{ativo:true,pessoa:'leo',email:'x'}}),'reabrir');
+      // telas do login (T7 a T9)
+      caso('faixa: sem repertório, nenhuma',faixaDaLista({temArvore:false,soLeitura:true,semConexao:true,naoConfirmada:true,online:true}),'');
+      caso('faixa: espelho só para ler, Entre de novo',faixaDaLista({temArvore:true,soLeitura:true,semConexao:false,naoConfirmada:false,online:false}),'entrar');
+      caso('faixa: entrada não confirmada com rede, Entre de novo',faixaDaLista({temArvore:true,soLeitura:false,semConexao:false,naoConfirmada:true,online:true}),'entrar');
+      caso('faixa: entrada não confirmada sem conexão, a de sem conexão',faixaDaLista({temArvore:true,soLeitura:false,semConexao:true,naoConfirmada:true,online:false}),'conexao');
+      caso('faixa: entrada não confirmada e aparelho sem rede, nenhuma até a conexão cair',faixaDaLista({temArvore:true,soLeitura:false,semConexao:false,naoConfirmada:true,online:false}),'');
+      caso('faixa: tudo certo, nenhuma',faixaDaLista({temArvore:true,soLeitura:false,semConexao:false,naoConfirmada:false,online:true}),'');
+      caso('Entrar: campos vazios',faltaParaEntrar(' ','',true),{email:TXT_PREENCHA_EMAIL,senha:TXT_PREENCHA_SENHA});
+      caso('Esqueci a senha: só o e-mail conta',faltaParaEntrar('leo@banda.test','',false),{});
+      caso('e-mail mandado',textoDeEmailMandado(' leo@banda.test '),'Mandamos um e-mail para leo@banda.test para criar uma senha nova.');
+      caso('conta com nome',textoDaConta('Leo','leo@banda.test'),'Você entrou como Leo (leo@banda.test)');
+      caso('conta sem nome na banda',textoDaConta('','leo@banda.test'),'Você entrou como leo@banda.test');
+      caso('Liberar: e-mail vazio e nome novo vazio',faltaParaLiberar('',NOVO_INTEGRANTE,' '),{email:TXT_PREENCHA_EMAIL,nome:TXT_PREENCHA_NOME});
+      caso('Liberar: e-mail sem @',faltaParaLiberar('leo.banda.test','leo',''),{email:TXT_CONFIRA_EMAIL});
+      caso('Liberar: integrante que já existe não pede nome',faltaParaLiberar('leo@banda.test','leo',''),{});
+      caso('linhas de acesso: com acesso, esperando, sem e-mail, inativo e quem saiu da banda',
+        linhasDeAcesso([{id:'mano',nome:'Manô'},{id:'leo',nome:'Leo'},{id:'ph',nome:'PH'},{id:'jo',nome:'Jonas'}],{
+          u1:{pessoa:'mano',email:'mano@banda.test',ativo:true,entrouEm:1},
+          u2:{pessoa:'leo',email:'leo@banda.test',ativo:true},
+          u3:{pessoa:'jo',email:'jo@banda.test',ativo:false},
+          u4:{pessoa:'saiu',email:'saiu@banda.test',ativo:true,entrouEm:2},
+          u5:{pessoa:'leo',email:'leo.velho@banda.test',ativo:false}}),
+        [{id:'mano',nome:'Manô',uid:'u1',email:'mano@banda.test',situacao:'com-acesso'},
+         {id:'leo',nome:'Leo',uid:'u2',email:'leo@banda.test',situacao:'esperando'},
+         {id:'ph',nome:'PH',uid:'',email:'',situacao:'sem-email'},
+         {id:'jo',nome:'Jonas',uid:'',email:'',situacao:'sem-email'},
+         {id:'',nome:'saiu@banda.test',uid:'u4',email:'saiu@banda.test',situacao:'com-acesso'}]);
       // chavesDoRepertorio: tudo do repertório e da conta, menos as preferências
       memoriaDeTeste=memoriaDeMentira(0);
       [CHAVE2,CHAVE_ESPELHO_EM,PREFIXO_COPIA+'2026-12-23',PREFIXO_COPIA+'antes-5',CHAVE_ENTRADA,CHAVE2+':quem',CHAVE2+':aba',CHAVE+':tam',
