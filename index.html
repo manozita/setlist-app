@@ -1081,9 +1081,10 @@ var TXT_SEM_COPIA_DE_AGORA = 'Não deu pra guardar uma cópia de agora neste apa
 // conectado: falso sem internet ou com erro na conexão, verdadeiro no próximo aviso recebido.
 // semConexao: só fica verdadeiro depois de uma falha, para a faixa não piscar enquanto o app abre.
 var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null, avisouCopia=false;
-// abertaEm: a hora em que a conexão com o banco foi aberta pela última vez (ouvirBanco), para saber quanto tempo o
-// primeiro aviso está demorando (silencioDemais).
-var abertaEm=Date.now();
+// abertaEm: a hora em que a conexão com o banco foi aberta pela última vez (ouvirBanco). respondeuEm: a hora em que o
+// banco respondeu a essa conexão (evento open do EventSource), ou 0 enquanto não respondeu. As duas dizem quanto tempo
+// o banco está demorando (silencioDemais).
+var abertaEm=Date.now(), respondeuEm=0;
 
 // função porNoCaminho: põe um valor num caminho da árvore e devolve a árvore; valor null apaga,
 // e um ramo que fica vazio some junto, porque o banco não guarda objeto vazio.
@@ -1139,7 +1140,7 @@ function perderConexao(){
 function ouvirBanco(){
   // tReabrir volta a null: não há mais nova tentativa marcada (conexaoEmSilencio olha isso)
   clearTimeout(tReabrir);tReabrir=null;
-  abertaEm=Date.now();
+  abertaEm=Date.now();respondeuEm=0;
   if(fonte)fonte.close();
   fonte=null;
   // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
@@ -1156,6 +1157,8 @@ function ouvirBanco(){
 function abrirFonte(token){
   if(fonte)fonte.close();
   var f=new EventSource(comAuth(BANCO+'.json',token));fonte=f;
+  // o banco respondeu: a lista inteira pode demorar num Wi-Fi lento, e o silêncio passa a esperar mais (silencioDemais)
+  f.addEventListener('open',function(){if(fonte===f)respondeuEm=Date.now();});
   ['put','patch'].forEach(function(tipo){
     f.addEventListener(tipo,function(e){
       var d=JSON.parse(e.data);
@@ -1576,17 +1579,23 @@ function mostrarConexao(){
 }
 window.addEventListener('offline',perderConexao);
 window.addEventListener('online',ouvirBanco);
-// função silencioDemais: recebe a hora de agora, a do último aviso do banco (0 se nenhum chegou) e a da abertura da
-// conexão e diz se o silêncio já quer dizer sem conexão: o banco manda um sinal a cada 30 segundos, então mais de 45
-// segundos sem nada; e, antes do primeiro aviso, mais de 15 segundos desde a abertura.
-function silencioDemais(agora,ultimo,aberta){
-  return ultimo?agora-ultimo>45000:agora-aberta>15000;
+// função silencioDemais: recebe a hora de agora, a do último aviso do banco (0 se nenhum chegou), a da abertura da
+// conexão e a da resposta do banco a ela (0 se não respondeu) e diz se o silêncio já quer dizer sem conexão:
+// - depois de um aviso desta conexão: mais de 45 segundos sem outro (o banco manda um sinal a cada 30 segundos);
+// - o banco respondeu, mas o primeiro aviso, com a lista inteira, ainda não chegou: mais de 60 segundos desde a
+//   resposta (num Wi-Fi lento a lista demora, e reabrir faria a lista recomeçar do zero);
+// - o banco não respondeu: mais de 15 segundos desde a abertura.
+// Um aviso de antes da abertura é da conexão anterior e não conta.
+function silencioDemais(agora,ultimo,aberta,respondeu){
+  if(ultimo&&ultimo>=aberta)return agora-ultimo>45000;
+  if(respondeu)return agora-respondeu>60000;
+  return agora-aberta>15000;
 }
 // função conexaoEmSilencio: diz se o silêncio do banco pede uma conexão nova. Com uma nova tentativa já marcada
 // (tReabrir: a espera crescente depois de uma recusa, ou os 5 segundos depois de uma conexão encerrada), espera por
 // ela, para não haver dois relógios reabrindo a conexão.
 function conexaoEmSilencio(){
-  return !tReabrir&&silencioDemais(Date.now(),ultimoAviso,abertaEm);
+  return !tReabrir&&silencioDemais(Date.now(),ultimoAviso,abertaEm,respondeuEm);
 }
 // ao voltar do segundo plano a conexão pode ter morrido sem avisar: o silêncio do banco pede uma conexão nova.
 document.addEventListener('visibilitychange',function(){
@@ -10759,18 +10768,22 @@ function verificar(){
     }finally{memoriaDeTeste=gLugar;}
     // silencioDemais: Wi-Fi que conecta mas não navega (o banco manda um sinal a cada 30 s)
     var T=1767000000000;
-    caso('aberto há 20 s sem nenhum aviso: sem conexão',silencioDemais(T,0,T-20000),true);
-    caso('aberto há 10 s sem nenhum aviso: ainda espera',silencioDemais(T,0,T-10000),false);
-    caso('último aviso há 50 s: sem conexão',silencioDemais(T,T-50000,T-100000),true);
-    caso('último aviso há 30 s: conectado',silencioDemais(T,T-30000,T-100000),false);
+    // antes de o banco responder (evento open), 15 s; depois dele, 60 s para o primeiro aviso; depois, 45 s
+    caso('aberto há 20 s e o banco não respondeu: sem conexão',silencioDemais(T,0,T-20000,0),true);
+    caso('aberto há 10 s e o banco não respondeu: ainda espera',silencioDemais(T,0,T-10000,0),false);
+    caso('banco respondeu há 50 s, a lista ainda chegando (Wi-Fi lento): espera',silencioDemais(T,0,T-55000,T-50000),false);
+    caso('banco respondeu há 70 s sem nenhum aviso: sem conexão',silencioDemais(T,0,T-75000,T-70000),true);
+    caso('último aviso há 50 s: sem conexão',silencioDemais(T,T-50000,T-100000,T-99000),true);
+    caso('último aviso há 30 s: conectado',silencioDemais(T,T-30000,T-100000,T-99000),false);
+    caso('aviso só da conexão anterior, a nova aberta há 10 s sem resposta: ainda espera',silencioDemais(T,T-60000,T-10000,0),false);
     // conexaoEmSilencio: com uma nova tentativa já marcada (espera crescente do login), o silêncio não reabre de novo
-    var gSil={t:tReabrir,u:ultimoAviso,a:abertaEm};
+    var gSil={t:tReabrir,u:ultimoAviso,a:abertaEm,r:respondeuEm};
     try{
-      ultimoAviso=0;abertaEm=Date.now()-20000;tReabrir=null;
+      ultimoAviso=0;abertaEm=Date.now()-20000;respondeuEm=0;tReabrir=null;
       caso('silêncio sem nova tentativa marcada: conexão nova',conexaoEmSilencio(),true);
       tReabrir=-1;
       caso('silêncio com nova tentativa já marcada: espera por ela',conexaoEmSilencio(),false);
-    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;}
+    }finally{tReabrir=gSil.t;ultimoAviso=gSil.u;abertaEm=gSil.a;respondeuEm=gSil.r;}
     // textoDaFaixa e qualCelular: regras das telas da T7
     caso('faixa sem a hora do espelho',textoDaFaixa(0),'Sem conexão. Mostrando a última lista vista.');
     caso('faixa com a hora do espelho (23/12 às 14:32, hora local)',textoDaFaixa(new Date(2026,11,23,14,32).getTime()),
