@@ -108,7 +108,7 @@ As telas são feitas na conversa "[08] Front".
 ### Quem tem acesso
 - Mostra: cada integrante com o e-mail e a situação (com acesso, esperando criar a senha, sem e-mail). Não aparece no Palco.
 - Permite: "Liberar pessoa" (e-mail e nome: um integrante sem e-mail ou um nome novo), "Mandar o e-mail de novo" e "Tirar acesso" (menos no próprio nome).
-- Textos (proposta): "Quem tem acesso", "Liberar pessoa", "E-mail", "Nome na banda", "Integrante novo", "Liberar", "Esperando criar a senha", "Sem e-mail", "Mandar o e-mail de novo", "Tirar acesso", "Tirar o acesso de <nome>? <nome> deixa de abrir o app em todos os aparelhos.", "Este e-mail já está liberado.", "Não deu para liberar este e-mail." (e-mail com conta no Firebase fora da banda; proposto em 24/12/2026, pendente de validação: Manoela)
+- Textos (proposta): "Quem tem acesso", "Liberar pessoa", "E-mail", "Nome na banda", "Integrante novo", "Liberar", "Esperando criar a senha", "Sem e-mail", "Mandar o e-mail de novo", "Tirar acesso", "Tirar o acesso de <nome>? <nome> deixa de abrir o app em todos os aparelhos.", "Este e-mail já está liberado.", "Não deu para liberar este e-mail." (e-mail com conta no Firebase fora da banda; proposto em 24/12/2026, pendente de validação: Manoela), "E-mail não enviado: limite do dia. Tente amanhã." e "Liberado, mas o e-mail não saiu: limite do dia. Mande de novo amanhã." (limite diário de e-mails do Firebase; aprovados por Manoela em 24/12/2026)
 
 ### Faixa na Lista
 - Mostra: quando o app não consegue confirmar a entrada, uma faixa como a de "Sem conexão".
@@ -122,5 +122,5 @@ As telas são feitas na conversa "[08] Front".
   - "Sair" apaga também as cópias de segurança do aparelho, além do repertório guardado (as cópias dos outros aparelhos continuam);
   - o integrante novo criado ao liberar ganha uma cor que ainda não está em uso;
   - na estreia, sem internet, o aparelho mostra o que tinha guardado, só para ler, até a pessoa entrar.
-- Respondido pelo `architect` no plano: e-mail e senha cabem sem servidor e sem biblioteca. Nesta entrega, a tela "Criar a senha" é a página padrão do Firebase, aberta pelo link do e-mail, e o texto desse e-mail é ajustado por Manoela no console. O app instalado no iPhone é separado do Safari e guarda os próprios dados (fonte no documento 02): quem instala entra de novo uma vez.
+- Respondido pelo `architect` no plano: e-mail e senha cabem sem servidor e sem biblioteca. Nesta entrega, a tela "Criar a senha" é a página padrão do Firebase, aberta pelo link do e-mail, e o modelo desse e-mail está em português; o texto não pôde ser personalizado (o console responde "Email template updates are currently unavailable for this project"), então é o texto padrão, que fala em redefinir a senha. O app instalado no iPhone é separado do Safari e guarda os próprios dados (fonte no documento 02): quem instala entra de novo uma vez.
 - Todos os textos novos: Manoela aprova.
