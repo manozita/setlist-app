@@ -3297,8 +3297,8 @@ function caminhosDeTreino(idMusica,quem,marcado){
 function marcarTreino(idMusica,marcado){
   var quem=quemSou();
   if(!quem){aviso(TXT_SEM_NOME);return Promise.resolve(false);}
-  if(!musicaExiste(arvore,idMusica))return Promise.resolve(false);
-  return gravar(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
+  if(!musicaExiste(arvoreDaTabela(),idMusica))return Promise.resolve(false);
+  return gravarDaTabela(caminhosDeTreino(idMusica,quem,marcado),TXT_NAO_GUARDOU_CURTO);
 }
 // TXT_PRONTA_DEPOIS: o motivo de não poder pular de Treino individual para Pronta (plano 05 da Fase 2).
 var TXT_PRONTA_DEPOIS='Pronta vem depois do Ensaio.';
@@ -3318,11 +3318,13 @@ function pedidoDeSituacao(musica,pessoas,idMusica,nova){
 // Para ensaio com alguém faltando, não grava e devolve {pergunta}; quem chama mostra a pergunta e chama de novo com
 // confirmado verdadeiro. Nos outros casos grava direto e devolve {gravou}, com a promessa da gravação.
 function mudarSituacao(idMusica,nova,confirmado){
-  if(!NOME_SITUACAO[nova]||!musicaExiste(arvore,idMusica))return {gravou:Promise.resolve(false)};
-  var p=pedidoDeSituacao(arvore.musicas[idMusica],estado.pessoas,idMusica,nova);
+  // no Organizar de um setlist, a situação lê e grava o rascunho (arvoreDaTabela, gravarDaTabela)
+  var arv=arvoreDaTabela();
+  if(!NOME_SITUACAO[nova]||!musicaExiste(arv,idMusica))return {gravou:Promise.resolve(false)};
+  var p=pedidoDeSituacao(arv.musicas[idMusica],estado.pessoas,idMusica,nova);
   if(p.bloqueio)return {bloqueio:p.bloqueio};
   if(p.pergunta&&!confirmado)return {pergunta:p.pergunta};
-  return {gravou:gravar(p.caminhos,TXT_NAO_GUARDOU_CURTO)};
+  return {gravou:gravarDaTabela(p.caminhos,TXT_NAO_GUARDOU_CURTO)};
 }
 // função filtrarPorSituacao: recebe uma lista de músicas e uma situação e devolve só as que estão nela.
 function filtrarPorSituacao(lista,situacao){
@@ -3347,8 +3349,9 @@ function modalSituacao(idMusica){
   function pintar(){
     // a janela fechou, ou a música foi apagada por outro aparelho
     if(!m.isConnected){pintarSituacao=null;return;}
-    if(!musicaExiste(arvore,idMusica)){m.remove();pintarSituacao=null;return;}
-    var mus=arvore.musicas[idMusica],sit=situacaoDe(mus),r=resumoTreino(mus,estado.pessoas),eu=quemSou();
+    var arv=arvoreDaTabela();
+    if(!musicaExiste(arv,idMusica)){m.remove();pintarSituacao=null;return;}
+    var mus=arv.musicas[idMusica],sit=situacaoDe(mus),r=resumoTreino(mus,estado.pessoas),eu=quemSou();
     m.querySelector('h2').textContent=mus.titulo||'Sem título';
     var h='<p class="confirma-txt" style="color:var(--tinta2);font-size:14px">'+esc(rotuloSituacao(mus,estado.pessoas))+
       (sit==='treino'&&r.faltam.length?' · '+(r.faltam.length===1?'falta ':'faltam ')+esc(juntarNomes(r.faltam)):'')+'</p>'+
@@ -5459,16 +5462,16 @@ function caminhosDeShowsDaMusica(arv,idMusica,mudancas,idNovo){
 // {caminhos, erro}, com o erro já no texto que o músico vê. Junta as três gravações da tela: campo da música,
 // posição no setlist ("ordem") e texto de bloco ou pausa ("titulo-item").
 function caminhosDoCampo(id,idItem,campo,valor){
-  var show=setlistDoOrganizar();
-  if(campo==='ordem')return {caminhos:ordemLivre()?moverParaPosicao(montarEstado(arvore,show).itens,idItem,valor,show):{},erro:''};
+  var show=setlistDoOrganizar(),arv=arvoreDaTabela();
+  if(campo==='ordem')return {caminhos:ordemLivre()?moverParaPosicao(montarEstado(arv,show).itens,idItem,valor,show):{},erro:''};
   if(campo==='titulo-item'){
-    var item=(((arvore&&arvore.itens)||{})[show]||{})[idItem],texto=String(valor||'').trim(),c={};
+    var item=(((arv&&arv.itens)||{})[show]||{})[idItem],texto=String(valor||'').trim(),c={};
     // bloco ou pausa que outra pessoa apagou não pode ser gravado: recriaria o item pela metade
     if(!item)return {caminhos:c,erro:TXT_NAO_GUARDOU};
     if(texto&&texto!==(item.titulo||''))c['itens/'+show+'/'+idItem+'/titulo']=texto;
     return {caminhos:c,erro:''};
   }
-  var r=caminhosDeCelula(arvore,id,campo,valor);
+  var r=caminhosDeCelula(arv,id,campo,valor);
   var TXT={sumiu:TXT_NAO_GUARDOU,titulo:'Escreva o nome da música.',cantor:erroDeCantor()};
   return {caminhos:r.caminhos,erro:r.erro?TXT[r.erro]:''};
 }
@@ -5485,7 +5488,7 @@ function temFiltroOrg(){
 // No Organizar são os itens do setlist aberto; em "Todas as músicas", as músicas do banco.
 function linhasDoOrganizar(){
   var banco=modoAtual==='musicas';
-  return ordenarMusicas(filtrarMusicas(arvore,{area:banco?'banco':'',show:banco?filtrosOrg.show:setlistDoOrganizar(),
+  return ordenarMusicas(filtrarMusicas(arvoreDaTabela(),{area:banco?'banco':'',show:banco?filtrosOrg.show:setlistDoOrganizar(),
     genero:filtrosOrg.genero,cantor:filtrosOrg.cantor,situacao:filtrosOrg.situacao,quem:quemSou(),sempre:banco?novasOrg:[],
     regras:estado.show.regras,soFora:!banco&&filtrosOrg.soFora}),ordemOrg.coluna,ordemOrg.sentido);
 }
@@ -5676,7 +5679,7 @@ function ajustarCaixaOrg(){
 // função htmlDosCartoes: recebe as linhas e devolve os cartões do celular. O cartão da música é curto: a ordem (só no
 // Organizar), o nome, "Mais" e três campos (quem canta, tom do show e situação). O resto fica na janela "Mais".
 function htmlDosCartoes(linhas){
-  var show=setlistDoOrganizar(),its=show?montarEstado(arvore,show).itens:[],livre=ordemLivre();
+  var show=setlistDoOrganizar(),its=show?montarEstado(arvoreDaTabela(),show).itens:[],livre=ordemLivre();
   var h='<ul class="org-cartoes">';
   linhas.forEach(function(l){
     if(l.tipo!=='musica'){
@@ -5729,7 +5732,7 @@ function opcoes(lista,escolhido){
 // as pessoas do setlist. Em "Todas as músicas": setlist, gênero, situação e quem canta, com todas as opções.
 // Só redesenha quando as opções ou a escolha mudam, para não fechar a lista de um filtro que o músico está abrindo.
 function pintarFiltrosOrg(){
-  var banco=modoAtual==='musicas',op=opcoesDeFiltro(arvore,banco?null:estado.show.regras);
+  var banco=modoAtual==='musicas',op=opcoesDeFiltro(arvoreDaTabela(),banco?null:estado.show.regras);
   // filtro de algo que deixou de existir, ou que não é deste setlist, volta para "todos"
   if(filtrosOrg.genero&&op.generos.indexOf(filtrosOrg.genero)<0)filtrosOrg.genero='';
   if(filtrosOrg.cantor&&!op.pessoas.some(function(q){return q.id===filtrosOrg.cantor;}))filtrosOrg.cantor='';
@@ -5783,13 +5786,14 @@ function htmlDoVazio(texto,rotulo,acao,nota){
 // reaberta com o que já tinha sido digitado.
 function pintarOrganizar(){
   if(!noOrganizar)return;
-  var banco=modoAtual==='musicas',show=setlistDoOrganizar(),tela=el('tela-organizar');
+  // arv: o que a tabela mostra (com o rascunho, no Organizar de um setlist)
+  var banco=modoAtual==='musicas',show=setlistDoOrganizar(),tela=el('tela-organizar'),arv=arvoreDaTabela();
   // filtro de algo que deixou de existir volta para "todos"
   if(filtrosOrg.show&&(!banco||!((arvore&&arvore.shows)||{})[filtrosOrg.show]))filtrosOrg.show='';
   if(arvore&&filtrosOrg.situacao==='pend'&&!quemSou())filtrosOrg.situacao='todas';
   if(banco)filtrosOrg.soFora=false;
   if(!show&&ordemOrg.coluna==='ordem')ordemOrg.coluna='';
-  var fora=show?foraDasRegras(arvore,show).length:0;
+  var fora=show?foraDasRegras(arv,show).length:0;
   if(!fora)filtrosOrg.soFora=false;
   pintarFiltrosOrg();
   // topo: de qual área é, e as ações de cada uma
@@ -5799,12 +5803,12 @@ function pintarOrganizar(){
   el('o-filtrar').setAttribute('aria-expanded',filtrosAbertosOrg?'true':'false');
   el('o-titulo').textContent=banco?'Todas as músicas':'Organizar';
   el('o-resumo').textContent=banco?doBanco+(doBanco===1?' música · vale':' músicas · valem')+' para todos os setlists'
-    :(show?resumoDoOrganizar(estado.show.nome||'Setlist App',contarMusicas(arvore,show),estado.show.regras,arvore):'');
+    :(show?resumoDoOrganizar(estado.show.nome||'Setlist App',contarMusicas(arv,show),estado.show.regras,arv):'');
   el('o-editar').hidden=el('o-musicas').hidden=el('o-pausa').hidden=el('o-bloco').hidden=banco||!show;
   el('o-ir').hidden=!banco||!idShowAberto;
   el('o-ir').textContent='Organizar o setlist '+(estado.show.nome||'Setlist App');
   // fila "Falta cifra": as músicas do setlist no Organizar, as do banco em "Todas as músicas"
-  var semCifra=arvore&&(banco||show)?musicasSemCifra(arvore,banco?null:show).length:0;
+  var semCifra=arvore&&(banco||show)?musicasSemCifra(arv,banco?null:show).length:0;
   el('o-cifras').hidden=!arvore||(!banco&&!show);
   // só "Cifras", sem a contagem (texto de Manoela na proposta visual de 23/12/2026)
   el('o-cifras').textContent='Cifras';
@@ -5875,7 +5879,7 @@ function abrirPeloOrganizar(idMusica){
 // não havia o que gravar; o erro de validação é devolvido em texto por caminhosDoCampo e mostrado por quem chama.
 function gravarCampo(r){
   if(!Object.keys(r.caminhos).length)return Promise.resolve(true);
-  return gravar(r.caminhos);
+  return gravarDaTabela(r.caminhos);
 }
 // função editarNaCelula: troca o botão da célula por um campo de edição, no computador. A alteração é guardada ao
 // sair do campo ou com Enter; Esc desfaz. A relevância e os tons são listas fechadas: guardam ao escolher.
@@ -5926,7 +5930,7 @@ function editarNaCelula(b,valorInicial){
     if(r.erro){aviso(r.erro===TXT_NAO_GUARDOU?TXT_NAO_GUARDOU_CURTO:r.erro);return;}
     if(!Object.keys(r.caminhos).length)return;
     // em falha ou sem conexão a célula volta ao valor anterior
-    gravar(r.caminhos,TXT_NAO_GUARDOU_CURTO).then(function(ok){if(!ok)pintarOrganizar();});
+    gravarDaTabela(r.caminhos,TXT_NAO_GUARDOU_CURTO).then(function(ok){if(!ok)pintarOrganizar();});
   }
   inp.onblur=terminar;
   inp.onchange=function(){if(ehLista)terminar();};
@@ -6008,10 +6012,10 @@ function modalEscolha(titulo,lista,marcadas,unica,semOpcoes,caminhos){
 // função editarCampo: abre a edição de uma célula, do jeito de cada campo: texto no lugar (computador) ou numa
 // janela (celular); quem canta, setlists e relevância com opções; situação na janela que a lista já usa.
 function editarCampo(b){
-  // sem conexão a tabela aparece, mas não abre a edição
-  if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return;}
+  // sem conexão a tabela aparece, mas só abre a edição no rascunho
+  if(!podeEditarNaTabela()){aviso(TXT_SEM_CONEXAO);return;}
   var campo=b.dataset.campo,linha=b.closest('[data-id],[data-item]'),id=linha.dataset.id,idItem=linha.dataset.item;
-  var m=id&&((arvore&&arvore.musicas)||{})[id],nome=m?(m.titulo||'Sem título'):'';
+  var arv=arvoreDaTabela(),m=id&&((arv&&arv.musicas)||{})[id],nome=m?(m.titulo||'Sem título'):'';
   if(campo==='situacao'){modalSituacao(id);return;}
   if(campo==='cantores'){
     modalEscolha(nome,estado.pessoas,(m&&m.cantores)||{},false,erroDeCantor(),function(mudancas){
@@ -6071,7 +6075,7 @@ function criarItemPelaTabela(tipo){
   // os dois botões ficam parados enquanto grava, para dois toques não criarem dois itens
   botoes.forEach(function(b){b.disabled=true;});
   // nada foi digitado nestas ações: em falha vale o aviso curto
-  gravar(caminhosDeItemNoFim(arvore,show,novoId(),{tipo:tipo,titulo:tipo==='bloco'?'Bloco':'Pausa',notas:''}),TXT_NAO_GUARDOU_CURTO)
+  gravarDaTabela(caminhosDeItemNoFim(arvoreDaTabela(),show,novoId(),{tipo:tipo,titulo:tipo==='bloco'?'Bloco':'Pausa',notas:''}),TXT_NAO_GUARDOU_CURTO)
     .then(function(){botoes.forEach(function(b){b.disabled=false;});});
 }
 // função tirarComDesfazer: tira um item do setlist aberto num toque (a música continua no banco; bloco e pausa são
@@ -6079,18 +6083,19 @@ function criarItemPelaTabela(tipo){
 // mesmos campos, copiados antes de tirar. Se outro aparelho já mexeu naquele lugar, o desfazer não grava por cima.
 // botao, quando vem, fica parado enquanto grava.
 function tirarComDesfazer(idItem,botao){
-  var show=setlistDoOrganizar(),item=(((arvore&&arvore.itens)||{})[show]||{})[idItem];
+  var show=setlistDoOrganizar(),arv=arvoreDaTabela(),item=(((arv&&arv.itens)||{})[show]||{})[idItem];
   if(!show||!item||(botao&&botao.disabled))return;
   var copia=clonar(item),musica=item.tipo==='musica';
   if(botao)botao.disabled=true;
-  tirarDoShow(show,idItem,TXT_NAO_GUARDOU_CURTO).then(function(ok){
+  gravarDaTabela(caminhosDeTirar(show,idItem),TXT_NAO_GUARDOU_CURTO).then(function(ok){
     if(!ok){pintarOrganizar();return;}
     aviso(musica?'Tirada do setlist. Continua no banco.':'Excluído.',{rotulo:'Desfazer',fazer:function(){
       // a música já voltou ao setlist por outro caminho: não há o que desfazer, e também não é erro; o aviso só fecha
-      if(musica&&itemDaMusica(arvore,show,copia.musica))return;
-      var c=caminhosDeDesfazer(arvore,show,idItem,copia);
+      var agora=arvoreDaTabela();
+      if(musica&&itemDaMusica(agora,show,copia.musica))return;
+      var c=caminhosDeDesfazer(agora,show,idItem,copia);
       if(!Object.keys(c).length){aviso(TXT_NAO_GUARDOU_CURTO);return;}
-      gravar(c,TXT_NAO_GUARDOU_CURTO);
+      gravarDaTabela(c,TXT_NAO_GUARDOU_CURTO);
     }});
   });
 }
@@ -6135,18 +6140,18 @@ function modalEscolherMusicas(){
   // função pintar: redesenha a frase, os gêneros, a lista e a contagem com a árvore de agora.
   function pintar(){
     if(!m.isConnected){pintarEscolher=null;return;}
-    var sh=((arvore&&arvore.shows)||{})[idShow];
+    var arv=arvoreDaTabela(),sh=((arv&&arv.shows)||{})[idShow];
     // setlist apagado por outro aparelho com a janela aberta: não há mais onde adicionar
     if(!sh){m.remove();pintarEscolher=null;return;}
-    var regras=regrasDoSetlist(sh,arvore),generos=opcoesDeFiltro(arvore,regras).generos;
-    var oferta=musicasParaEscolher(arvore,idShow,'',''),valem=escolhidasQueValem(oferta,st.escolhidas);
+    var regras=regrasDoSetlist(sh,arv),generos=opcoesDeFiltro(arv,regras).generos;
+    var oferta=musicasParaEscolher(arv,idShow,'',''),valem=escolhidasQueValem(oferta,st.escolhidas);
     st.escolhidas={};valem.forEach(function(id){st.escolhidas[id]=true;});
     if(st.genero&&generos.indexOf(st.genero)<0)st.genero='';
-    el('x-frase').textContent=textoDoQueEntra(sh.nome||'Setlist App',regras,arvore);
+    el('x-frase').textContent=textoDoQueEntra(sh.nome||'Setlist App',regras,arv);
     el('x-generos').innerHTML=[''].concat(generos).map(function(g){
       return '<button class="marcador regra" type="button" data-genero="'+esc(g)+'" aria-pressed="'+(st.genero===g?'true':'false')+'">'+
         esc(g||'Todos')+'</button>';}).join('');
-    var lista=musicasParaEscolher(arvore,idShow,st.busca,st.genero);
+    var lista=musicasParaEscolher(arv,idShow,st.busca,st.genero);
     el('x-lista').innerHTML=lista.map(function(x){
       var quem=x.cantores.map(function(c){var q=pessoa(c);return q?q.nome:'';}).filter(Boolean),primeiro=pessoa(x.cantores[0]);
       return '<li><button class="esc-linha" type="button" data-id="'+esc(x.id)+'" aria-pressed="'+(tem(st.escolhidas,x.id)?'true':'false')+'"'+
@@ -6179,12 +6184,12 @@ function modalEscolherMusicas(){
   el('x-criar').onclick=function(){m.remove();pintarEscolher=null;trocarModo('musicas');};
   el('x-adicionar').onclick=function(){
     // entram na ordem em que aparecem na janela (alfabética), no fim do setlist
-    var ids=escolhidasQueValem(musicasParaEscolher(arvore,idShow,'',''),st.escolhidas);
-    var c=caminhosDeAdicionar(arvore,idShow,ids,novoId),primeiro=Object.keys(c)[0];
+    var arv=arvoreDaTabela(),ids=escolhidasQueValem(musicasParaEscolher(arv,idShow,'',''),st.escolhidas);
+    var c=caminhosDeAdicionar(arv,idShow,ids,novoId),primeiro=Object.keys(c)[0];
     if(!primeiro)return;
     // o botão fica parado enquanto grava, para dois toques não mandarem duas gravações
     gravando=true;el('x-adicionar').disabled=true;
-    gravar(c,TXT_NAO_GUARDOU_CURTO).then(function(ok){
+    gravarDaTabela(c,TXT_NAO_GUARDOU_CURTO).then(function(ok){
       gravando=false;
       if(!ok){pintar();return;} // em falha a janela continua aberta, com as escolhidas
       m.remove();pintarEscolher=null;
@@ -6256,15 +6261,15 @@ el('o-corpo').onclick=function(e){
   else if(b.dataset.mais!==undefined)modalMais(linha.dataset.id,linha.dataset.item);
   else if(b.dataset.tirar!==undefined)tirarComDesfazer(linha.dataset.item,b);
   else if(b.dataset.mover){
-    var show=setlistDoOrganizar(),its=montarEstado(arvore,show).itens,i=its.map(function(it){return it.id;}).indexOf(linha.dataset.item);
+    var show=setlistDoOrganizar(),its=montarEstado(arvoreDaTabela(),show).itens,i=its.map(function(it){return it.id;}).indexOf(linha.dataset.item);
     var c=i<0?{}:caminhosDeMover(its,i,parseInt(b.dataset.mover,10),show);
-    if(Object.keys(c).length)gravar(c,TXT_NAO_GUARDOU_CURTO);
+    if(Object.keys(c).length)gravarDaTabela(c,TXT_NAO_GUARDOU_CURTO);
   }else if(b.dataset.campo)editarCampo(b);
 };
 // arrastar linhas: só no computador, no Organizar de um setlist, sem filtro e sem coluna ordenada (as linhas só ganham draggable aí)
 el('o-corpo').addEventListener('dragstart',function(e){
   var tr=e.target.closest&&e.target.closest('tr[draggable]');
-  if(!tr||!conectado||navigator.onLine===false){e.preventDefault();return;}
+  if(!tr||!podeEditarNaTabela()){e.preventDefault();return;}
   arrastadoOrg=tr.dataset.item;
   e.dataTransfer.effectAllowed='move';
   // alguns navegadores só começam a arrastar se houver um dado no arrasto
@@ -6290,8 +6295,8 @@ el('o-corpo').addEventListener('drop',function(e){
   arrastadoOrg=null;limparAlvoOrg();
   if(!id||!tr)return;
   e.preventDefault();
-  var show=setlistDoOrganizar(),c=caminhosDeMoverPara(montarEstado(arvore,show).itens,id,tr.dataset.item,show);
-  if(Object.keys(c).length)gravar(c,TXT_NAO_GUARDOU_CURTO);
+  var show=setlistDoOrganizar(),c=caminhosDeMoverPara(montarEstado(arvoreDaTabela(),show).itens,id,tr.dataset.item,show);
+  if(Object.keys(c).length)gravarDaTabela(c,TXT_NAO_GUARDOU_CURTO);
 });
 el('o-corpo').addEventListener('dragend',function(){arrastadoOrg=null;limparAlvoOrg();});
 // ao passar de celular para computador (ou o contrário), a mesma tela troca de cartões para tabela
@@ -6430,6 +6435,82 @@ function apagarRascunho(idShow){
 window.addEventListener('storage',function(e){
   if(e.key===null||String(e.key).indexOf(PREFIXO_RASCUNHO)===0)pintarOrganizar();
 });
+// função noRascunho: diz se o que a tabela grava vai para o rascunho: com o Organizar de um setlist na frente e a tela
+// da música fechada. Em "Todas as músicas" e na tela da música aberta pelo Organizar, grava na hora.
+function noRascunho(){
+  return noOrganizar&&modoAtual==='organizar'&&!!setlistDoOrganizar()&&el('tela-musica').hidden;
+}
+// função arvoreComRascunho: recebe a árvore do banco e os caminhos de um rascunho e devolve a árvore com os caminhos
+// aplicados (aplicarEvento), sem mudar a árvore que recebeu. Só os ramos por onde os caminhos passam são copiados: o
+// resto é o mesmo da árvore do banco, para não copiar letras e cifras a cada redesenho da tabela.
+function arvoreComRascunho(arv,caminhos){
+  // função rasa: devolve uma cópia do objeto só no primeiro nível
+  function rasa(o){var c={};if(ehMapa(o))Object.keys(o).forEach(function(k){c[k]=o[k];});return c;}
+  var copia=rasa(arv);
+  Object.keys(caminhos||{}).forEach(function(k){
+    var partes=k.split('/').filter(Boolean),no=copia;
+    // o último pedaço é trocado pelo próprio aplicarEvento, dentro do pai já copiado
+    for(var i=0;i<partes.length-1&&ehMapa(no[partes[i]]);i++){no[partes[i]]=rasa(no[partes[i]]);no=no[partes[i]];}
+  });
+  return aplicarEvento(copia,'patch','/',clonar(caminhos||{}));
+}
+// função arvoreDaTabela: devolve a árvore que a tabela do Organizar lê: o banco com o rascunho do setlist por cima,
+// quando a tabela grava no rascunho (noRascunho); senão, o próprio banco (arvore).
+function arvoreDaTabela(){
+  if(!arvore||!noRascunho())return arvore;
+  var r=lerRascunho(setlistDoOrganizar());
+  return r?arvoreComRascunho(arvore,r.caminhos):arvore;
+}
+// função rascunhoSoComMudancas: recebe a árvore do banco e um rascunho e devolve o rascunho sem os caminhos que já têm
+// no banco o mesmo valor (e sem o "antes" deles), sem mexer no que recebeu. Tirar e "Desfazer" deixam o caminho do item
+// com o valor do banco: isso não é mudança, e regravar o item no "Salvar" desfaria o que outra pessoa mudasse nele.
+function rascunhoSoComMudancas(arv,rascunho){
+  var r=clonar(rascunho);
+  Object.keys(r.caminhos||{}).forEach(function(k){
+    if(mesmoValor(valorNoCaminho(arv,k),r.caminhos[k])){delete r.caminhos[k];delete r.antes[k];}
+  });
+  return r;
+}
+// função mudancasDoRascunho: recebe a árvore do banco e um rascunho e diz se ele ainda muda alguma coisa no banco.
+function mudancasDoRascunho(arv,rascunho){
+  return !!rascunho&&Object.keys(rascunhoSoComMudancas(arv,rascunho).caminhos).length>0;
+}
+// função podeEditarNaTabela: diz se a tabela abre a edição e o arrastar agora: no rascunho, sempre, porque ele é do
+// aparelho; gravando na hora, só com conexão.
+function podeEditarNaTabela(){
+  return noRascunho()||(conectado&&navigator.onLine!==false);
+}
+// ponteiroApertado: o dedo ou o botão do mouse está apertado. repintarAoSoltar: um redesenho da tabela espera soltar.
+var ponteiroApertado=false, repintarAoSoltar=false;
+// função repintarTabela: redesenha o Organizar (e a janela de situação, se aberta) depois de uma mudança no rascunho.
+// Com o ponteiro apertado, espera soltar: o toque numa célula tira o foco da célula em edição, que grava no rascunho
+// na hora (sem a espera da rede), e redesenhar antes do fim do toque trocaria o botão tocado e engoliria o toque.
+function repintarTabela(){
+  if(ponteiroApertado){repintarAoSoltar=true;return;}
+  if(pintarSituacao)pintarSituacao();
+  pintarOrganizar();
+}
+document.addEventListener('pointerdown',function(){ponteiroApertado=true;},true);
+['pointerup','pointercancel'].forEach(function(tipo){
+  document.addEventListener(tipo,function(){
+    ponteiroApertado=false;
+    // o clique do toque vem logo depois do pointerup: o redesenho entra depois dele
+    if(repintarAoSoltar){repintarAoSoltar=false;setTimeout(repintarTabela,0);}
+  },true);
+});
+// função gravarDaTabela: recebe os caminhos de uma gravação da tabela do Organizar e o aviso de falha, como gravar, e
+// devolve uma promessa com verdadeiro se guardou. No rascunho (noRascunho), junta os caminhos ao rascunho do setlist,
+// com o valor do banco de antes de cada um, e redesenha; nada vai ao banco. Fora dele ("Todas as músicas", tela da
+// música), chama gravar.
+function gravarDaTabela(caminhos,txtFalha){
+  if(!noRascunho())return gravar(caminhos,txtFalha);
+  var id=setlistDoOrganizar();
+  var r=rascunhoSoComMudancas(arvore,rascunhoCom(lerRascunho(id)||rascunhoNovo(arvore,id),arvore,caminhos));
+  // o rascunho que voltou a ser igual ao banco sai: a próxima mudança começa outro, com a lista de agora
+  if(Object.keys(r.caminhos).length)guardarRascunho(id,r);else apagarRascunho(id);
+  repintarTabela();
+  return Promise.resolve(true);
+}
 
 /* ===== tela música ===== */
 // atualId: id do item aberto. copiaAtual: última cópia dele, para continuar na tela se outra pessoa tirar o item da lista.
@@ -10254,7 +10335,11 @@ function verificar(){
   var g={arvore:arvore,estado:estado,idShowAberto:idShowAberto,showFixo:showFixo,veioDoBanco:veioDoBanco,
     filtro:filtro,noPalco:noPalco,tem:temAtualizacao,conectado:conectado,
     sem:semConexao,ultimo:ultimoAviso,fetch:window.fetch,toast:el('toast').hidden,listaNaFrente:listaNaFrente,
-    hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg,entrada:entrada,renovando:renovando};
+    hoje:hoje,diaDaEscolha:diaDaEscolha,filtrosOrg:filtrosOrg,ordemOrg:ordemOrg,entrada:entrada,renovando:renovando,
+    noOrganizar:noOrganizar};
+  // o Organizar que o músico deixou aberto não entra nos casos: com ele, a tabela gravaria no rascunho (noRascunho), e
+  // não no banco de mentira. Os casos que precisam dele o abrem
+  noOrganizar=false;
   // as gravações dos casos levam um token: a entrada de mentira tem uma hora de folga, para nenhum caso renovar sem querer
   entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'tok-verificacao',renovacao:'ren-verificacao',venceEm:Date.now()+3600000};
   renovando=null;
@@ -11382,6 +11467,87 @@ function verificar(){
     }finally{
       memoriaDeTeste=gRz.memoria;rascunhosSoNaMemoria=gRz.soNaMemoria;avisouRascunho=gRz.avisou;pintarOrganizar=gRz.pintar;
     }
+    // a tabela do Organizar lê o banco com o rascunho por cima e grava no rascunho; "Todas as músicas" grava na hora.
+    // A gravação de verdade vai para um fetch de mentira que guarda o pedido e nunca responde
+    var gTab={memoria:memoriaDeTeste,soNaMemoria:rascunhosSoNaMemoria,no:noOrganizar,modo:modoAtual,musica:el('tela-musica').hidden,
+      telaOrg:el('tela-organizar').hidden,rolar:document.body.style.overflow,classes:document.body.className,abertos:filtrosAbertosOrg,
+      editando:editandoOrg,novas:novasOrg,html:el('o-corpo').innerHTML,apertado:ponteiroApertado,aoSoltar:repintarAoSoltar,
+      pintar:pintarOrganizar,pessoa:entrada.pessoa};
+    try{
+      memoriaDeTeste=memoriaDeMentira(0);rascunhosSoNaMemoria={};ponteiroApertado=false;repintarAoSoltar=false;
+      var rzPedidos=[];
+      window.fetch=function(u,o){rzPedidos.push(JSON.parse(o.body));return new Promise(function(){});};
+      arvore=org();idShowAberto='S';estado=montarEstado(arvore,'S');conectado=true;entrada.pessoa='leo';
+      noOrganizar=true;modoAtual='organizar';el('tela-musica').hidden=true;editandoOrg=null;novasOrg=[];
+      filtrosOrg=filtrosVazios();ordemOrg={coluna:'',sentido:1};
+      caso('no Organizar de um setlist, com a música fechada: rascunho',noRascunho(),true);
+      el('tela-musica').hidden=false;
+      caso('com a tela da música aberta: grava na hora',noRascunho(),false);
+      el('tela-musica').hidden=true;modoAtual='musicas';
+      caso('em "Todas as músicas": grava na hora',noRascunho(),false);
+      modoAtual='organizar';
+      caso('sem rascunho, a tabela lê o próprio banco',arvoreDaTabela()===arvore,true);
+      gravarDaTabela({'musicas/c/tomShow':'G'});
+      caso('🎵 tom do show no rascunho: nada vai ao banco, o banco continua com o tom antigo e a tabela mostra o novo',
+        [rzPedidos.length,arvore.musicas.c.tomShow,arvoreDaTabela().musicas.c.tomShow,lerRascunho('S').caminhos],
+        [0,'Fm','G',{'musicas/c/tomShow':'G'}]);
+      caso('a Lista e o Palco continuam com o banco',montarEstado(arvore,'S').itens[1].tomShow,'Fm');
+      gravarDaTabela(caminhosDeTirar('S','x3'));
+      caso('tirar no rascunho: some da tabela e fica no banco',[!!arvoreDaTabela().itens.S.x3,!!arvore.itens.S.x3,rzPedidos.length],[false,true,0]);
+      caso('arvoreDaTabela não muda arvore',mesmoValor(arvore,org()),true);
+      caso('a tabela mostra o rascunho',nomesOrg(linhasDoOrganizar()),['bloco','Céu','Alfa']);
+      caso('a célula compara com o rascunho: o mesmo tom não grava nada',caminhosDoCampo('c','x2','tomShow','G'),{caminhos:{},erro:''});
+      // "Desfazer" do tirar no rascunho: o item volta, e o que ficou igual ao banco não é rascunho
+      gravarDaTabela(caminhosDeDesfazer(arvoreDaTabela(),'S','x3',org().itens.S.x3));
+      casoIgual('"Desfazer" no rascunho: o item volta, nada foi ao banco',[lerRascunho('S').caminhos,rzPedidos.length],
+        [{'musicas/c/tomShow':'G'},0]);
+      gravarDaTabela({'musicas/c/tomShow':'Fm'});
+      caso('tudo de volta como no banco: o rascunho sai',[lerRascunho('S'),arvoreDaTabela()===arvore],[null,true]);
+      // mover pela ordem, no rascunho: Alfa vai para a primeira posição
+      gravarDaTabela(caminhosDoCampo('a','x4','ordem','1').caminhos);
+      caso('mover no rascunho',[nomesOrg(linhasDoOrganizar()),montarEstado(arvore,'S').itens.map(function(it){return it.id;})],
+        [['bloco','Alfa','Céu','pausa'],['x1','x2','x3','x4']]);
+      el('o-corpo').innerHTML='';pintarOrganizar();
+      caso('o topo do Organizar conta com o rascunho',el('o-resumo').textContent,'Setlist 27/12 · 2 músicas');
+      gravarDaTabela(caminhosDeTirar('S','x2'));pintarOrganizar();
+      caso('tirar no rascunho muda a contagem do topo',el('o-resumo').textContent,'Setlist 27/12 · 1 música');
+      // descartar o rascunho deixa a tabela igual ao banco
+      apagarRascunho('S');
+      caso('🎵 rascunho descartado: a tabela é o banco',mesmoValor(arvoreDaTabela(),arvore),true);
+      // treino e situação passam pelo rascunho e leem dele
+      marcarTreino('c',true);
+      mudarSituacao('a','treino');
+      casoIgual('treino e situação no rascunho',[lerRascunho('S').caminhos,rzPedidos.length],
+        [{'musicas/c/treino/leo':true,'musicas/a/situacao':'treino'},0]);
+      caso('a situação lê o rascunho: de treino não pula para pronta',mudarSituacao('a','pronta'),{bloqueio:TXT_PRONTA_DEPOIS});
+      apagarRascunho('S');
+      // sem conexão, a edição continua liberada no rascunho; em "Todas as músicas", não
+      conectado=false;
+      caso('sem conexão, o Organizar edita no rascunho',podeEditarNaTabela(),true);
+      gravarDaTabela({'musicas/c/tomShow':'G'});
+      caso('sem conexão, gravar na tabela vai para o rascunho',[!!lerRascunho('S'),rzPedidos.length],[true,0]);
+      modoAtual='musicas';
+      caso('sem conexão, "Todas as músicas" não edita',podeEditarNaTabela(),false);
+      conectado=true;
+      caso('com conexão, "Todas as músicas" edita',podeEditarNaTabela(),true);
+      gravarDaTabela({'musicas/d/tomShow':'C'});
+      caso('em "Todas as músicas" grava na hora',rzPedidos,[{'musicas/d/tomShow':'C'}]);
+      casoIgual('e o rascunho do setlist fica como estava',lerRascunho('S').caminhos,{'musicas/c/tomShow':'G'});
+      modoAtual='organizar';apagarRascunho('S');
+      // dedo ou mouse apertado: o redesenho espera soltar, para não engolir o toque que tirou o foco da célula
+      var rzRepintou=0;pintarOrganizar=function(){rzRepintou++;};
+      ponteiroApertado=true;gravarDaTabela({'musicas/c/tomShow':'G'});
+      caso('com o ponteiro apertado, o redesenho espera',[rzRepintou,repintarAoSoltar],[0,true]);
+      ponteiroApertado=false;repintarAoSoltar=false;gravarDaTabela({'musicas/c/tomShow':'A'});
+      caso('sem o ponteiro apertado, redesenha na hora',rzRepintou,1);
+    }finally{
+      memoriaDeTeste=gTab.memoria;rascunhosSoNaMemoria=gTab.soNaMemoria;pintarOrganizar=gTab.pintar;
+      ponteiroApertado=gTab.apertado;repintarAoSoltar=gTab.aoSoltar;entrada.pessoa=gTab.pessoa;
+      modoAtual=gTab.modo;noOrganizar=gTab.no;el('tela-musica').hidden=gTab.musica;el('tela-organizar').hidden=gTab.telaOrg;
+      document.body.style.overflow=gTab.rolar;document.body.className=gTab.classes;filtrosAbertosOrg=gTab.abertos;
+      editandoOrg=gTab.editando;novasOrg=gTab.novas;el('o-corpo').innerHTML=gTab.html;pintadoFiltrosOrg='';pintadoPessoasOrg=null;
+      marcarModo();
+    }
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
@@ -11395,6 +11561,7 @@ function verificar(){
     if(!el('tela-musica').hidden)renderMusica(true);
     pintarSeletor();
     // o Organizar, se estiver aberto, volta a mostrar os dados de verdade
+    noOrganizar=g.noOrganizar;
     pintarOrganizar();
   }
   return falhas;
