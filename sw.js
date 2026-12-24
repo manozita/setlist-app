@@ -11,20 +11,49 @@ var CACHE_FONTES = 'setlist-fontes';
 var RAIZ = new URL('./', self.location).href;
 var MANIFESTO = new URL('manifest.webmanifest', self.location).href;
 var HOSTS_DE_FONTE = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// MARCA_DO_APP: um pedaço que toda versão do index.html tem (a tela da música, desde a versão 26). Uma resposta sem ela
+// (página de erro, de login de um Wi-Fi, outro site) não é guardada como o app.
+var MARCA_DO_APP = 'id="tela-musica"';
+// PRAZO_FONTES: quanto a instalação espera pelas fontes antes de desistir delas (milissegundos).
+var PRAZO_FONTES = 8000;
 
 /* ===== instalar e ativar ===== */
 self.addEventListener('install', function(event){
   // cache:'reload' busca no servidor, sem passar pelo cache comum do navegador, para guardar a versão publicada agora
   event.waitUntil(caches.open(CACHE_APP).then(function(cache){
-    return cache.addAll([new Request(RAIZ, {cache: 'reload'}), new Request(MANIFESTO, {cache: 'reload'})]);
+    return Promise.all([guardarPagina(cache), cache.add(new Request(MANIFESTO, {cache: 'reload'}))]);
   }).then(guardarFontes).then(function(){return self.skipWaiting();}));
 });
+
+// função guardarPagina: na instalação, busca a página e guarda só se ela for o app (textoDoApp). Se não for, nada é
+// guardado: a primeira abertura usa a da rede, e buscarVersaoNova guarda a primeira cópia que for o app.
+function guardarPagina(cache){
+  return fetch(RAIZ, {cache: 'reload'}).then(function(resposta){
+    var copia = resposta.clone();
+    return textoDoApp(resposta).then(function(texto){
+      if(texto !== null) return cache.put(RAIZ, copia);
+    });
+  });
+}
+
+// função textoDoApp: recebe a resposta da rede para a página e devolve uma promessa com o texto dela, ou null quando
+// ela não é o app: resposta de erro, redirecionada (um Wi-Fi de hotel que manda para a página de login dele), sem
+// text/html no tipo, ou sem a MARCA_DO_APP. Lê o corpo: quem for guardar a resposta tira um clone antes.
+function textoDoApp(resposta){
+  var tipo = resposta.headers.get('Content-Type') || '';
+  if(!resposta.ok || resposta.redirected || tipo.indexOf('text/html') < 0) return Promise.resolve(null);
+  return resposta.text().then(function(texto){
+    return texto.indexOf(MARCA_DO_APP) >= 0 ? texto : null;
+  });
+}
 
 // função guardarFontes: guarda já na instalação a folha do Google Fonts que a página usa e os arquivos de fonte dos
 // blocos latin e latin-ext dela. O navegador só baixa cada peso quando a tela o usa: sem isto, a fonte da cifra só
 // ficaria guardada depois de uma cifra aberta com internet. Sem rede, a instalação segue, e as fontes são guardadas
-// na primeira vez que a tela as usa (fonteGuardadaOuRede).
+// na primeira vez que a tela as usa (fonteGuardadaOuRede). Depois de PRAZO_FONTES, os pedidos são cancelados
+// (AbortController), para a instalação nunca ficar presa num Wi-Fi que não responde.
 function guardarFontes(){
+  var controle = new AbortController(), prazo = setTimeout(function(){controle.abort();}, PRAZO_FONTES);
   return Promise.all([caches.open(CACHE_APP).then(function(c){return c.match(RAIZ);}), caches.open(CACHE_FONTES)]).then(function(r){
     var pagina = r[0], cache = r[1];
     if(!pagina) return;
@@ -34,18 +63,22 @@ function guardarFontes(){
       if(!achado) return;
       var folha = achado[1].replace(/&amp;/g, '&');
       // modo cors: a resposta pode ser lida (a do <link> vem opaca); é guardada também, no lugar da folha da página
-      return fetch(folha, {mode: 'cors'}).then(function(resposta){
+      return fetch(folha, {mode: 'cors', signal: controle.signal}).then(function(resposta){
         if(!resposta.ok) return;
         return resposta.clone().text().then(function(css){
           return cache.put(folha, resposta).then(function(){
-            return cache.addAll(arquivosDeFonte(css));
+            return Promise.all(arquivosDeFonte(css).map(function(u){
+              return fetch(u, {mode: 'cors', signal: controle.signal}).then(function(r){
+                if(r.ok) return cache.put(u, r);
+              });
+            }));
           });
         });
       });
     });
   }).catch(function(){
-    // sem rede, ou o Google Fonts não respondeu: a instalação não falha por isso
-  });
+    // sem rede, o Google Fonts não respondeu ou o prazo acabou: a instalação não falha por isso
+  }).then(function(){clearTimeout(prazo);});
 }
 
 // função arquivosDeFonte: recebe o texto da folha do Google Fonts e devolve os endereços (url(...)) dos blocos
@@ -111,11 +144,11 @@ function buscarVersaoNova(idDaJanela){
   return caches.open(CACHE_APP).then(function(cache){
     return Promise.all([cache.match(RAIZ), fetch(RAIZ, {cache: 'no-cache'})]).then(function(r){
       var guardada = r[0], nova = r[1];
-      if(!nova.ok) return;
       // a cópia que vai para o cache sai antes de ler o texto: depois de lida, a resposta não pode ser guardada
       var copia = nova.clone();
-      return Promise.all([guardada ? guardada.text() : null, nova.text()]).then(function(textos){
-        if(textos[0] === textos[1]) return;
+      return Promise.all([guardada ? guardada.text() : null, textoDoApp(nova)]).then(function(textos){
+        // o que veio não é o app (erro, redirecionamento, outra página): continua a cópia guardada, sem aviso
+        if(textos[1] === null || textos[0] === textos[1]) return;
         return cache.put(RAIZ, copia).then(function(){
           if(textos[0] !== null) return avisarVersaoNova(idDaJanela);
         });
@@ -143,6 +176,8 @@ function avisarVersaoNova(idDaJanela){
 }
 
 // função guardadoOuRede: devolve a cópia guardada do pedido ou, sem ela, a resposta da rede.
+// Não guarda o que vem da rede: os ícones da T8 precisam entrar no install (com o manifesto) e trocar o número do
+// CACHE_APP, senão nunca ficam guardados nem são atualizados.
 function guardadoOuRede(pedido){
   return caches.match(pedido).then(function(guardada){
     return guardada || fetch(pedido);
@@ -150,14 +185,19 @@ function guardadoOuRede(pedido){
 }
 
 // função fonteGuardadaOuRede: devolve a fonte guardada ou, na primeira vez, busca na rede e guarda. A folha de estilo
-// do Google Fonts vem "opaca" (o navegador não deixa ler o conteúdo, por ser de outro site) e é guardada assim mesmo.
+// pedida pelo <link> viria "opaca" (sem como saber se é um erro): ela é buscada em modo cors, que dá para conferir, e só
+// é guardada se deu certo. Se o modo cors falhar, a página recebe a resposta comum, sem guardar.
 function fonteGuardadaOuRede(pedido){
   return caches.open(CACHE_FONTES).then(function(cache){
     return cache.match(pedido).then(function(guardada){
       if(guardada) return guardada;
-      return fetch(pedido).then(function(resposta){
-        if(resposta.ok || resposta.type === 'opaque') cache.put(pedido, resposta.clone());
+      var busca = pedido.mode === 'no-cors' ? fetch(pedido.url, {mode: 'cors', credentials: 'omit'}) : fetch(pedido);
+      return busca.then(function(resposta){
+        if(!resposta.ok) throw resposta;
+        cache.put(pedido, resposta.clone());
         return resposta;
+      }).catch(function(){
+        return fetch(pedido);
       });
     });
   });
