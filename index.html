@@ -1279,32 +1279,14 @@ function perderConexao(){
   // o navegador reconecta sozinho enquanto a conexão não estiver encerrada (estado 2)
   if(fonte&&fonte.readyState===2){clearTimeout(tReabrir);tReabrir=setTimeout(ouvirBanco,5000);}
 }
-// função ouvirBanco: abre a conexão que recebe a árvore inteira e depois cada mudança. O banco só responde a quem
-// entrou: sem entrada não abre nada, e com ela a conexão leva o token (renovado antes, se estiver para vencer).
+// função ouvirBanco: abre a conexão que recebe a árvore inteira e depois cada mudança.
 function ouvirBanco(){
   // tReabrir volta a null: não há mais nova tentativa marcada (conexaoEmSilencio olha isso)
   clearTimeout(tReabrir);tReabrir=null;
   abertaEm=Date.now();respondeuEm=0;
   if(fonte)fonte.close();
-  fonte=null;
-  // acesso tirado esperando a Lista voltar à frente para apagar: não abre conexão nem grava mais nada
-  if(acessoTiradoEsperando)return;
-  // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
-  // vai para Entrar; com o Palco, uma música ou uma janela na frente, a saída espera a Lista voltar (conferirTirarDaTela)
-  if(!entrada){
-    if(soLeitura&&navigator.onLine!==false){redeVoltouNaLeitura=true;conferirTirarDaTela();}
-    return;
-  }
-  if(!('EventSource' in window)){perderConexao();return;}
-  comToken(abrirFonte,recusaDaEntrada);
-}
-// função abrirFonte: recebe o token e abre a conexão com o banco (EventSource). auth_revoked quer dizer que o token
-// venceu com a conexão aberta: renova e abre de novo. cancel quer dizer que as regras do banco recusaram: confere o acesso.
-function abrirFonte(token){
-  // a renovação do token pode terminar depois de o acesso tirado fechar a conexão: não abre outra
-  if(acessoTiradoEsperando)return;
-  if(fonte)fonte.close();
-  var f=new EventSource(comAuth(BANCO+'.json',token));fonte=f;
+  if(!('EventSource' in window)){fonte=null;perderConexao();return;}
+  var f=new EventSource(BANCO+'.json');fonte=f;
   // o banco respondeu: a lista inteira pode demorar num Wi-Fi lento, e o silêncio passa a esperar mais (silencioDemais)
   f.addEventListener('open',function(){if(fonte===f)respondeuEm=Date.now();});
   ['put','patch'].forEach(function(tipo){
@@ -1315,15 +1297,8 @@ function abrirFonte(token){
   });
   // o sinal do banco chega a cada 30 segundos: serve também para notar que o dia virou com a tela acesa
   f.addEventListener('keep-alive',function(){ultimoAviso=Date.now();conferirDia();});
-  // a cada conexão aberta (a primeira e as que o navegador refaz sozinho), confere se o acesso foi tirado: com as
-  // regras do banco ainda abertas, o cancel nunca chega
-  f.addEventListener('open',conferirAcessoAoConectar);
-  // nos dois casos a conexão é fechada antes: o navegador tentaria de novo sozinho, com o mesmo token recusado
-  f.addEventListener('cancel',function(){f.close();conectado=false;conferirAcesso();});
-  f.addEventListener('auth_revoked',function(){
-    f.close();conectado=false;
-    renovarToken().then(function(){ouvirBanco();},recusaDaEntrada);
-  });
+  f.addEventListener('cancel',perderConexao);
+  f.addEventListener('auth_revoked',perderConexao);
   f.onerror=perderConexao;
 }
 // função guardarCopia: guarda a árvore no aparelho, com espera de 1 segundo, para o app abrir sem internet.
@@ -1655,19 +1630,14 @@ function restaurar(rotuloOuCopia){
 function gravar(caminhos,txtFalha){
   if(!conectado||navigator.onLine===false){aviso(TXT_SEM_CONEXAO);return Promise.resolve(false);}
   function falhou(){aviso(txtFalha||TXT_NAO_GUARDOU);return false;}
-  // o pedido leva o token; sem token que valha (renovação recusada), não envia e avisa como uma falha
-  return comToken(function(token){
-    return fetch(comAuth(BANCO+'.json',token),{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
-      // a resposta chegou depois do "Sair" (ou do acesso tirado): a árvore e o espelho apagados não voltam
-      if(!entrada)return false;
-      if(!r.ok)return falhou();
-      // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
-      arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
-      // a tela da música aberta pelo Organizar gravou por cima de um caminho do rascunho: ele sai do rascunho
-      gravouForaDoRascunho(caminhos);
-      guardarCopia();atualizarTela();
-      return true;
-    },falhou);
+  return fetch(BANCO+'.json',{method:'PATCH',body:JSON.stringify(caminhos)}).then(function(r){
+    if(!r.ok)return falhou();
+    // quem alterou vê a mudança na hora, sem esperar o aviso do banco (que chega depois e não muda nada)
+    arvore=aplicarEvento(arvore,'patch','/',clonar(caminhos));
+    // a tela da música aberta pelo Organizar gravou por cima de um caminho do rascunho: ele sai do rascunho
+    gravouForaDoRascunho(caminhos);
+    guardarCopia();atualizarTela();
+    return true;
   },falhou);
 }
 // função gravarSeNaoExiste: grava um valor num caminho ("shows/2026-12-27") só se ainda não houver nada lá.
@@ -1679,22 +1649,18 @@ function gravarSeNaoExiste(caminho,valor){
   function falhou(){aviso(TXT_NAO_GUARDOU);return 'falhou';}
   // função guardou: põe o valor na árvore, como gravar faz, e devolve 'ok'.
   function guardou(){
-    // a resposta chegou depois do "Sair" (ou do acesso tirado): a árvore e o espelho apagados não voltam
-    if(!entrada)return 'falhou';
     arvore=aplicarEvento(arvore,'put','/'+caminho,clonar(valor));
     guardarCopia();atualizarTela();
     return 'ok';
   }
   // "null_etag" é a etiqueta que o banco dá a um lugar vazio: com ela no if-match, o PUT só grava se o lugar estiver vazio
-  return comToken(function(token){
-    return fetch(comAuth(BANCO+'/'+caminho+'.json',token),{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
-      if(r.ok)return guardou();
-      if(r.status!==412)return falhou();
-      // a recusa traz o que está no banco naquele lugar
-      return r.json().then(function(noBanco){
-        return respostaDaRecusa(noBanco,valor)==='ok'?guardou():'existe';
-      },function(){return 'existe';});
-    },falhou);
+  return fetch(BANCO+'/'+caminho+'.json',{method:'PUT',headers:{'if-match':'null_etag'},body:JSON.stringify(valor)}).then(function(r){
+    if(r.ok)return guardou();
+    if(r.status!==412)return falhou();
+    // a recusa traz o que está no banco naquele lugar
+    return r.json().then(function(noBanco){
+      return respostaDaRecusa(noBanco,valor)==='ok'?guardou():'existe';
+    },function(){return 'existe';});
   },falhou);
 }
 // função mesmoValor: diz se dois valores do banco são iguais, sem olhar a ordem dos campos.
@@ -11990,6 +11956,27 @@ function verificar(){
       el('o-corpo').innerHTML=gOrg.html;pintadoFiltrosOrg='';pintadoPessoasOrg=null;
     }
 
+    // banco sem login (plano 12 da Fase 3): gravar, gravar só se não existe e a conexão vão ao banco sem token
+    var gSemToken={fonte:fonte,con:conectado,es:window.EventSource,tR:tReabrir,ab:abertaEm,resp:respondeuEm,
+      arvore:arvore,estado:estado,id:idShowAberto},
+      pedidosSemToken=[],abertas=[];
+    try{
+      window.fetch=fetchDeMentira(function(){return [200,{}];},pedidosSemToken);
+      window.EventSource=function(url){abertas.push(String(url));this.addEventListener=function(){};this.close=function(){};};
+      arvore=exemplo();idShowAberto='2026-11-07';estado=montarEstado(arvore,idShowAberto);conectado=true;
+      gravar({'musicas/i05/tomShow':'Gm'});
+      gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
+      caso('gravar e gravar só se não existe vão ao banco sem token',
+        pedidosSemToken.map(function(x){return x.metodo+' '+x.url;}),['PATCH '+BANCO+'.json','PUT '+BANCO+'/shows/2026-12-30.json']);
+      fonte=null;
+      ouvirBanco();
+      caso('a conexão com o banco abre sem token',abertas,[BANCO+'.json']);
+    }finally{
+      clearTimeout(tReabrir);
+      fonte=gSemToken.fonte;conectado=gSemToken.con;window.EventSource=gSemToken.es;tReabrir=gSemToken.tR;
+      abertaEm=gSemToken.ab;respondeuEm=gSemToken.resp;arvore=gSemToken.arvore;estado=gSemToken.estado;idShowAberto=gSemToken.id;
+    }
+
     // login (plano 01 da Fase 3): Auth e banco com o fetch de mentira, que responde na hora; a entrada vai para a
     // memória de mentira. Nada vai para o Firebase de verdade
     var gEnt={entrada:entrada,renovando:renovando,memoria:memoriaDeTeste};
@@ -12055,24 +12042,6 @@ function verificar(){
         [pedidos.length,pedidos[0]&&pedidos[0].url,pedidos[0]&&pedidos[0].corpo,pedidos[0]&&pedidos[0].cabecalhos['Content-Type'],token,lerEntrada().token,lerEntrada().renovacao],
         [1,'https://securetoken.googleapis.com/v1/token?key='+encodeURIComponent(CHAVE_API),'grant_type=refresh_token&refresh_token=ren-1',
          'application/x-www-form-urlencoded','tok-2','tok-2','ren-2']);
-      // banco com token: gravar leva ?auth=; com o token para vencer, renova antes e grava com o token novo
-      pedidos.length=0;conectado=true;
-      respostas={'securetoken':[200,{id_token:'tok-3',refresh_token:'ren-3',expires_in:'3600'}],'setlistApp.json':[200,{}],
-        'setlistApp/shows':[200,{}]};
-      gravar({'musicas/i05/tomShow':'Gm'});
-      caso('gravar leva o token no endereço',[pedidos.length,pedidos[0].metodo,pedidos[0].url],[1,'PATCH',BANCO+'.json?auth=tok-2']);
-      pedidos.length=0;entrada.venceEm=Date.now()+60000;
-      gravar({'musicas/i05/tomShow':'Gm'});
-      caso('gravar com o token para vencer renova antes',pedidos.map(function(x){return x.url;}),
-        [RENOVAR+encodeURIComponent(CHAVE_API),BANCO+'.json?auth=tok-3']);
-      pedidos.length=0;
-      gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
-      caso('gravar só se não existe leva o token',pedidos[0].url,BANCO+'/shows/2026-12-30.json?auth=tok-3');
-      // renovação recusada: gravar não envia nada ao banco
-      pedidos.length=0;entrada.venceEm=0;respostas={'securetoken':[400,{error:{message:'TOKEN_EXPIRED'}}]};
-      var resultado=null;
-      gravar({'musicas/i05/tomShow':'Gm'}).then(function(ok){resultado=ok;});
-      caso('renovação recusada: gravar não chega ao banco',[pedidos.length,resultado],[1,false]);
       // oQueFazerNaRecusa
       caso('acesso sem registro: apagar',oQueFazerNaRecusa({registro:null}),'apagar');
       caso('acesso com ativo falso: apagar',oQueFazerNaRecusa({registro:{ativo:false,pessoa:'leo',email:'x'}}),'apagar');
@@ -12237,15 +12206,6 @@ function verificar(){
             conferirAcessoAoConectar();
             caso('acesso tirado com o Palco na frente: não apaga, fecha a conexão e espera',[apagou,acessoTiradoEsperando,fechouF,fonte,conectado],
               [0,true,true,null,false]);
-            pedidos.length=0;
-            // gravar e gravarNaRaiz recusam com promessas de verdade (respondem depois): aqui conta o que saiu para o banco
-            el('toast').textContent='';
-            gravar({'musicas/i05/tomShow':'Gm'});
-            gravarNaRaiz({'acesso/u-bia/ativo':false},'t').then(null,function(){});
-            ouvirBanco();
-            // a renovação do token que termina durante a espera também não abre conexão
-            abrirFonte('t');
-            caso('enquanto espera, nada é gravado e a conexão não reabre',[el('toast').textContent,pedidos.length,abriu,fonte],[TXT_SEM_CONEXAO,0,0,null]);
             conferirTirarDaTela();
             caso('ainda com o Palco na frente, continua esperando',apagou,0);
             listaNaFrente=function(){return true;};
@@ -12311,19 +12271,7 @@ function verificar(){
       // resposta de gravação que chega depois do "Sair": a árvore não volta
       var gSair={arvore:arvore,estado:estado,id:idShowAberto};
       try{
-        var segura=null;
-        window.fetch=function(){return {then:function(ok){segura=ok;return naHora(undefined);}};};
-        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000};
-        conectado=true;arvore=null;
-        gravar({'musicas/i05/tomShow':'Gm'});
-        entrada=null;
-        segura({ok:true,status:200});
-        caso('gravação que termina depois do Sair não recria a árvore',arvore,null);
-        entrada={uid:'u-leo',email:'leo@banda.test',pessoa:'leo',token:'t',renovacao:'r',venceEm:Date.now()+3600000};
-        gravarSeNaoExiste('shows/2026-12-30',{nome:'30/12'});
-        entrada=null;
-        segura({ok:true,status:200});
-        caso('criar setlist que termina depois do Sair não recria a árvore',arvore,null);
+        entrada=null;arvore=null;
         aplicarDaRaiz({'setlistApp/pessoas/p9':{nome:'Bia'}});
         caso('liberar que termina depois do Sair não recria a árvore',arvore,null);
       }finally{arvore=gSair.arvore;estado=gSair.estado;idShowAberto=gSair.id;window.fetch=fetchDeMentira(responderPor,pedidos);}
