@@ -1,6 +1,8 @@
 # Login e banco fechado só para a banda
 Fase 3 — Pronto para a banda · Etapa: Com o architect · Atualizado em 24/12/2026
 
+> Desfeito em 24/12/2026, por decisão de Manoela: o app voltou ao banco aberto e ao "Quem é você?" em cada aparelho. Ver [12-tirar-o-login-plano.md](12-tirar-o-login-plano.md).
+
 Sem mockup: segue direto para o `architect`, e as telas são feitas na conversa "[08] Front" (escolhida pela recomendação em 24/12/2026, com a aprovação geral de Manoela).
 
 ## Para quem é e que problema resolve
