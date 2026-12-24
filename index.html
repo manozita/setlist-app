@@ -2115,6 +2115,34 @@ function faixaDaLista(s){
   return s.naoConfirmada&&s.online?'entrar':'';
 }
 
+/* ===== sem internet e instalar ===== */
+// O service worker (sw.js, plano 02 da Fase 3) guarda a página para ela abrir sem rede e, quando o app publicado
+// muda, guarda a versão nova para a próxima abertura e avisa a página. O repertório continua no espelho do aparelho.
+// versaoNova: a versão nova do app já chegou e entra na próxima abertura (o aviso "Versão nova do app." é tela, T7).
+var versaoNova = false;
+
+// função registrarServiceWorker: registra o sw.js e ouve o aviso de versão nova. Só em https ou no localhost: no
+// endereço file: e em http comum o navegador não tem service worker.
+function registrarServiceWorker(){
+  if(!('serviceWorker' in navigator))return;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+  navigator.serviceWorker.addEventListener('message',function(e){
+    if(e.data&&e.data.tipo==='versao-nova'){versaoNova=true;pintarVersaoNova();}
+  });
+  // sem o registro (navegação privada, falha de rede na primeira vez) o app funciona como antes, só não abre sem rede
+  navigator.serviceWorker.register('sw.js').then(null,function(){});
+}
+// função deveAvisarVersao: recebe {versaoNova, palco, janela, editando} e diz se o aviso de versão nova aparece: só
+// com a versão nova baixada, fora do Palco, sem janela aberta e sem formulário aberto.
+function deveAvisarVersao(t){
+  return !!t.versaoNova&&!t.palco&&!t.janela&&!t.editando;
+}
+// função pintarVersaoNova: ponto de ligação do aviso "Versão nova do app." com "Atualizar" (deveAvisarVersao decide
+// quando ele aparece).
+function pintarVersaoNova(){
+  // tela no [08] Front
+}
+
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
 // veioDoBanco: verdadeiro depois do primeiro aviso do banco; antes disso a árvore é só a cópia do aparelho.
@@ -10616,6 +10644,14 @@ function verificar(){
     }finally{
       entrada=gEnt.entrada;renovando=gEnt.renovando;memoriaDeTeste=gEnt.memoria;
     }
+
+    // sem internet e instalar (plano 02 da Fase 3)
+    // deveAvisarVersao: o aviso de versão nova só aparece fora do Palco, sem janela e sem formulário abertos
+    caso('versão nova no Palco: não avisa',deveAvisarVersao({versaoNova:true,palco:true,janela:false,editando:false}),false);
+    caso('versão nova com janela aberta: não avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:true,editando:false}),false);
+    caso('versão nova com formulário aberto: não avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:false,editando:true}),false);
+    caso('versão nova na Lista sem nada aberto: avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:false,editando:false}),true);
+    caso('sem versão nova: não avisa',deveAvisarVersao({versaoNova:false,palco:false,janela:false,editando:false}),false);
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
@@ -10651,6 +10687,7 @@ entrada=lerEntrada();
   else if(abertura==='espelho-so-ler')abrirSoParaLer();
   else mostrarEntrar();
 })();
+registrarServiceWorker();
 })();
 </script>
 
