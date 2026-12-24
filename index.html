@@ -4136,14 +4136,19 @@ function renderLista(){
   var busca=(el('busca').value||'').trim().toLowerCase();
   var ol=el('lista');ol.innerHTML='';
   // nb: o número do bloco no setlist, contado antes da busca e dos filtros, como o das músicas
-  var n=0,nb=0,vistos=0;
+  var n=0,nb=0,vistos=0,blocoPendente=null;
   estado.itens.forEach(function(it){
     if(it.tipo==='musica')n++;
     if(it.tipo==='bloco')nb++;
     var num=it.tipo==='musica'?n:null;
     if(busca&&((it.titulo||'')+' '+(it.artista||'')).toLowerCase().indexOf(busca)<0)return;
-    // com qualquer filtro ligado só aparecem músicas: blocos e pausas somem
-    if(temFiltro(filtrosLista)&&(it.tipo!=='musica'||!passaNosFiltros(it,filtrosLista)))return;
+    // com filtro ligado os blocos continuam organizando a lista (pedido de Manoela, 24/12/2026): o bloco só aparece
+    // quando alguma música dele passa no filtro, logo antes dela; as pausas somem
+    if(temFiltro(filtrosLista)){
+      if(it.tipo==='bloco'){blocoPendente={it:it,nb:nb};return;}
+      if(it.tipo!=='musica'||!passaNosFiltros(it,filtrosLista))return;
+      if(blocoPendente){ol.appendChild(linhaBloco(blocoPendente.it,blocoPendente.nb));blocoPendente=null;}
+    }
     vistos++;
     ol.appendChild(it.tipo==='musica'?linhaMusica(it,num):
                    it.tipo==='bloco'?linhaBloco(it,nb):linhaPausa(it));
@@ -4984,7 +4989,17 @@ function filtrarMusicas(arv,filtros){
   var ms=linhas.filter(function(l){return l.tipo==='musica';});
   if(filtros.soFora)ms=ms.filter(function(l){return !encaixaNoSetlist(doBanco[l.id],filtros.regras);});
   ms=ms.filter(function(l){return passaNosFiltros(l,filtros);});
-  var saida=linhas.filter(function(l){return l.tipo==='musica'?ms.indexOf(l)>=0:!soMusicas;});
+  // com filtro, o bloco continua na tabela só quando alguma música dele passa (logo antes dela); as pausas saem
+  var saida=[],bloco=null;
+  linhas.forEach(function(l){
+    if(l.tipo==='musica'){
+      if(ms.indexOf(l)<0)return;
+      if(bloco){saida.push(bloco);bloco=null;}
+      saida.push(l);return;
+    }
+    if(!soMusicas)saida.push(l);
+    else if(l.tipo==='bloco')bloco=l;
+  });
   (filtros.sempre||[]).forEach(function(id){
     if(doBanco[id]&&!saida.some(function(l){return l.id===id;}))saida.push(linhaDeMusica(arv,id,pessoas,shows));
   });
@@ -9736,7 +9751,7 @@ function verificar(){
   caso('com setlist no filtro cada música tem a posição e o item',
     filtrarMusicas(org(),{show:'S'}).filter(function(l){return l.tipo==='musica';}).map(function(l){return [l.posicao,l.idItem];}),
     [[1,'x2'],[2,'x4']]);
-  caso('setlist e status juntos: só as músicas, sem blocos',nomesOrg(filtrarMusicas(org(),{show:'S',status:['ensaio']})),['Alfa']);
+  caso('setlist e status juntos: as músicas, com o bloco delas antes',nomesOrg(filtrarMusicas(org(),{show:'S',status:['ensaio']})),['bloco','Alfa']);
   caso('filtro por cantor e por status juntos',nomesOrg(filtrarMusicas(org(),{cantores:['mano'],status:['treino','pronta']})),['Beta','Céu']);
   caso('a contagem é só do que está na tela',contar(filtrarMusicas(org(),{cantores:['mano'],status:['treino','pronta']}),pessoasOrg).total,2);
   caso('filtro por situação',nomesOrg(filtrarMusicas(org(),{status:['ensaio']})),['Alfa']);
@@ -9771,7 +9786,7 @@ function verificar(){
     [filtrados({tem:['cifra']}),filtrados({tem:['letra']}),filtrados({tem:['cifra','letra']}),filtrados({tem:['cifra'],cantores:['leo']})],
     [['Céu'],['Beta'],['Beta','Céu'],[]]);
   caso('setlist sem filtro: blocos e pausas na ordem',filtrados({show:'S'}),['bloco','Céu','pausa','Alfa']);
-  caso('setlist com filtro de status: só as músicas, sem bloco nem pausa',filtrados({show:'S',status:['pronta']}),['Céu']);
+  caso('setlist com filtro de status: as músicas com o bloco delas, sem pausa',filtrados({show:'S',status:['pronta']}),['bloco','Céu']);
   caso('filtros vazios',filtrosVazios(),{cantores:[],status:[],tem:[],soFora:false});
   caso('filtro ligado: nenhum, uma pessoa, só as fora das regras',
     [temFiltro(filtrosVazios()),temFiltro({cantores:['a'],status:[],tem:[],soFora:false}),temFiltro({cantores:[],status:[],tem:[],soFora:true})],
@@ -9799,7 +9814,7 @@ function verificar(){
   caso('banco sem filtro: todas, em ordem alfabética',nomesOrg(filtrarMusicas(org(),{area:'banco'})),['Alfa','Beta','Céu','Dó']);
   // regra "Sertanejo e Leo" no setlist S: Céu (Sertanejo, só Manô) e Alfa (Rock) ficam fora
   var regraOrg={pessoas:{leo:true},generos:{sertanejo:true}};
-  caso('só as fora das regras',nomesOrg(filtrarMusicas(org(),{show:'S',soFora:true,regras:regraOrg})),['Céu','Alfa']);
+  caso('só as fora das regras, com o bloco delas antes',nomesOrg(filtrarMusicas(org(),{show:'S',soFora:true,regras:regraOrg})),['bloco','Céu','Alfa']);
   caso('fora das regras com setlist sem regras: nenhuma',nomesOrg(filtrarMusicas(org(),{show:'S',soFora:true,regras:{pessoas:null,generos:null}})),[]);
   caso('filtros do Organizar: só os gêneros e as pessoas do setlist',opcoesDeFiltro(org(),regraOrg),
     {generos:['Sertanejo'],pessoas:[{id:'leo',nome:'Leo',cor:'#3E6FA8'}]});
@@ -11207,9 +11222,10 @@ function verificar(){
          el('o-fora').hidden,el('o-fora').textContent],
         ['27/12 · 2 músicas · Leo · Sertanejo',false,['Leo'],'Leo 1',false,'2 fora das regras']);
       el('o-fora').click();
-      caso('"fora das regras" mostra só elas e trava a ordem',
-        [el('o-fora').getAttribute('aria-pressed'),el('o-corpo').querySelectorAll('[data-id]').length,el('o-corpo').querySelectorAll('.linha-bloco,.linha-pausa').length,ordemLivre()],
-        ['true',2,0,false]);
+      caso('"fora das regras" mostra só elas, com o bloco delas, e trava a ordem',
+        [el('o-fora').getAttribute('aria-pressed'),el('o-corpo').querySelectorAll('[data-id]').length,el('o-corpo').querySelectorAll('.linha-bloco').length,
+         el('o-corpo').querySelectorAll('.linha-pausa').length,ordemLivre()],
+        ['true',2,1,0,false]);
       // setlist sem nada: o convite para escolher as primeiras músicas
       arvore.itens.S={};delete arvore.shows.S.pessoas;delete arvore.shows.S.generos;atualizarTela();
       caso('Organizar de setlist vazio',
