@@ -2142,6 +2142,46 @@ function deveAvisarVersao(t){
 function pintarVersaoNova(){
   // tela no [08] Front
 }
+// Voltar ao mesmo lugar depois de "Atualizar": o lugar fica no sessionStorage (memória que dura só esta aba), porque só
+// serve para a recarga logo em seguida, e some ao abrir.
+// CHAVE_LUGAR: {show, item, aba}: o setlist aberto, o id do item aberto (null sem música aberta) e a aba da música.
+var CHAVE_LUGAR = CHAVE2+':lugar';
+// função memoriaDaAba: devolve o sessionStorage, ou a memória de mentira nos casos de regra; null se o navegador não deixa.
+function memoriaDaAba(){
+  if(memoriaDeTeste)return memoriaDeTeste;
+  try{return window.sessionStorage;}catch(e){return null;}
+}
+// função guardarLugar: guarda o setlist aberto e, se houver uma música da lista aberta, o item e a aba dela. A música
+// avulsa (aberta pelo Organizar, fora do setlist) não volta: fica só o setlist.
+function guardarLugar(){
+  var mem=memoriaDaAba(),musica=!el('tela-musica').hidden&&!avulsaId&&atualId;
+  try{if(mem)mem.setItem(CHAVE_LUGAR,JSON.stringify({show:idShowAberto,item:musica?atualId:null,aba:musica?abaAtual:null}));}catch(e){}
+}
+// função lugarParaVoltar: devolve o lugar guardado ({show, item, aba}) e apaga a chave, para ele valer uma vez só;
+// sem nada guardado, null.
+function lugarParaVoltar(){
+  var mem=memoriaDaAba(),l=null;
+  if(!mem)return null;
+  try{l=JSON.parse(mem.getItem(CHAVE_LUGAR));mem.removeItem(CHAVE_LUGAR);}catch(e){l=null;}
+  return ehMapa(l)?l:null;
+}
+// função voltarAoLugar: recebe o lugar guardado e, quando a árvore tem o setlist, abre nele; quando o item ainda está na
+// lista, abre a música na mesma aba. Sem lugar, ou sem o setlist, o app fica como abriu.
+function voltarAoLugar(l){
+  if(!l||!arvore||!tem(arvore.shows,l.show))return;
+  // como uma troca de setlist feita pelo músico: a primeira árvore do banco não troca o setlist de novo (fixarShow)
+  idShowAberto=l.show;showFixo=true;diaDaEscolha=hoje();
+  atualizarTela();
+  if(!l.item||!estado.itens.some(function(it){return it.id===l.item;}))return;
+  abrirMusica(l.item);
+  if(l.aba==='letra'||l.aba==='cifra'||l.aba==='notas'){abaAtual=l.aba;renderMusica();}
+}
+// função atualizarApp: guarda o lugar e recarrega a página, que abre com a versão nova guardada pelo service worker.
+// É o "Atualizar" do aviso de versão nova (tela no [08] Front).
+function atualizarApp(){
+  guardarLugar();
+  location.reload();
+}
 
 /* ===== shows ===== */
 // showFixo: verdadeiro depois que o show aberto foi escolhido com a árvore do banco ou pelo músico.
@@ -10652,6 +10692,14 @@ function verificar(){
     caso('versão nova com formulário aberto: não avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:false,editando:true}),false);
     caso('versão nova na Lista sem nada aberto: avisa',deveAvisarVersao({versaoNova:true,palco:false,janela:false,editando:false}),true);
     caso('sem versão nova: não avisa',deveAvisarVersao({versaoNova:false,palco:false,janela:false,editando:false}),false);
+    // lugarParaVoltar: lê o lugar guardado antes de atualizar e apaga a chave
+    var gLugar=memoriaDeTeste;
+    try{
+      memoriaDeTeste=memoriaDeMentira(0);
+      memoriaDeTeste.setItem(CHAVE_LUGAR,JSON.stringify({show:'S',item:'i2',aba:'cifra'}));
+      caso('lugar guardado: devolve e apaga',[lugarParaVoltar(),memoriaDeTeste.getItem(CHAVE_LUGAR)],[{show:'S',item:'i2',aba:'cifra'},null]);
+      caso('sem lugar guardado: nada',lugarParaVoltar(),null);
+    }finally{memoriaDeTeste=gLugar;}
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
@@ -10686,6 +10734,9 @@ entrada=lerEntrada();
   if(abertura==='app')abrirApp();
   else if(abertura==='espelho-so-ler')abrirSoParaLer();
   else mostrarEntrar();
+  // depois de "Atualizar", volta ao setlist e à música de antes; a chave é apagada mesmo quando não há o que abrir
+  var lugar=lugarParaVoltar();
+  if(abertura!=='entrar')voltarAoLugar(lugar);
 })();
 registrarServiceWorker();
 })();
