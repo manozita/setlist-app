@@ -4440,6 +4440,13 @@ function blocosDoSetlist(itens){
   });
   return saida;
 }
+// função numerosDosBlocos: recebe os itens de um setlist em ordem e devolve o número de cada bloco ({idDoItem: n}), com
+// n = 1, 2, 3… só para os blocos. O número é calculado pela ordem, nunca guardado: a banda dá ao bloco o nome que quiser.
+function numerosDosBlocos(itens){
+  var saida={},n=0;
+  (itens||[]).forEach(function(it){if(it.tipo==='bloco')saida[it.id]=++n;});
+  return saida;
+}
 // função rotuloDoBloco: recebe um bloco do índice e devolve o que o leitor de tela lê ("Sertanejo, 8 músicas").
 function rotuloDoBloco(b){
   return b.titulo+', '+b.n+' música'+(b.n===1?'':'s');
@@ -10276,6 +10283,11 @@ function verificar(){
       {id:'p1',tipo:'pausa'},{id:'b2',tipo:'bloco',titulo:'B'},{id:'b3',tipo:'bloco',titulo:''},{id:'m3',tipo:'musica'}]),
     [{id:'b1',titulo:'A',n:2},{id:'b2',titulo:'B',n:0},{id:'b3',titulo:'Bloco',n:1}]);
   caso('setlist sem bloco não tem índice',blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'m1',tipo:'musica'}]),[]);
+  // número do bloco (plano 13 da Fase 3): conta só os blocos, na ordem do setlist; música e pausa não contam
+  caso('número de cada bloco pela ordem no setlist',
+    numerosDosBlocos([{id:'m0',tipo:'musica'},{id:'b1',tipo:'bloco',titulo:'A'},{id:'m1',tipo:'musica'},{id:'p1',tipo:'pausa'},
+      {id:'b2',tipo:'bloco',titulo:'B'},{id:'b3',tipo:'bloco',titulo:''},{id:'m3',tipo:'musica'}]),{b1:1,b2:2,b3:3});
+  caso('setlist sem bloco não tem número de bloco',numerosDosBlocos([{id:'m0',tipo:'musica'},{id:'p1',tipo:'pausa'}]),{});
   caso('rótulo do bloco para o leitor de tela',[rotuloDoBloco({titulo:'A',n:1}),rotuloDoBloco({titulo:'A',n:0})],
     ['A, 1 música','A, 0 músicas']);
   // tipo de integrante (plano 07 da Fase 3): sem tipo guardado conta como Musicista
