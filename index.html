@@ -1081,6 +1081,9 @@ var TXT_SEM_COPIA_DE_AGORA = 'Não deu pra guardar uma cópia de agora neste apa
 // conectado: falso sem internet ou com erro na conexão, verdadeiro no próximo aviso recebido.
 // semConexao: só fica verdadeiro depois de uma falha, para a faixa não piscar enquanto o app abre.
 var conectado=false, semConexao=false, fonte=null, ultimoAviso=0, tCopia=null, tReabrir=null, avisouCopia=false;
+// abertaEm: a hora em que a conexão com o banco foi aberta pela última vez (ouvirBanco), para saber quanto tempo o
+// primeiro aviso está demorando (silencioDemais).
+var abertaEm=Date.now();
 
 // função porNoCaminho: põe um valor num caminho da árvore e devolve a árvore; valor null apaga,
 // e um ramo que fica vazio some junto, porque o banco não guarda objeto vazio.
@@ -1135,6 +1138,7 @@ function perderConexao(){
 // entrou: sem entrada não abre nada, e com ela a conexão leva o token (renovado antes, se estiver para vencer).
 function ouvirBanco(){
   clearTimeout(tReabrir);
+  abertaEm=Date.now();
   if(fonte)fonte.close();
   fonte=null;
   // sem entrada não há conexão. O espelho mostrado só para ler (estreia sem internet) sai quando a rede volta, e o app
@@ -1571,13 +1575,25 @@ function mostrarConexao(){
 }
 window.addEventListener('offline',perderConexao);
 window.addEventListener('online',ouvirBanco);
-// ao voltar do segundo plano a conexão pode ter morrido sem avisar: o banco manda um sinal a cada 30 segundos,
-// então mais de 45 segundos de silêncio pedem uma conexão nova.
+// função silencioDemais: recebe a hora de agora, a do último aviso do banco (0 se nenhum chegou) e a da abertura da
+// conexão e diz se o silêncio já quer dizer sem conexão: o banco manda um sinal a cada 30 segundos, então mais de 45
+// segundos sem nada; e, antes do primeiro aviso, mais de 15 segundos desde a abertura.
+function silencioDemais(agora,ultimo,aberta){
+  return ultimo?agora-ultimo>45000:agora-aberta>15000;
+}
+// ao voltar do segundo plano a conexão pode ter morrido sem avisar: o silêncio do banco pede uma conexão nova.
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState!=='visible')return;
   conferirDia();
-  if(Date.now()-ultimoAviso>45000)ouvirBanco();
+  if(silencioDemais(Date.now(),ultimoAviso,abertaEm))ouvirBanco();
 });
+// Wi-Fi que conecta mas não navega: o celular diz "conectado" (navigator.onLine), mas nada chega do banco. A cada 15
+// segundos, com a tela à vista e alguém entrado, o silêncio do banco vale como sem conexão: a faixa aparece e o app
+// tenta uma conexão nova.
+setInterval(function(){
+  if(!entrada||document.visibilityState!=='visible')return;
+  if(silencioDemais(Date.now(),ultimoAviso,abertaEm)){perderConexao();ouvirBanco();}
+},15000);
 
 /* ===== entrada ===== */
 // Login pelo Firebase Authentication, chamado com fetch, sem biblioteca (plano 01 da Fase 3). A entrada fica guardada
@@ -10700,6 +10716,12 @@ function verificar(){
       caso('lugar guardado: devolve e apaga',[lugarParaVoltar(),memoriaDeTeste.getItem(CHAVE_LUGAR)],[{show:'S',item:'i2',aba:'cifra'},null]);
       caso('sem lugar guardado: nada',lugarParaVoltar(),null);
     }finally{memoriaDeTeste=gLugar;}
+    // silencioDemais: Wi-Fi que conecta mas não navega (o banco manda um sinal a cada 30 s)
+    var T=1767000000000;
+    caso('aberto há 20 s sem nenhum aviso: sem conexão',silencioDemais(T,0,T-20000),true);
+    caso('aberto há 10 s sem nenhum aviso: ainda espera',silencioDemais(T,0,T-10000),false);
+    caso('último aviso há 50 s: sem conexão',silencioDemais(T,T-50000,T-100000),true);
+    caso('último aviso há 30 s: conectado',silencioDemais(T,T-30000,T-100000),false);
   }finally{
     window.fetch=g.fetch;listaNaFrente=g.listaNaFrente;hoje=g.hoje;diaDaEscolha=g.diaDaEscolha;entrada=g.entrada;renovando=g.renovando;
     pintarSituacao=g4.pintarSituacao;filtroSituacao=g4.filtroSituacao;
