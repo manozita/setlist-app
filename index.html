@@ -75,12 +75,6 @@ h1,h2,h3{margin:0;font-family:var(--t-display);font-weight:700;letter-spacing:.0
 .bloco-ir-num{flex:0 0 auto;min-width:12px;font-size:12px;font-weight:700;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .bloco-ir-n{flex:0 0 auto;color:var(--tinta2);font-variant-numeric:tabular-nums}
 .ir-para-lista{display:flex;flex-direction:column;gap:4px}
-/* Ajuda (plano 13): grade de 2 colunas com um cartão por passo, o ícone em cima e o nome embaixo */
-.ajuda-cartoes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.ajuda-cartao{width:100%;min-height:96px;padding:14px 12px;border-radius:12px;background:var(--papel);display:flex;
-  flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;text-align:left;font-size:14px;font-weight:600;
-  line-height:1.25}
-.ajuda-cartao svg{width:24px;height:24px;fill:none;stroke:var(--brasa);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* título do passo "Você canta, toca ou os dois?" do tutorial */
 .ajuda-titulo{margin:0 0 12px;font-size:20px}
 .ajuda-titulo:focus{outline:none}
@@ -699,15 +693,16 @@ tr.alvo-baixo>*{box-shadow:inset 0 -2px 0 var(--brasa)}
 /* os dois não cabem juntos no topo do celular: enquanto "A lista foi atualizada." está na tela, o sinal espera; depois
    de "Atualizar" ele volta */
 .m-topo:has(#aviso-palco:not([hidden])) #m-sem-conexao{display:none}
-/* demonstração do tutorial (plano 13): a camada fica acima das telas e das janelas e abaixo do aviso (#toast) e pega
-   todos os toques. O recorte tem o contorno da brasa e escurece o resto pela sombra, com o mesmo escuro das janelas;
-   o balão é escuro, com "Teste · n de 10", o texto do passo e "Pular" (mockup JanelaTutorial) */
-#demo-tutorial{position:fixed;inset:0;z-index:65}
+/* passeio do tutorial e da Ajuda (adendo do plano 13): a camada fica acima das telas e das janelas e abaixo do aviso
+   (#toast) e deixa o toque passar; só as quatro faixas em volta do ponto (transparentes) e o balão pegam toques. O recorte
+   tem o contorno da brasa e escurece o resto pela sombra, com o mesmo escuro das janelas; o balão é escuro, com "n de N",
+   o texto do passo e "Pular" (mockup JanelaTutorial) */
+#demo-tutorial{position:fixed;inset:0;z-index:65;pointer-events:none}
 #demo-tutorial.sem-alvo{background:rgba(0,0,0,.6)}
-.demo-recorte{position:fixed;padding:0;border-radius:10px;outline:3px solid var(--brasa);outline-offset:2px;
+.demo-faixa{position:fixed;pointer-events:auto}
+.demo-recorte{position:fixed;border-radius:10px;outline:3px solid var(--brasa);outline-offset:2px;
   box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
-.demo-recorte:focus-visible{outline-width:5px}
-.demo-balao{position:fixed;width:min(320px,calc(100vw - 16px));padding:14px 16px;border-radius:12px;background:var(--tinta);
+.demo-balao{position:fixed;pointer-events:auto;width:min(320px,calc(100vw - 16px));padding:14px 16px;border-radius:12px;background:var(--tinta);
   color:var(--cartao);box-shadow:0 8px 24px rgba(26,23,20,.24)}
 .demo-cabeca{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .demo-pos{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--linha)}
@@ -7797,74 +7792,21 @@ function fecharAvisoComAcao(){
 }
 
 /* ===== ajuda ===== */
-// Plano 09 da Fase 3, mudado pelo plano 13: a Ajuda mostra os passos do app em cartões, e cada cartão abre a
-// demonstração daquele passo na tela de verdade. Por estar dentro do index.html, a Ajuda abre sem internet.
-// PASSOS_AJUDA é a fonte única dos passos, para a Ajuda e o tutorial do primeiro acesso (plano 10) não se desencontrarem.
-// Quem muda uma tela que aparece aqui revisa o passo dela na mesma entrega.
+// A Ajuda abre o mesmo passeio do tutorial do primeiro acesso (abrirPasseio, adendo do plano 13 da Fase 3), sem a
+// pergunta "Você canta, toca ou os dois?" e sem gravar a marca de visto. Quem muda uma tela que o passeio mostra revisa
+// o passo dela (PASSOS_PASSEIO e alvoDoPasseio) na mesma entrega.
 
-// PASSOS_AJUDA: os temas da Ajuda, na ordem do tutorial. tela diz o que o passo precisa na frente ('lista' ou
-// 'musica') e qual miniatura desenhar; alvo, onde tocar na miniatura (no computador, alvoLargo quando muda). Para a
-// demonstração na tela de verdade (plano 13 da Fase 3): curto é o texto do balão (no computador, curtoLargo quando
-// muda) e seletor, o ponto a tocar (no computador, seletorLargo quando muda), lido por alvoNaTela.
-var PASSOS_AJUDA=[
-  {id:'setlist',titulo:'Trocar de setlist',frase:'Toque no nome do setlist para trocar de show.',tela:'lista',alvo:'setlist',
-    curto:'Toque no setlist.',seletor:'#btn-setlist'},
-  {id:'abrir',titulo:'Abrir música',frase:'Toque numa música. No alto, escolha Letra, Cifra ou Notas.',tela:'lista',alvo:'linha',
-    curto:'Toque numa música.',seletor:'#lista li .item'},
-  {id:'tom',titulo:'Tom do show',frase:'A cifra já abre no tom do show. O tom fica no alto da música.',tela:'musica',alvo:'tom',
-    curto:'Toque no tom.',seletor:'.m-faixa>div:first-child'},
-  {id:'passar',titulo:'Passar de música',frase:'Toque em Anterior ou Próxima, ou deslize para o lado. No computador, use as setas ← →.',tela:'musica',alvo:'proxima',
-    curto:'Toque em Próxima.',seletor:'#m-proxima'},
-  {id:'ir',titulo:'Ir para um bloco',frase:'No celular, toque em Ir para e escolha a parte. No computador, as partes ficam no menu, embaixo de Lista.',
-    tela:'lista',alvo:'irpara',alvoLargo:'blocos',curto:'Toque em Ir para.',curtoLargo:'Toque num bloco.',
-    seletor:'#btn-ir-para',seletorLargo:'#menu-blocos .bloco-ir'},
-  {id:'treino',titulo:'Marcar treino',frase:'Depois de treinar sozinho, toque na situação da música e marque o seu treino. Pendências mostra o que falta para você.',
-    tela:'musica',alvo:'situacao',curto:'Toque no status.',seletor:'#m-sit'},
-  {id:'palco',titulo:'Palco',frase:'No dia do show, toque em Palco. Só as músicas prontas aparecem, na ordem do show.',tela:'lista',alvo:'palco',
-    curto:'Toque em Palco.',seletor:'#btn-palco'},
-  {id:'importar',titulo:'Adicionar cifra + letra',frase:'Na música, toque em Importar cifra e cole a cifra ou escolha o PDF do Cifra Club.',tela:'musica',alvo:'importar',
-    curto:'Toque em Adicionar cifra + letra.',seletor:'.m-importar'},
-  {id:'organizar',titulo:'Organizar',frase:'Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar.',tela:'lista',alvo:'organizar',
-    curto:'Toque em Organizar.',seletor:'#btn-org-lista'},
-  {id:'tamanho',titulo:'Tamanho da letra',frase:'Na música, toque em A+ para aumentar a letra e em A− para diminuir.',tela:'musica',alvo:'amais',
-    curto:'Toque em A+.',seletor:'#m-maior'}
-];
-// função alvoNaTela (em cada passo): recebe se a tela é larga (computador) e devolve o seletor do ponto a tocar na tela
-// de verdade: seletorLargo no computador, quando o passo tem, senão seletor.
-PASSOS_AJUDA.forEach(function(p){
-  p.alvoNaTela=function(largo){return largo&&p.seletorLargo?p.seletorLargo:p.seletor;};
-});
-// ICONES_AJUDA: o desenho do ícone de cada cartão da Ajuda (dentro de um <svg viewBox="0 0 18 18">), pelo id do passo,
-// no traço dos ícones do menu (mockup aprovado do plano 13).
-var ICONES_AJUDA={
-  setlist:'<path d="M3 4.5h12v10.5H3zM3 8h12M6 2.5v3M12 2.5v3"/>',
-  abrir:'<path d="M7 13V4l7-1.5V11"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="11" r="2"/>',
-  tom:'<path d="M5 3v12M9 3v12M13 3v12M3 7h12M3 11h12"/>',
-  passar:'<path d="M3 9h11M10 5l4 4-4 4"/>',
-  ir:'<path d="M3 4h12M3 9h12M3 14h7"/><path d="M13 12l2 2-2 2"/>',
-  treino:'<circle cx="9" cy="9" r="6.5"/><path d="M6.2 9.2l2 2 3.6-4"/>',
-  palco:'<path d="M6 4l8 5-8 5z"/>',
-  importar:'<path d="M4 2.5h7l3 3v10H4z"/><path d="M9 8v5M6.5 10.5h5"/>',
-  organizar:'<path d="M3 3h12v12H3zM3 7.5h12M3 11.5h12M8 3v12"/>',
-  tamanho:'<path d="M2.5 14L6 4l3.5 10M3.8 10.5h4.4"/><path d="M12 7v6M9 10h6"/>'
-};
-PASSOS_AJUDA.forEach(function(p){p.icone=ICONES_AJUDA[p.id];});
-// função abrirAjuda: abre a Ajuda, uma grade de cartões, um por passo (plano 13). Tocar num cartão fecha a Ajuda, leva à
-// Lista e mostra a demonstração só daquele passo na tela de verdade (abrirDemo com soEste), sem gravar a marca de visto.
+// função abrirAjuda: abre o passeio na Lista. Sem ninguém escolhido, pergunta "Quem é você?" antes, porque o passeio
+// mostra as pendências e o treino da pessoa; quem nunca viu o tutorial recebe o tutorial inteiro, que modalQuem já abre.
 function abrirAjuda(){
-  abrirModal('Ajuda','<ul class="ajuda-cartoes">'+PASSOS_AJUDA.map(function(p,i){
-    return '<li><button class="ajuda-cartao" type="button" data-i="'+i+'"><svg viewBox="0 0 18 18" aria-hidden="true">'+p.icone+'</svg>'+
-      esc(p.titulo)+'</button></li>';}).join('')+'</ul>',
-  function(m){
-    Array.prototype.forEach.call(m.querySelectorAll('.ajuda-cartao'),function(b){
-      b.onclick=function(){
-        m.remove();
-        // a demonstração acontece na Lista: vindo do Palco, do Organizar ou de "Todas as músicas", troca antes
-        if(!irParaALista())return;
-        abrirDemo(quemSou(),Number(b.dataset.i),true);
-      };
-    });
-  });
+  if(tutorialAberto)return;
+  if(!quemSou()){
+    modalQuem(function(){if(quemSou()&&!deveAbrirTutorial(arvore,quemSou(),true))abrirAjuda();});
+    return;
+  }
+  // o passeio começa na Lista: vindo do Palco, do Organizar ou de "Todas as músicas", troca antes
+  if(!irParaALista()||!fecharMusicaQueCobre())return;
+  abrirPasseio(quemSou(),false);
 }
 
 el('btn-ajuda').onclick=abrirAjuda;
@@ -7872,9 +7814,8 @@ el('sel-ajuda').onclick=function(){fecharSeletor();abrirAjuda();};
 
 /* ===== tutorial do primeiro acesso ===== */
 // Plano 10 da Fase 3: no primeiro acesso da pessoa, o app pergunta "Você canta, toca ou os dois?"
-// (T10 do plano 01, o tipo do plano 07) e mostra os mesmos passos da Ajuda na tela de verdade, em modo de teste, com
-// "Pular" (abrirDemo, plano 13 da Fase 3). A marca de visto
-// fica na pessoa, no banco, e vale em todos os aparelhos dela. abrirTutorialSePrecisa é chamada logo depois de uma
+// (T10 do plano 01, o tipo do plano 07) e faz o passeio pela tela de verdade, com "Pular" (abrirPasseio, adendo do
+// plano 13 da Fase 3), o mesmo da Ajuda. A marca de visto fica na pessoa, no banco, e vale em todos os aparelhos dela. abrirTutorialSePrecisa é chamada logo depois de uma
 // escolha em "Quem é você?" (modalQuem) e na primeira árvore inteira de cada abertura (receberAviso), para quem já
 // tinha escolhido o nome e nunca viu o tutorial (plano 12 da Fase 3).
 
@@ -7953,134 +7894,205 @@ function abrirTutorialSePrecisa(){
 function dentroDoAlvo(r,x,y){
   return x>=r.left&&x<=r.left+r.width&&y>=r.top&&y<=r.top+r.height;
 }
-// função prepararTela: recebe o que o passo da demonstração precisa na frente ('lista' ou 'musica') e arruma a tela:
-// para um passo de música, abre a primeira música do setlist se nenhuma está aberta; para um passo da Lista, fecha a
-// música que cobre a Lista (fecharMusicaQueCobre). Devolve 'abriu', 'fechou' ou vazio, para a demonstração saber se a
-// música aberta no fim é dela.
-function prepararTela(tela){
-  var fechada=el('tela-musica').hidden;
-  if(tela==='musica'&&fechada){
-    var primeira=musicas()[0];
-    if(!primeira)return '';
-    abrirMusica(primeira.id);
-    return el('tela-musica').hidden?'':'abriu';
-  }
-  if(tela==='lista'&&!fechada&&fecharMusicaQueCobre())return el('tela-musica').hidden?'fechou':'';
-  return '';
+// PASSOS_PASSEIO: os passos do passeio, na ordem (textos aprovados por Manoela em 24/12/2026). ver: o ponto só é
+// mostrado e o balão tem "Próximo"; nos outros, o toque no ponto faz a ação de verdade e avança. soComPendencia,
+// soComMusica e soQuemParticipa dizem quando o passo existe (passosDoPasseio).
+var PASSOS_PASSEIO=[
+  {id:'filtros',ver:true,txt:'Para achar uma música mais rápido, use os filtros.'},
+  {id:'status',soComPendencia:true,txt:'Para ver o que falta você treinar, toque em Status.'},
+  {id:'pendencias',soComPendencia:true,txt:'Toque em Minhas pendências.'},
+  {id:'musica',soComMusica:true,txt:'Para abrir uma música, toque nela.'},
+  {id:'situacao',soComMusica:true,txt:'Para marcar o seu treino, toque no status da música.'},
+  {id:'nome',soQuemParticipa:true,txt:'Quando se sentir confiante com uma música, toque no seu nome.'},
+  {id:'treinos',soQuemParticipa:true,ver:true,txt:'Aqui você vê quem já treinou e quem falta.'},
+  {id:'lista',soComMusica:true,txt:'Para ver as músicas do setlist, toque em Lista.'},
+  {id:'palco',txt:'Para tocar o show, toque em Palco.'}
+];
+// função passosDoPasseio: recebe se a pessoa tem pendência, se o setlist tem música e se ela participa da música do
+// passeio e devolve os passos que existem. A lista é montada no começo, para o "n de N" do balão não mudar no meio.
+function passosDoPasseio(temPendencia,temMusica,participa){
+  return PASSOS_PASSEIO.filter(function(p){
+    return (!p.soComPendencia||temPendencia)&&(!p.soComMusica||temMusica)&&(!p.soQuemParticipa||(temMusica&&participa));
+  });
 }
-// função abrirDemo: mostra os passos da Ajuda na tela de verdade, em modo de teste (plano 13 da Fase 3). Recebe o id da
-// pessoa, o passo por onde começa e soEste (só aquele passo, para os cartões da Ajuda, sem gravar a marca de visto).
-// Uma camada (#demo-tutorial) fica por cima de tudo e pega todos os toques: a ação de verdade nunca roda, então nada é
-// gravado (decisão do plano 13: bloquear o toque, e não as gravações). O recorte é um botão sobre o ponto a tocar;
-// tocar nele avança, tocar fora não faz nada. Passo sem o ponto na tela: o balão fica no meio, com "Próximo"
-// (decisão 8). "Pular" e o toque no último passo terminam: a camada sai, a música que a demonstração abriu fecha e a
-// Lista volta ao topo; no tutorial (sem soEste), grava a marca de visto, como o fim do tutorial antes do plano 13.
-function abrirDemo(eu,inicio,soEste){
-  var i=inicio||0,total=PASSOS_AJUDA.length,abriuMusica=false;
+// função musicaDoPasseio: recebe os itens do setlist em ordem e o id da pessoa e devolve a música que o passeio abre:
+// a primeira pendência dela (ehMinhaPendencia), senão a primeira música; null num setlist sem música.
+function musicaDoPasseio(itens,eu){
+  var ms=itens.filter(function(i){return i.tipo==='musica';});
+  return ms.filter(function(m){return ehMinhaPendencia(m,eu);})[0]||ms[0]||null;
+}
+// função treinoMarcado: recebe a árvore, o id da música e o id da pessoa e diz se o treino dela está marcado.
+function treinoMarcado(arv,idMusica,quem){
+  var m=arv&&ehMapa(arv.musicas)&&idMusica&&tem(arv.musicas,idMusica)?arv.musicas[idMusica]:null;
+  return !!(m&&ehMapa(m.treino)&&quem&&m.treino[quem]===true);
+}
+// função caminhosDoFimDoPasseio: recebe o id da pessoa, se é o tutorial do primeiro acesso e o treino a devolver
+// ({idMusica, marcado}, ou null quando o passeio não tocou no treino) e devolve o que gravar no fim ou em "Pular":
+// o treino como estava antes do passeio e, no tutorial, a marca de visto, numa gravação só. Sem pessoa, nada.
+function caminhosDoFimDoPasseio(eu,doTutorial,treino){
+  var c={},k,v;
+  if(!eu)return c;
+  if(treino)c=caminhosDeTreino(treino.idMusica,eu,treino.marcado);
+  if(doTutorial){v=caminhosDeTutorialVisto(eu);for(k in v)c[k]=v[k];}
+  return c;
+}
+// função alvoDoPasseio: recebe o id do passo e o id do item da música do passeio e devolve o elemento do ponto na
+// tela de agora, ou null. O item é achado comparando o valor, e não montando um seletor com o id que vem do banco.
+// O passo Lista toca em Lista no menu quando a música está ao lado da Lista; senão, em "← Lista" da música.
+function alvoDoPasseio(id,idItem){
+  var achado=null,c;
+  if(id==='filtros')return el('filtros-lista');
+  if(id==='status')return el('filtros-lista').querySelector('.filtro[data-tipo="status"] .filtro-btn');
+  if(id==='pendencias'){c=el('filtros-lista').querySelector('.filtro[data-tipo="status"] input[value="pend"]');return c&&c.closest('label');}
+  if(id==='musica'){
+    Array.prototype.forEach.call(el('lista').children,function(li){if(!achado&&li.dataset.id===String(idItem))achado=li.querySelector('.item');});
+    return achado;
+  }
+  if(id==='situacao')return el('m-sit');
+  if(id==='nome')return el('st-corpo')&&el('st-corpo').querySelector('button.treino-linha.eu');
+  if(id==='treinos')return el('st-corpo')&&el('st-corpo').querySelector('.treinos');
+  if(id==='lista')return ladoALado()?el('btn-lista'):el('m-voltar');
+  if(id==='palco')return el('btn-palco');
+  return null;
+}
+// função abrirPasseio: o passeio do tutorial e da Ajuda (adendo do plano 13 da Fase 3). Recebe o id da pessoa e se é o
+// tutorial do primeiro acesso (grava a marca de visto no fim). Mostra um passo por vez com o recorte e o balão; o
+// toque no ponto chega ao app e faz a ação de verdade (abre o filtro, a música, a janela, marca o treino), e o passo
+// avança depois. Os toques fora do ponto param em quatro faixas transparentes em volta dele. A navegação fica como a
+// pessoa deixou; só o treino mudado no passeio volta ao que era, no fim ou em "Pular" (decisão de Manoela, 24/12/2026).
+function abrirPasseio(eu,doTutorial){
+  // começa na Lista do alto, sem busca e sem filtro, para a música do passeio estar à vista
+  el('busca').value='';filtrosLista=filtrosVazios();
+  pintarFiltrosLista();renderLista();window.scrollTo(0,0);
+  var item=musicaDoPasseio(estado.itens,eu),idItem=item&&item.id,idMusica=item&&item.musicaId;
+  var passos=passosDoPasseio(!!(item&&ehMinhaPendencia(item,eu)),!!item,!!(item&&eu&&participaDa(pessoa(eu)||{id:eu},item)));
+  var i=0,focado=false,semAlvoDesde=0,tocouNoNome=false,treinoAntes=treinoMarcado(arvore,idMusica,eu);
+  tutorialAberto=true;
   var camada=document.createElement('div');camada.id='demo-tutorial';
-  camada.innerHTML='<button type="button" class="demo-recorte" data-avancar></button>'+
+  camada.innerHTML='<div class="demo-recorte" hidden></div>'+
+    '<div class="demo-faixa"></div><div class="demo-faixa"></div><div class="demo-faixa"></div><div class="demo-faixa"></div>'+
     '<div class="demo-balao" role="dialog" aria-label="Tutorial">'+
       '<div class="demo-cabeca"><span class="demo-pos"></span><button type="button" data-pular>Pular</button></div>'+
-      '<p class="demo-txt"></p><button type="button" class="demo-proximo" data-avancar hidden>Próximo</button></div>';
+      '<p class="demo-txt" aria-live="polite"></p><button type="button" class="demo-proximo" hidden>Próximo</button></div>';
   document.body.appendChild(camada);
-  var recorte=camada.querySelector('.demo-recorte'),balao=camada.querySelector('.demo-balao'),
-    proximo=camada.querySelector('.demo-proximo'),txt=camada.querySelector('.demo-txt');
-  // função alvoAgora: devolve o retângulo do ponto a tocar do passo de agora, ou null se ele não existe ou está escondido
+  var recorte=camada.querySelector('.demo-recorte'),balao=camada.querySelector('.demo-balao'),faixas=camada.querySelectorAll('.demo-faixa'),
+    proximo=camada.querySelector('.demo-proximo'),pular=camada.querySelector('[data-pular]'),txt=camada.querySelector('.demo-txt');
+  // função alvoAgora: devolve o ponto do passo de agora e o retângulo dele, ou null se ele não existe ou está escondido
   function alvoAgora(){
-    var a=document.querySelector(PASSOS_AJUDA[i].alvoNaTela(LARGURA_MENU.matches));
-    var r=a&&a.getClientRects().length?a.getBoundingClientRect():null;
-    return r&&r.width&&r.height?r:null;
+    var a=alvoDoPasseio(passos[i].id,idItem),r=a&&a.getClientRects().length?a.getBoundingClientRect():null;
+    return r&&r.width&&r.height?{a:a,r:r}:null;
   }
-  // função posicionar: põe o recorte sobre o ponto e o balão embaixo dele, ou em cima quando não cabe; sem o ponto, o
-  // balão vai para o meio. Roda a cada quadro, então acompanha a rolagem, o giro do celular e o redesenho da tela
+  // função focavel: recebe o ponto e devolve o que recebe o foco do teclado: a caixa de marcar, quando é uma opção
+  function focavel(a){return a&&a.tagName==='LABEL'?a.querySelector('input'):a;}
+  // função faixa: põe a faixa n no retângulo (x, y, largura, altura)
+  function faixa(n,x,y,w,h){var s=faixas[n].style;s.left=x+'px';s.top=y+'px';s.width=Math.max(0,w)+'px';s.height=Math.max(0,h)+'px';}
+  // função posicionar: põe o recorte e as faixas em volta do ponto e o balão embaixo dele, ou em cima quando não cabe.
+  // Roda a cada quadro, então acompanha a rolagem, o giro do celular e o redesenho da tela
   function posicionar(){
-    var p=PASSOS_AJUDA[i],largo=LARGURA_MENU.matches,r=alvoAgora(),t=largo&&p.curtoLargo?p.curtoLargo:p.curto;
-    if(txt.textContent!==t)txt.textContent=t;
-    camada.classList.toggle('sem-alvo',!r);
-    if(recorte.hidden!==!r){recorte.hidden=!r;proximo.hidden=!!r;}
+    var p=passos[i],o=alvoAgora(),r=o&&o.r,W=window.innerWidth,H=window.innerHeight;
+    if(txt.textContent!==p.txt)txt.textContent=p.txt;
+    // enquanto a tela troca (a música abrindo, a janela chegando), o ponto some por um instante. Sumido por mais de
+    // um segundo, o balão vai para o meio com "Próximo", para o passeio nunca ficar preso
+    if(r)semAlvoDesde=0;else if(!semAlvoDesde)semAlvoDesde=Date.now();
+    var perdido=!r&&Date.now()-semAlvoDesde>1000;
+    camada.classList.toggle('sem-alvo',perdido);
+    recorte.hidden=!r;
+    proximo.hidden=!(p.ver||perdido);
+    if(r){recorte.style.left=r.left+'px';recorte.style.top=r.top+'px';recorte.style.width=r.width+'px';recorte.style.height=r.height+'px';}
+    // num passo de tocar, as faixas deixam o buraco do ponto; num passo de ver ou sem o ponto, cobrem a tela inteira
+    if(r&&!p.ver){faixa(0,0,0,W,r.top);faixa(1,0,r.bottom,W,H-r.bottom);faixa(2,0,r.top,r.left,r.height);faixa(3,r.right,r.top,W-r.right,r.height);}
+    else{faixa(0,0,0,W,H);faixa(1,0,0,0,0);faixa(2,0,0,0,0);faixa(3,0,0,0,0);}
+    var bw=balao.offsetWidth,bh=balao.offsetHeight,x,y;
     if(r){
-      recorte.style.left=r.left+'px';recorte.style.top=r.top+'px';recorte.style.width=r.width+'px';recorte.style.height=r.height+'px';
-      recorte.setAttribute('aria-label',t);
-    }
-    var bw=balao.offsetWidth,bh=balao.offsetHeight,alto=window.innerHeight,largura=window.innerWidth,x,y;
-    if(r){
-      y=r.bottom+8;if(y+bh>alto-8)y=Math.max(8,r.top-bh-8);
-      x=Math.min(Math.max(8,r.left),largura-bw-8);
-    }else{x=(largura-bw)/2;y=(alto-bh)/2;}
+      y=r.bottom+8;if(y+bh>H-8)y=Math.max(8,r.top-bh-8);
+      x=Math.min(Math.max(8,r.left),W-bw-8);
+    }else{x=(W-bw)/2;y=(H-bh)/2;}
     balao.style.left=Math.max(8,x)+'px';balao.style.top=y+'px';
+    // assim que o ponto aparece, uma vez por passo, ele vem para a vista e recebe o foco (ou "Próximo", quando é só
+    // de ver ou o ponto se perdeu)
+    if(!focado&&(r||perdido)){
+      focado=true;
+      if(r){o.a.scrollIntoView({block:'nearest'});posicionar();}
+      ((p.ver||perdido)?proximo:focavel(o.a)).focus();
+    }
   }
-  // função seguir: o laço de quadros, enquanto a demonstração está na tela
+  // função seguir: o laço de quadros, enquanto o passeio está na tela
   function seguir(){
     if(!camada.isConnected)return;
     posicionar();
     requestAnimationFrame(seguir);
   }
-  // função mostrar: arruma a tela para o passo de agora, leva o ponto para a vista e põe o foco no que avança
+  // função mostrar: arruma a tela para o passo de agora, leva o ponto para a vista e mostra o balão
   function mostrar(){
-    var p=PASSOS_AJUDA[i],feito=prepararTela(p.tela);
-    if(feito==='abriu')abriuMusica=true;else if(feito==='fechou')abriuMusica=false;
-    camada.querySelector('.demo-pos').textContent='Teste · '+(i+1)+' de '+total;
-    var a=document.querySelector(p.alvoNaTela(LARGURA_MENU.matches));
-    if(a&&a.getClientRects().length)a.scrollIntoView({block:'nearest'});
+    var p=passos[i];focado=false;semAlvoDesde=0;
+    // a janela Situação fica na frente da Lista: o passeio fecha antes de mostrar Lista
+    if(p.id==='lista'&&el('st-corpo')){var js=el('st-corpo').closest('.modal');if(js)js.remove();}
+    camada.querySelector('.demo-pos').textContent=(i+1)+' de '+passos.length;
     posicionar();
-    (recorte.hidden?proximo:recorte).focus();
   }
-  // função avancar: vai ao próximo passo; no último (ou com soEste), termina
+  // função avancar: vai ao próximo passo; depois do último, termina
   function avancar(){
-    if(soEste||i>=total-1){terminar();return;}
+    // a lista do filtro fica aberta depois de marcar a opção e cobriria a música do próximo passo
+    if(passos[i].id==='pendencias')fecharFiltros();
+    if(i>=passos.length-1){terminar();return;}
     i++;mostrar();
   }
-  // função terminar: tira a camada, fecha a música que a demonstração abriu, volta a Lista ao topo e, no tutorial,
-  // grava a marca de visto (a mesma gravação de antes do plano 13)
+  // função terminar: tira o passeio da tela e grava, numa vez só, o treino como estava antes (se o passeio tocou nele)
+  // e, no tutorial, a marca de visto. Tocar no próprio nome conta mesmo antes de a gravação dele voltar do banco
   function terminar(){
     camada.remove();
+    document.removeEventListener('click',aoTocar,true);
     window.removeEventListener('keydown',tecla,true);
-    // fecha de uma vez, sem a transição do lado a lado: a demonstração acabou e a Lista volta como estava
-    if(abriuMusica&&!el('tela-musica').hidden)fecharMusicaAgora();
-    window.scrollTo(0,0);
-    if(soEste)return;
     tutorialAberto=false;
-    if(eu){tutorialFeitoAqui=eu;gravar(caminhosDeTutorialVisto(eu),TXT_NAO_GUARDOU_CURTO);}
+    if(doTutorial&&eu)tutorialFeitoAqui=eu;
+    var mudou=tocouNoNome||treinoMarcado(arvore,idMusica,eu)!==treinoAntes;
+    var c=caminhosDoFimDoPasseio(eu,doTutorial,mudou?{idMusica:idMusica,marcado:treinoAntes}:null);
+    if(Object.keys(c).length)gravar(c,TXT_NAO_GUARDOU_CURTO);
   }
-  // função tecla: com a demonstração na tela, nenhuma tecla chega ao app (as setas e o Esc da música não agem por baixo
-  // da camada), e o Tab dá a volta só entre os botões dela. Enter e Espaço continuam apertando o botão com o foco
+  // função aoTocar: na captura, antes do app, vê se o toque caiu no ponto do passo e avança. O toque segue o caminho
+  // dele e o app faz a ação de verdade; o ponto do passo seguinte aparece quando a tela dele chegar (posicionar)
+  function aoTocar(e){
+    if(!camada.isConnected){document.removeEventListener('click',aoTocar,true);return;}
+    var p=passos[i],a=p.ver?null:alvoDoPasseio(p.id,idItem);
+    if(!a||!a.contains(e.target))return;
+    if(p.id==='nome')tocouNoNome=true;
+    avancar();
+  }
+  // função tecla: Esc e as setas não chegam ao app durante o passeio (fechariam a janela ou passariam de música); o
+  // Tab dá a volta entre o ponto e os botões do balão. Enter e Espaço continuam apertando o que tem o foco
   function tecla(e){
     if(!camada.isConnected){window.removeEventListener('keydown',tecla,true);return;}
-    e.stopPropagation();
+    if(e.key==='Escape'||String(e.key).indexOf('Arrow')===0){e.stopPropagation();e.preventDefault();return;}
     if(e.key!=='Tab')return;
-    var bs=Array.prototype.filter.call(camada.querySelectorAll('button'),function(b){return !b.hidden;});
-    if(!bs.length)return;
-    e.preventDefault();
+    var o=passos[i].ver?null:alvoAgora();
+    var bs=[o&&focavel(o.a)].concat(Array.prototype.filter.call(balao.querySelectorAll('button'),function(b){return !b.hidden;})).filter(Boolean);
+    e.preventDefault();e.stopPropagation();
     var k=bs.indexOf(document.activeElement);
     bs[((k<0?0:k+(e.shiftKey?-1:1))+bs.length)%bs.length].focus();
   }
+  document.addEventListener('click',aoTocar,true);
   window.addEventListener('keydown',tecla,true);
-  recorte.onclick=proximo.onclick=function(e){e.stopPropagation();avancar();};
-  camada.querySelector('[data-pular]').onclick=function(e){e.stopPropagation();terminar();};
-  // o toque fora dos botões não chega ao app; dentro do ponto (o recorte ainda chegando depois de uma rolagem), avança
-  camada.addEventListener('click',function(e){
-    e.stopPropagation();
-    if(e.target!==camada)return;
-    var r=alvoAgora();
-    if(r&&dentroDoAlvo(r,e.clientX,e.clientY))avancar();
-  });
+  proximo.onclick=function(e){e.stopPropagation();avancar();};
+  pular.onclick=function(e){e.stopPropagation();terminar();};
+  // o toque nas faixas e no balão não chega ao app (fecharia a lista do filtro aberta, por exemplo)
+  camada.addEventListener('click',function(e){e.stopPropagation();});
   mostrar();
   requestAnimationFrame(seguir);
 }
 // função abrirTutorial: abre o tutorial. Com uma pessoa, começa por "Você canta, toca ou os dois?", que não tem
-// "Pular", numa janela que não fecha pelo ✕ nem tocando fora; depois vem a demonstração dos passos na tela de verdade
-// (abrirDemo), que tem "Pular" e grava a marca de visto no fim.
+// "Pular", numa janela que não fecha pelo ✕ nem tocando fora; depois vem o passeio pela tela de verdade (abrirPasseio),
+// que tem "Pular" e grava a marca de visto no fim.
 function abrirTutorial(){
   var eu=quemSou();
   tutorialAberto=true;
-  if(!eu){abrirDemo('',0,false);return;}
+  if(!eu){abrirPasseio('',true);return;}
   abrirModal('Tutorial','<div class="ajuda-corpo"></div>',function(m){
     m.classList.add('modal-tutorial');m.querySelector('[data-fechar]').hidden=true;m.onclick=null;
     var c=m.querySelector('.ajuda-corpo');
-    // função demo: fecha a janela do tipo e começa a demonstração
+    // função demo: fecha a janela do tipo e começa o passeio
     function demo(){
       m.remove();
-      abrirDemo(eu,0,false);
+      abrirPasseio(eu,true);
     }
     // função tipo: o passo "Você canta, toca ou os dois?"; "Próximo" só com um marcado, e grava o tipo quando mudou
     function tipo(){
@@ -10316,19 +10328,34 @@ function verificar(){
   caso('endereço sem http não vira link',linkSeguro('www.cifraclub.com.br'),'');
   caso('link vazio',linkSeguro(''),'');
 
-  // Ajuda (plano 09 da Fase 3): 10 passos completos
-  caso('a Ajuda tem 10 passos, cada um com título, frase e tela',
-    PASSOS_AJUDA.filter(function(p){return p.titulo&&p.frase&&(p.tela==='lista'||p.tela==='musica')&&p.alvo;}).length,10);
-  // documento 11: o Organizar saiu do menu e é um botão no alto da Lista; o passo dele diz isso (texto do plano 09)
-  var pOrg=PASSOS_AJUDA.filter(function(p){return p.id==='organizar';})[0];
-  caso('Ajuda: a frase do passo Organizar',pOrg.frase,
-    'Na Lista, toque em Organizar para mudar a ordem e os blocos. No fim, toque em Salvar.');
-  // demonstração do tutorial (plano 13 da Fase 3): cada passo tem o texto do balão e o ponto a tocar na tela de verdade,
-  // no celular e no computador; o toque conta dentro do retângulo do ponto, bordas incluídas
-  caso('a demonstração tem 10 passos, cada um com o texto do balão e o ponto a tocar',
-    PASSOS_AJUDA.filter(function(p){return p.curto&&p.alvoNaTela(false)&&p.alvoNaTela(true);}).length,10);
-  caso('o passo "Ir para" toca em "Ir para" no celular e num bloco do menu no computador',
-    [PASSOS_AJUDA[4].alvoNaTela(false),PASSOS_AJUDA[4].alvoNaTela(true)],['#btn-ir-para','#menu-blocos .bloco-ir']);
+  // passeio do tutorial e da Ajuda (adendo do plano 13 da Fase 3): os passos que existem em cada caso, a música do
+  // passeio, o treino guardado e o que se grava no fim
+  // função idsDosPassos: devolve os ids dos passos do passeio
+  function idsDosPassos(ps){return ps.map(function(p){return p.id;});}
+  caso('passeio com pendência: os 9 passos',idsDosPassos(passosDoPasseio(true,true,true)),
+    ['filtros','status','pendencias','musica','situacao','nome','treinos','lista','palco']);
+  caso('passeio sem pendência: sem Status e Minhas pendências',idsDosPassos(passosDoPasseio(false,true,true)),
+    ['filtros','musica','situacao','nome','treinos','lista','palco']);
+  caso('passeio numa música da qual a pessoa não participa: sem o nome e a lista de nomes',idsDosPassos(passosDoPasseio(false,true,false)),
+    ['filtros','musica','situacao','lista','palco']);
+  caso('passeio num setlist sem música: só os filtros e o Palco',idsDosPassos(passosDoPasseio(false,false,false)),['filtros','palco']);
+  caso('cada passo tem texto',PASSOS_PASSEIO.filter(function(p){return p.txt;}).length,9);
+  var itensPasseio=[{id:'b',tipo:'bloco'},{id:'a',tipo:'musica',situacao:'pronta',treino:{},cantores:[]},
+    {id:'c',tipo:'musica',situacao:'treino',treino:{},cantores:[]}];
+  caso('a música do passeio é a primeira pendência; sem pendência ou sem pessoa, a primeira música; sem música, nenhuma',
+    [musicaDoPasseio(itensPasseio,'zz-ninguem').id,musicaDoPasseio(itensPasseio,'').id,musicaDoPasseio([{id:'b',tipo:'bloco'}],'zz-ninguem')],
+    ['c','a',null]);
+  caso('treino marcado: só com true na pessoa',
+    [treinoMarcado({musicas:{m1:{treino:{leo:true}}}},'m1','leo'),treinoMarcado({musicas:{m1:{treino:{leo:true}}}},'m1','bia'),
+     treinoMarcado({musicas:{m1:{}}},'m1','leo'),treinoMarcado({musicas:{}},'m1','leo'),treinoMarcado(null,'m1','leo')],
+    [true,false,false,false,false]);
+  caso('fim do tutorial com o treino marcado no passeio: desmarca e grava a marca de visto juntos',
+    caminhosDoFimDoPasseio('leo',true,{idMusica:'m1',marcado:false}),{'musicas/m1/treino/leo':null,'pessoas/leo/tutorialVisto':true});
+  caso('fim da Ajuda com o treino desmarcado no passeio: marca de volta, sem marca de visto',
+    caminhosDoFimDoPasseio('leo',false,{idMusica:'m1',marcado:true}),{'musicas/m1/treino/leo':true});
+  caso('fim sem mexer no treino: no tutorial só a marca de visto; na Ajuda, nada; sem pessoa, nada',
+    [caminhosDoFimDoPasseio('leo',true,null),caminhosDoFimDoPasseio('leo',false,null),caminhosDoFimDoPasseio('',true,{idMusica:'m1',marcado:false})],
+    [{'pessoas/leo/tutorialVisto':true},{},{}]);
   caso('toque dentro do ponto, na borda e fora dele',
     [dentroDoAlvo({left:10,top:10,width:46,height:46},20,20),dentroDoAlvo({left:10,top:10,width:46,height:46},56,56),
      dentroDoAlvo({left:10,top:10,width:46,height:46},57,30),dentroDoAlvo({left:10,top:10,width:46,height:46},30,9)],
@@ -10366,20 +10393,13 @@ function verificar(){
   // são contadas e nunca respondem, para nada voltar a mexer na árvore depois que os casos terminam.
   var gTut={quem:quemGuardado,arv:arvore,est:estado,fetch:window.fetch,conectado:conectado,rolar:window.scrollTo,
     musica:el('tela-musica').hidden,modo:modoAtual},gravTut=[];
-  // função chavesDeRascunho: conta as chaves de rascunho do Organizar no aparelho e na memória de mentira dos casos
-  function chavesDeRascunho(){
-    var n=0,mems=[memoriaDeTeste];
-    try{mems.push(localStorage);}catch(e){}
-    mems.forEach(function(mm){if(!mm)return;for(var k=0;k<mm.length;k++)if(String(mm.key(k)).indexOf(PREFIXO_RASCUNHO)===0)n++;});
-    return n;
+  // função balaoDoPasseio: devolve a posição e o texto do balão do passeio, ou vazio sem ele na tela
+  function balaoDoPasseio(){
+    var d=el('demo-tutorial');
+    return d?d.querySelector('.demo-pos').textContent+' | '+d.querySelector('.demo-txt').textContent:'';
   }
-  // função balaoDaDemo: devolve o texto do balão da demonstração, ou vazio sem ela na tela
-  function balaoDaDemo(){var d=el('demo-tutorial');return d?d.querySelector('.demo-balao').textContent:'';}
-  // função avancarDemo: toca no ponto destacado do passo (o recorte) ou, num passo sem ponto na tela, em "Próximo"
-  function avancarDemo(){
-    var b=Array.prototype.filter.call(el('demo-tutorial').querySelectorAll('[data-avancar]'),function(x){return !x.hidden;})[0];
-    if(b)b.click();
-  }
+  // função tocarNoPonto: toca no ponto do passo de agora, como o dedo (o clique passa pela camada até o app)
+  function tocarNoPonto(id){var a=alvoDoPasseio(id,'i01');if(a)a.click();}
   window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravTut.push(String(o.body));return new Promise(function(){});}return gTut.fetch.apply(this,arguments);};
   try{
     window.scrollTo=function(){};
@@ -10394,46 +10414,64 @@ function verificar(){
     caso('sem nenhum tipo marcado, "Próximo" fica parado',mTut.querySelector('[data-proximo]').disabled,true);
     mTut.querySelectorAll('.marcador')[0].click();
     mTut.querySelector('[data-proximo]').click();
-    caso('tipo sem mudança: vai ao primeiro passo sem gravar, com "Pular"',
-      [mTut.isConnected,el('demo-tutorial').querySelector('.demo-pos').textContent,!!el('demo-tutorial').querySelector('[data-pular]'),
-       el('demo-tutorial').querySelector('.demo-txt').textContent,gravTut.length],
-      [false,'Teste · 1 de 10',true,'Toque no setlist.',0]);
+    caso('tipo sem mudança: vai ao primeiro passo do passeio sem gravar, com "Pular"',
+      [mTut.isConnected,balaoDoPasseio(),!!el('demo-tutorial').querySelector('[data-pular]'),gravTut.length],
+      [false,'1 de 9 | Para achar uma música mais rápido, use os filtros.',true,0]);
     el('demo-tutorial').querySelector('[data-pular]').click();
-    caso('"Pular" fecha e grava só a marca de visto',[!!el('demo-tutorial'),gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
-    // a demonstração inteira: tocar no ponto de cada passo avança, e nada roda de verdade: nem o Palco, nem o Organizar,
-    // nem rascunho; a música que ela abre fecha no fim
+    caso('"Pular" sem mexer no treino fecha e grava só a marca de visto',[!!el('demo-tutorial'),gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
+    // o passeio de verdade: cada toque no ponto faz a ação do app e avança; marcar o treino grava, e "Pular" devolve o
+    // treino como estava, junto com a marca de visto
     gravTut=[];tutorialFeitoAqui='';
-    var rascunhosAntes=chavesDeRascunho();
     abrirTutorial();el('modais').lastChild.querySelector('[data-proximo]').click();
-    caso('a demonstração começa no passo 1, com "Pular", sem gravar nada',[balaoDaDemo().indexOf('Teste · 1 de 10')>=0,
-      !!el('demo-tutorial').querySelector('[data-pular]'),gravTut.length],[true,true,0]);
-    var posicoes=[];
-    for(var iDemo=0;iDemo<10&&el('demo-tutorial');iDemo++){posicoes.push(el('demo-tutorial').querySelector('.demo-pos').textContent);avancarDemo();}
-    caso('a demonstração passa pelos 10 passos, um toque em cada',posicoes.length+' '+posicoes[9],'10 Teste · 10 de 10');
-    caso('no fim a camada some e só a marca de visto é gravada',[!!el('demo-tutorial'),gravTut],[false,['{"pessoas/leo/tutorialVisto":true}']]);
-    caso('no fim continua na Lista, fora do Palco, sem música aberta e sem rascunho novo',
-      [modoAtual,noPalco,el('tela-musica').hidden,noOrganizar,chavesDeRascunho()-rascunhosAntes],['lista',false,true,false,0]);
+    el('demo-tutorial').querySelector('.demo-proximo').click();
+    caso('passo 2: Status',balaoDoPasseio(),'2 de 9 | Para ver o que falta você treinar, toque em Status.');
+    tocarNoPonto('status');
+    caso('tocar em Status abre a lista dele de verdade e avança',
+      [alvoDoPasseio('status').getAttribute('aria-expanded'),balaoDoPasseio()],['true','3 de 9 | Toque em Minhas pendências.']);
+    tocarNoPonto('pendencias');
+    caso('tocar em Minhas pendências liga o filtro de verdade, fecha a lista e avança',
+      [filtrosLista.status,alvoDoPasseio('status').getAttribute('aria-expanded'),balaoDoPasseio()],
+      [['pend'],'false','4 de 9 | Para abrir uma música, toque nela.']);
+    tocarNoPonto('musica');
+    caso('tocar na música abre a primeira pendência e avança',
+      [el('tela-musica').hidden,itemAtual()&&itemAtual().id,balaoDoPasseio()],
+      [false,'i01','5 de 9 | Para marcar o seu treino, toque no status da música.']);
+    tocarNoPonto('situacao');
+    caso('tocar no status abre a janela Situação e avança',
+      [!!el('st-corpo'),balaoDoPasseio()],[true,'6 de 9 | Quando se sentir confiante com uma música, toque no seu nome.']);
+    tocarNoPonto('nome');
+    caso('tocar no próprio nome marca o treino de verdade e avança',
+      [gravTut,balaoDoPasseio()],[['{"musicas/i01/treino/leo":true}'],'7 de 9 | Aqui você vê quem já treinou e quem falta.']);
+    el('demo-tutorial').querySelector('.demo-proximo').click();
+    caso('passo da Lista: a janela Situação fecha',[!!el('st-corpo'),balaoDoPasseio()],
+      [false,'8 de 9 | Para ver as músicas do setlist, toque em Lista.']);
+    el('demo-tutorial').querySelector('[data-pular]').click();
+    caso('"Pular" depois de marcar o treino: desmarca e grava a marca de visto numa gravação só, sem fechar a música',
+      [!!el('demo-tutorial'),gravTut.slice(1),el('tela-musica').hidden],
+      [false,['{"musicas/i01/treino/leo":null,"pessoas/leo/tutorialVisto":true}'],false]);
     caso('nas verificações, a pessoa de mentira não abre o tutorial',
       (abrirTutorialSePrecisa(),el('modais').querySelectorAll('.modal-tutorial').length),0);
   }finally{
-    var aberto=el('modais').lastChild;if(aberto&&aberto.querySelector&&aberto.querySelector('.ajuda-corpo'))aberto.remove();
-    // a demonstração que um caso que falhou deixou na tela
-    if(el('demo-tutorial'))el('demo-tutorial').remove();
-    tutorialAberto=false;
-    if(el('tela-musica').hidden!==gTut.musica&&gTut.musica)esconderMusica();
+    Array.prototype.forEach.call(el('modais').querySelectorAll('.modal'),function(m){
+      if(m.querySelector('.ajuda-corpo')||m.querySelector('#st-corpo'))m.remove();});
+    // o passeio que um caso que falhou deixou na tela
+    if(el('demo-tutorial'))el('demo-tutorial').querySelector('[data-pular]').click();
+    tutorialAberto=false;fecharFiltros();filtrosLista=filtrosVazios();
+    if(!el('tela-musica').hidden&&gTut.musica)esconderMusica();
     window.fetch=gTut.fetch;quemGuardado=gTut.quem;arvore=gTut.arv;estado=gTut.est;conectado=gTut.conectado;window.scrollTo=gTut.rolar;
+    pintarFiltrosLista();renderLista();
   }
-  // abrir a Ajuda, tocar num cartão e em "Pular" do balão não grava nada (as gravações passam pelo fetch com método
+  // abrir a Ajuda e tocar em "Pular" sem mexer em nada não grava nada (as gravações passam pelo fetch com método
   // diferente de GET)
   var fetchGuardado=window.fetch,gravacoesAjuda=0;
   window.fetch=function(u,o){if(o&&o.method&&o.method!=='GET'){gravacoesAjuda++;return Promise.resolve(new Response('{}'));}return fetchGuardado.apply(this,arguments);};
   try{
-    abrirAjuda();var mAj=el('modais').lastChild;
-    mAj.querySelector('.ajuda-cartao').click();
+    var quemAntesAjuda=quemGuardado;quemGuardado=quemGuardado||(estado.pessoas[0]&&estado.pessoas[0].id)||'';
+    abrirAjuda();
+    caso('a Ajuda abre o passeio direto, no passo 1',balaoDoPasseio().indexOf('1 de ')===0,true);
     if(el('demo-tutorial'))el('demo-tutorial').querySelector('[data-pular]').click();
-    if(mAj.isConnected)mAj.remove();
-  }finally{window.fetch=fetchGuardado;if(el('demo-tutorial'))el('demo-tutorial').remove();}
-  caso('abrir e andar na Ajuda não grava nada',gravacoesAjuda,0);
+  }finally{window.fetch=fetchGuardado;quemGuardado=quemAntesAjuda;if(el('demo-tutorial'))el('demo-tutorial').remove();tutorialAberto=false;}
+  caso('abrir a Ajuda e pular não grava nada',gravacoesAjuda,0);
   // índice dos blocos (plano 06 da Fase 3): música antes do primeiro bloco fica fora, pausa não conta, título vazio é "Bloco"
   caso('blocos com a contagem de músicas até o próximo bloco',
     blocosDoSetlist([{id:'m0',tipo:'musica'},{id:'b1',tipo:'bloco',titulo:'A'},{id:'m1',tipo:'musica'},{id:'m2',tipo:'musica'},
